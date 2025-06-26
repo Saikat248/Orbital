@@ -1,242 +1,301 @@
 #include "raylib.h"
-#include "raymath.h"
 #include "rlgl.h"
-#include <stdio.h>
-#include <math.h>
-#include <vector>
-#include <string>
-#include <fstream>
+#include "raymath.h"
+#include "imgui.h"
+#include "rlImGui.h"
+#include "rlImGuiColors.h"
+#include "main_menu.h"
+#include "loader.h"
 #include <iostream>
 
 
+bool Quit = false;
+bool ImGuiDemoOpen = false;
 
-struct Atom {
-    std::string type;
-    float x, y, z;
+class DocumentWindow {
+public:
+	bool Open = false;
+	RenderTexture ViewTexture;
+	virtual void Setup() = 0;
+	virtual void Shutdown() = 0;
+	virtual void Show() = 0;
+	virtual void Update() = 0;
+	bool Focused = false;
+	Rectangle ContentRect = { 0 };
 };
 
-struct Bond {
-    int atom1;
-    int atom2;
-    float distance;
-};
+class MolViewWindow : public DocumentWindow {
+public:
+	MolViewWindow(const std::string& filepath) : xyzPath(filepath) {}
+	std::string xyzPath;
+	Camera3D Camera = { 0 };
+	Vector2 lastMousePos = { 0 };
+	bool isDragging = false;
+	Quaternion rotation = QuaternionIdentity();
+	Mesh sphereMesh = GenMeshSphere(0.2f, 16, 16);
+	Model atomModel = LoadModelFromMesh(sphereMesh);
+	const float ZoomSpeed = 1.0f;
+	const float sensitivity = 4.0f;
+	// std::vector<Atom> atoms = loadXYZ("/Users/saikat/git_repos/raylib/bigmol.xyz");
+	std::vector<Atom> atoms = loadXYZ(xyzPath);
+	Vector3 com = CenterOfMolecule(atoms);
+	std::vector<Bond> bonds;
 
+	bool rotationMode = true;
 
-// Function to load atoms from XYZ file
-std::vector<Atom> loadXYZ(const std::string& filename) {
-    std::vector<Atom> atoms;
-    std::ifstream file(filename);
-    if (file.is_open()) {
-        int numAtoms;
-        std::string comment;
+	void Setup() override
+	{
+		CalculateBonds(atoms, bonds, 1.7f);  // populate bonds based on distance
+		Camera.fovy = 45;
+		Camera.position =  (Vector3){ 0.0f, 0.0f, 20.0f };
+		Camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
+		Camera.target = com; // (Vector3){ 0.0f, 0.0f, 0.0f };
+		Camera.projection = CAMERA_PERSPECTIVE;
+		ViewTexture = LoadRenderTexture(400, 400); // Initial placeholder size
+	}
 
-        file >> numAtoms;     // Number of atoms
-        std::getline(file, comment); // Skip to the end of the line
-        std::getline(file, comment); // Skip the comment line
+	void Shutdown() override {
+		UnloadRenderTexture(ViewTexture);
+		UnloadModel(atomModel);
+	}
 
-        for (int i = 0; i < numAtoms; i++) {
-            Atom atom;
-            file >> atom.type >> atom.x >> atom.y >> atom.z;
-            atoms.push_back(atom);
-        }
-        file.close();
-    } else {
-        std::cerr << "Error: Could not open the file " << filename << std::endl;
-    }
-    return atoms;
-}
+	void Show() override {
+	}
+	void ShowInChildWindow() {
+		ImVec2 size = ImGui::GetContentRegionAvail();
 
-Color GetColorForAtom(const std::string& type) {
-    if (type == "H") return WHITE;
-    if (type == "C") return DARKGRAY;
-    if (type == "N") return BLUE;
-    if (type == "O") return RED;
-    if (type == "Cl" || type == "F") return GREEN;
-    return PINK;
-}
+		// Resize texture if needed
+		if (size.x > 0 && size.y > 0 &&
+			(ViewTexture.texture.width != (int)size.x ||
+			 ViewTexture.texture.height != (int)size.y)) {
+			if (ViewTexture.id > 0) UnloadRenderTexture(ViewTexture);
+			ViewTexture = LoadRenderTexture((int)size.x, (int)size.y);
+			 }
 
-Vector3 CenterOfMolecule(const std::vector<Atom> &atoms){
+		Focused = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
+		// Draw the texture in the space
+		if (ViewTexture.texture.id > 0)
+			rlImGuiImageRenderTextureFit(&ViewTexture, true);
+	}
 
-    Vector3 center = {0.0f, 0.0f, 0.0f};
-    if (atoms.empty()) return center;
-    // Sum of all atom position
-    for (const Atom& atom : atoms){
-        center.x += atom.x;
-        center.y += atom.y;
-        center.z += atom.z;
-    }
-    // Calculate the mean
-    std::cout << "atoms size is " << atoms.size() << std::endl;
-    center.x /= atoms.size();
-    center.y /= atoms.size();
-    center.z /= atoms.size();
-
-    return  center;
-}
-
-float CalculateDistance(const Atom& a, const Atom& b) {
-    return sqrtf((a.x - b.x) * (a.x - b.x) +
-                 (a.y - b.y) * (a.y - b.y) +
-                 (a.z - b.z) * (a.z - b.z));
-}
-
-// ===== Bond detection =====
-void CalculateBonds(const std::vector<Atom>& atoms, std::vector<Bond>& bonds, float cutoff) {
-    bonds.clear();
-    for (int i = 0; i < atoms.size(); ++i) {
-        for (int j = i + 1; j < atoms.size(); ++j) {
-            float d = CalculateDistance(atoms[i], atoms[j]);
-            if (d < cutoff)
-                bonds.push_back({i, j, d});
-        }
-    }
-}
-
-void DrawCylinderBetweenPoints(Vector3 a, Vector3 b, float radius, Color color) {
-    Vector3 dir = Vector3Subtract(b, a);
-    float height = Vector3Length(dir);
-
-    if (height < 0.0001f) return;  // Avoid degenerate bonds
-
-    Vector3 up = { 0.0f, 1.0f, 0.0f };
-    Vector3 axis = Vector3CrossProduct(up, dir);
-    float angle = acosf(Vector3DotProduct(Vector3Normalize(up), Vector3Normalize(dir))) * RAD2DEG;
-
-    Vector3 mid = Vector3Add(a, Vector3Scale(dir, 0.5f));
-
-    rlPushMatrix();
-    rlTranslatef(mid.x, mid.y, mid.z);
-    if (Vector3Length(axis) > 0.001f)
-        rlRotatef(angle, axis.x, axis.y, axis.z);
-
-    DrawCylinderEx((Vector3){ 0, -height / 2, 0 }, (Vector3){ 0, height / 2, 0 }, radius, radius, 8, color);
-    rlPopMatrix();
-}
-
-
-
-
-// Project 2D mouse coordinates to 3D arcball sphere
-Vector3 ProjectToSphere(Vector2 point, int width, int height)
-{
-    float x = (2.0f * point.x - width) / width;
-    float y = (height - 2.0f * point.y) / height;
-    float z2 = 1.0f - x * x - y * y;
-    float z = z2 > 0.0f ? sqrtf(z2) : 0.0f;
-    return Vector3Normalize((Vector3){ x, y, z });
-}
-
-int main(void)
-{
-    const int screenWidth = 800;
-    const int screenHeight = 600;
-    SetWindowState(FLAG_WINDOW_RESIZABLE);
-    const float ZoomSpeed = 1.0f;
-    const float sensitivity = 4.0f;
-
-
-    std::vector<Atom> atoms = loadXYZ("../data/bigmol.xyz");
-    Vector3 com = CenterOfMolecule(atoms);
-    std::vector<Bond> bonds;
-    CalculateBonds(atoms, bonds, 1.7f);  // populate bonds based on distance
-
-    // for (const Atom& atom : atoms) {
-    //     std::cout << atom.type << "  " << atom.x << "  " << atom.y << "  " << atom.z << "\n";
-    // }
-
-    InitWindow(screenWidth, screenHeight, "Visualizer");
-    SetTargetFPS(60);
-
-    Camera3D camera = { 0 };
-    camera.position = (Vector3){ 0.0f, 0.0f, 10.0f };
-    camera.target = com; // (Vector3){ 0.0f, 0.0f, 0.0f };
-    camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
-    camera.fovy = 45.0f;
-    camera.projection = CAMERA_PERSPECTIVE;
-
-    Quaternion rotation = QuaternionIdentity();
-    Vector2 lastMousePos = { 0 };
-    bool isDragging = false;
-
-    Mesh sphereMesh = GenMeshSphere(0.2f, 16, 16);
-    Model atomModel = LoadModelFromMesh(sphereMesh);
-
-    while (!WindowShouldClose()) {
-        Vector2 mousePos = GetMousePosition();
-
-        if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
-            isDragging = true;
-            lastMousePos = mousePos;
-        } else if (IsMouseButtonReleased(MOUSE_LEFT_BUTTON)) {
-            isDragging = false;
-        }
-
-        if (isDragging) {
-            Vector3 va = ProjectToSphere(lastMousePos, screenWidth, screenHeight);
-            Vector3 vb = ProjectToSphere(mousePos, screenWidth, screenHeight);
-
-            Vector3 axis = Vector3CrossProduct(va, vb);
-            float angle = acosf(fminf(Vector3DotProduct(va, vb), 1.0f));
-
-            if (Vector3Length(axis) > 0.0001f) {
-                Quaternion qDrag = QuaternionFromAxisAngle(Vector3Normalize(axis), angle*sensitivity);
-                rotation = QuaternionMultiply(qDrag, rotation);
-                rotation = QuaternionNormalize(rotation);
-            }
-            lastMousePos = mousePos;
-        }
-
-        float wheelMove = GetMouseWheelMove();
-        if (wheelMove != 0.0f) {
-            // Calculate the direction from the camera to the center of the molecule
-            Vector3 direction = Vector3Subtract(camera.position, camera.target);
-            direction = Vector3Normalize(direction);  // Normalize the direction vector
-            // Adjust the camera position based on the scroll wheel movement
-            camera.position = Vector3Add(camera.position, Vector3Scale(direction, -wheelMove * ZoomSpeed));
-        }
-
-        BeginDrawing();
+	void Update() override {
+       BeginTextureMode(ViewTexture);
         ClearBackground(BLACK);
-        BeginMode3D(camera);
+        BeginMode3D(Camera);
 
+       // Handle rotation - Use ImGui mouse position relative to the child window
+       ImVec2 imguiMousePos = ImGui::GetMousePos();
+       ImVec2 windowPos = ImGui::GetWindowPos();
+
+       // Convert ImGui coordinates to local coordinates relative to the child window
+       Vector2 mousePos = {
+	       imguiMousePos.x - windowPos.x,
+	       imguiMousePos.y - windowPos.y
+       };
+
+       // Check if mouse is within the child window bounds
+       ImVec2 windowSize = ImGui::GetWindowSize();
+       bool mouseInWindow = (mousePos.x >= 0 && mousePos.x <= windowSize.x &&
+                             mousePos.y >= 0 && mousePos.y <= windowSize.y);
+
+		bool windowHovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
+
+       if (rotationMode && IsMouseButtonPressed(MOUSE_LEFT_BUTTON) && mouseInWindow && (Focused || windowHovered)) {
+	       isDragging = true;
+	       lastMousePos = mousePos;
+       } else if (IsMouseButtonReleased(MOUSE_LEFT_BUTTON)) {
+	       isDragging = false;
+       }
+
+       if (isDragging && mouseInWindow) {
+	       // Use a simpler, more stable rotation method
+	       Vector2 mouseDelta = {mousePos.x - lastMousePos.x, mousePos.y - lastMousePos.y};
+
+	       // Only rotate if there's significant movement
+	       if (Vector2Length(mouseDelta) > 0.5f) {
+		       // Convert mouse movement to rotation angles
+		       float rotationX = mouseDelta.y * sensitivity * 0.01f;
+		       // Vertical mouse movement -> rotation around X axis
+		       float rotationY = mouseDelta.x * sensitivity * 0.01f;
+		       // Horizontal mouse movement -> rotation around Y axis
+
+		       // Create rotation quaternions for each axis
+		       Quaternion qx = QuaternionFromAxisAngle((Vector3){1, 0, 0}, rotationX);
+		       Quaternion qy = QuaternionFromAxisAngle((Vector3){0, 1, 0}, rotationY);
+
+		       // Combine rotations
+		       Quaternion deltaRotation = QuaternionMultiply(qx, qy);
+		       rotation = QuaternionMultiply(deltaRotation, rotation);
+		       rotation = QuaternionNormalize(rotation);
+	       }
+	       lastMousePos = mousePos;
+       }
+
+       // Handle zoom - also check if mouse is in window and window is focused
+       float minZoom = 2.0f; // Minimum distance from target
+       float maxZoom = 50.0f; // Maximum distance from target
+       float wheelMove = GetMouseWheelMove();
+       if (wheelMove != 0.0f && mouseInWindow && (Focused || windowHovered)) {
+	       Vector3 direction = Vector3Subtract(Camera.position, Camera.target);
+	       float distance = Vector3Length(direction);
+	       direction = Vector3Normalize(direction);
+	       // Calculate proposed new distance
+	       float newDistance = distance - wheelMove * ZoomSpeed;
+	       // Clamp the distance
+	       newDistance = Clamp(newDistance, minZoom, maxZoom);
+	       Camera.position = Vector3Add(Camera.target, Vector3Scale(direction, newDistance));
+	       // Camera.position = Vector3Add(Camera.position, Vector3Scale(direction, -wheelMove * ZoomSpeed));
+       }
+        // Apply rotation matrix
         Matrix transform = QuaternionToMatrix(rotation);
         rlPushMatrix();
         rlTranslatef(com.x, com.y, com.z);
         rlMultMatrixf(MatrixToFloat(transform));
         rlTranslatef(-com.x, -com.y, -com.z);
 
-
-        // Draw atoms
         for (const Atom& atom : atoms) {
             Vector3 pos = { atom.x, atom.y, atom.z };
             atomModel.materials[0].maps[MATERIAL_MAP_DIFFUSE].color = GetColorForAtom(atom.type);
-            DrawModelEx(atomModel, pos, (Vector3){0, 1, 0}, 0.0f, (Vector3){1, 1, 1}, WHITE);
+            DrawModelEx(atomModel, pos, { 0, 1, 0 }, 0.0f, { 1, 1, 1 }, WHITE);
         }
 
-        // Draw bonds
         for (const Bond& bond : bonds) {
-            Vector3 pos1 = {atoms[bond.atom1].x, atoms[bond.atom1].y, atoms[bond.atom1].z};
-            Vector3 pos2 = {atoms[bond.atom2].x, atoms[bond.atom2].y, atoms[bond.atom2].z};
+            Vector3 pos1 = { atoms[bond.atom1].x, atoms[bond.atom1].y, atoms[bond.atom1].z };
+            Vector3 pos2 = { atoms[bond.atom2].x, atoms[bond.atom2].y, atoms[bond.atom2].z };
             DrawCylinderBetweenPoints(pos1, pos2, 0.05f, GRAY);
         }
 
-        // rlBegin(RL_QUADS);
-        // rlEnd();
         rlPopMatrix();
         EndMode3D();
+        EndTextureMode(); ;
+	}
+};
 
 
-        char qText[256];
-        snprintf(qText, sizeof(qText), "Quaternion: w=%.3f, x=%.3f, y=%.3f, z=%.3f",
-                 rotation.w, rotation.x, rotation.y, rotation.z);
-        DrawText(qText, 10, screenHeight - 25, 16, GRAY);
 
-        DrawFPS(10, 10);
-        EndDrawing();
-    }
+int main(int argc, char* argv[]) {
 
-    UnloadModel(atomModel);
-    CloseWindow();
-    return 0;
+	// Initialization
+	//--------------------------------------------------------------------------------------
+	int screenWidth = 1200;
+	int screenHeight = 700;
+
+    // do not set the FLAG_WINDOW_HIGHDPI flag, that scales a low res framebuffer up to the native resolution.
+	// use the native resolution and scale your geometry.
+	SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT | FLAG_WINDOW_RESIZABLE);
+	InitWindow(screenWidth, screenHeight, "raylib-Extras [ImGui] example - Editor Example");
+	SetTargetFPS(144);
+	rlImGuiSetup(true);
+	ImGui::GetIO().ConfigWindowsMoveFromTitleBarOnly = true;
+	MolViewWindow MolView("/Users/saikat/git_repos/raylib/bigmol.xyz");
+	MolView.Setup();
+	MolView.Open = true;
+
+	static float sidePanelWidth = 250.0f;
+	static bool isDragging = false;
+
+	while (!WindowShouldClose() && !Quit) { // Detect window close button or ESC key
+		BeginDrawing();
+		ClearBackground(DARKGRAY);
+
+		rlImGuiBegin();
+		DoMainMenu();
+
+		// Full-screen window with no decorations
+		ImGuiViewport *viewport = ImGui::GetMainViewport();
+		ImGui::SetNextWindowPos(viewport->WorkPos);
+		ImGui::SetNextWindowSize(viewport->WorkSize);
+		// ImGui::SetNextWindowViewport(viewport->ID);
+		if (ImGui::Begin("Main Window", nullptr,
+		                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBringToFrontOnFocus |
+		                 ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize)) {
+			ImVec2 windowSize = ImGui::GetContentRegionAvail();
+
+			// Clamp panel width to reasonable bounds
+			float minPanelWidth = 150.0f;
+			float maxPanelWidth = windowSize.x - 200.0f; // Leave at least 200px for 3D view
+			if (sidePanelWidth < minPanelWidth) sidePanelWidth = minPanelWidth;
+			if (sidePanelWidth > maxPanelWidth) sidePanelWidth = maxPanelWidth;
+
+			// --- Left Side Panel ---
+			ImGui::BeginChild("Side Panel", ImVec2(sidePanelWidth, 0.0f),
+			                  ImGuiChildFlags_None,
+			                  ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+
+			ImGui::Text("Molecule Tools");
+			ImGui::Separator();
+			// if (ImGui::Button("Rotation", ImVec2(-1, 0))) {
+			// 	// Select logic
+			// }
+
+			if (ImGui::Button(MolView.rotationMode ? "Rotation (ON)" : "Rotation (OFF)", ImVec2(-1, 0))) {
+				MolView.rotationMode = !MolView.rotationMode;
+				// Stop any current dragging when mode changes
+				MolView.isDragging = false;
+			}
+			if (ImGui::Button("Label", ImVec2(-1, 0))) {
+				// Select logic
+			}
+			if (ImGui::Button("Select Atom", ImVec2(-1, 0))) {
+				// Select logic
+			}
+			if (ImGui::Button("Add Bond", ImVec2(-1, 0))) {
+				// Bond logic
+			}
+			if (ImGui::Button("Measure Angle", ImVec2(-1, 0))) {
+				// Measure logic
+			}
+			ImGui::EndChild();
+
+			// --- Resizable Splitter ---
+			ImGui::SameLine(0, 0); // No spacing
+
+			// Create an invisible button for the splitter
+			ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.5f, 0.5f, 0.5f, 0.1f)); // Slightly visible
+			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.7f, 0.7f, 0.7f, 0.8f));
+			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.6f, 0.6f, 0.6f, 0.5f));
+
+			bool splitter_active = ImGui::Button("##splitter", ImVec2(8.0f, -1));
+
+			// Check if we're hovering or dragging the splitter
+			if (ImGui::IsItemHovered() || ImGui::IsItemActive()) {
+				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+			}
+
+			if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
+				// Update panel width based on mouse movement
+				sidePanelWidth += ImGui::GetIO().MouseDelta.x;
+				// Apply bounds immediately during dragging
+				if (sidePanelWidth < minPanelWidth) sidePanelWidth = minPanelWidth;
+				if (sidePanelWidth > maxPanelWidth) sidePanelWidth = maxPanelWidth;
+			}
+
+			ImGui::PopStyleColor(3);
+
+			ImGui::SameLine();
+
+			// --- Right 3D View Panel ---
+			float remaining_width = windowSize.x - sidePanelWidth - 8.0f; // Account for splitter width
+			ImGui::BeginChild("3D View", ImVec2(remaining_width, 0.0f),
+			                  ImGuiChildFlags_None,
+			                  ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+
+			if (MolView.Open) {
+				MolView.ShowInChildWindow();
+				MolView.Update();
+			}
+			ImGui::EndChild();
+		}
+		ImGui::End();
+		rlImGuiEnd();
+		EndDrawing();
+	}
+	rlImGuiShutdown();
+
+	MolView.Shutdown();
+	CloseWindow(); // Close window and OpenGL context
+
+	return 0;
 }
+
 

@@ -1,34 +1,33 @@
-cmake_minimum_required(VERSION 3.20)
-project(visualizer)
+cmake_minimum_required(VERSION 3.10)
+project(MolVisualizer)
 
 set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(EXECUTABLE_NAME visualizer)
+# Optional: Enable warnings
+add_compile_options(-Wall -Wextra -Wno-missing-field-initializers)
 
-# Try to find raylib automatically
-find_package(raylib QUIET)
-if (NOT raylib_FOUND)
-    message(WARNING "raylib not found via find_package. Falling back to manual configuration.")
-    # Manually specify Raylib include and library paths (Homebrew default)
-    set(RAYLIB_INCLUDE_DIR /opt/homebrew/Cellar/raylib/5.5/include)
-    set(RAYLIB_LIBRARY_DIR /opt/homebrew/Cellar/raylib/5.5/lib)
-    include_directories(${RAYLIB_INCLUDE_DIR})
-    link_directories(${RAYLIB_LIBRARY_DIR})
+# Add raylib (assume it's installed via system package or submodule)
+find_package(raylib REQUIRED)
 
-    set(RAYLIB_LIBS raylib)
-else()
-    message(STATUS "Found raylib via find_package")
-    include_directories(${raylib_INCLUDE_DIRS})
-    set(RAYLIB_LIBS ${raylib_LIBRARIES})
-endif()
+# Source files
+set(SOURCES
+    main.cpp
+    thirdparty/rlImGui.cpp
+    thirdparty/imgui.cpp
+    thirdparty/imgui_draw.cpp
+    thirdparty/imgui_tables.cpp
+    thirdparty/imgui_widgets.cpp
+    thirdparty/imgui_demo.cpp
 
-add_executable(${EXECUTABLE_NAME} main.cpp)
-
-target_link_libraries(${EXECUTABLE_NAME} ${RAYLIB_LIBS}
-        "-framework OpenGL"
-        "-framework Cocoa"
-        "-framework IOKit"
-        "-framework CoreVideo"
+    loader.cpp
+    main_menu.cpp
 )
 
+# Include dirs
+include_directories(
+    # TODO: include raylib src file
+    thirdparty        # For rlImGui + imgui headers
+)
+
+add_executable(MolVisualizer ${SOURCES})
+target_link_libraries(MolVisualizer raylib)

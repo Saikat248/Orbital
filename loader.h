@@ -1,0 +1,47 @@
+//
+// Created by Saikat Roy on 26/06/25.
+//
+#include "raylib.h"
+#include "raymath.h"
+#include "rlgl.h"
+#include <stdio.h>
+#include <math.h>
+#include <vector>
+#include <string>
+#include <fstream>
+#include <iostream>
+
+#ifndef LOADER_H
+#define LOADER_H
+struct Atom {
+    std::string type;
+    float x, y, z;
+};
+
+struct Bond {
+    int atom1;
+    int atom2;
+    float distance;
+};
+
+std::vector<Atom> loadXYZ(const std::string& filename);
+Color GetColorForAtom(const std::string& type);
+Vector3 CenterOfMolecule(const std::vector<Atom> &atoms);
+float CalculateDistance(const Atom& a, const Atom& b);
+void CalculateBonds(const std::vector<Atom>& atoms, std::vector<Bond>& bonds, float cutoff);
+void DrawCylinderBetweenPoints(Vector3 a, Vector3 b, float radius, Color color);
+Vector3 ProjectToSphere(Vector2 point, int width, int height);
+Vector3 ProjectToSphereImproved(Vector2 mousePos, int width, int height);
+
+
+
+
+
+
+
+
+
+
+
+
+#endif //LOADER_H

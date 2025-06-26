@@ -23,12 +23,12 @@ automatically compiled during the build process.
     Linux:
         Ubuntu (Not yet)
     Windows:
-        Run through wsl.
+        Run through wsl2.
 
 
 # Updates:
 
-- 06-08-2025
-  - Created New git repo.
-  - Load xyz file and smooth rotation along the center of mass of the molecule.
+- 08-06-2025
+    - Created New git repo.
+    - Load xyz file and smooth rotation along the center of mass of the molecule.
 

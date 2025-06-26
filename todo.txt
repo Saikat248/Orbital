@@ -1,5 +1,5 @@
 
 
-* Label the atoms when button pressed
-*  Fix the mouse rotation issue on the right side of the opened window [Fixed for now]
-* Fix unwanted molecule rotation while resizing the vertical sidebar. [Fixed for now]
+*   Label the atoms when button pressed
+*   Fix the mouse rotation issue on the right side of the opened window [Fixed for now]
+*   Fix unwanted molecule rotation while resizing the vertical sidebar. [Fixed for now]

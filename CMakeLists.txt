@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.10)
-project(MolVisualizer)
+project(Orbital)
 
 set(CMAKE_CXX_STANDARD 17)
 
@@ -29,5 +29,5 @@ include_directories(
     thirdparty        # For rlImGui + imgui headers
 )
 
-add_executable(MolVisualizer ${SOURCES})
-target_link_libraries(MolVisualizer raylib)
+add_executable(Orbital ${SOURCES})
+target_link_libraries(Orbital raylib)

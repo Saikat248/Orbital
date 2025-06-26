@@ -10,7 +10,7 @@
 
 
 bool Quit = false;
-bool ImGuiDemoOpen = false;
+// bool ImGuiDemoOpen = false;
 
 class DocumentWindow {
 public:

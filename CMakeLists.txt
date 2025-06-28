@@ -7,7 +7,19 @@ set(CMAKE_CXX_STANDARD 17)
 add_compile_options(-Wall -Wextra -Wno-missing-field-initializers)
 
 # Add raylib (assume it's installed via system package or submodule)
-find_package(raylib REQUIRED)
+#find_package(raylib REQUIRED)
+# Dependencies
+include(FetchContent)
+set(RAYLIB_VERSION 5.5)
+FetchContent_Declare(
+        raylib
+        URL https://github.com/raysan5/raylib/archive/refs/tags/${RAYLIB_VERSION}.tar.gz
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+        FIND_PACKAGE_ARGS ${RAYLIB_VERSION}
+)
+set(RAYLIB_BUILD_EXAMPLES OFF CACHE INTERNAL "")
+FetchContent_MakeAvailable(raylib)
+
 
 # Source files
 set(SOURCES
@@ -31,3 +43,11 @@ include_directories(
 
 add_executable(Orbital ${SOURCES})
 target_link_libraries(Orbital raylib)
+
+# For macOS
+if(APPLE)
+    target_link_libraries(${PROJECT_NAME} "-framework IOKit")
+    target_link_libraries(${PROJECT_NAME} "-framework Cocoa")
+    target_link_libraries(${PROJECT_NAME} "-framework OpenGL")
+endif()
+

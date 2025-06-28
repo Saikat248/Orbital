@@ -30,8 +30,8 @@ class MolViewWindow : public DocumentWindow {
 public:
 	MolViewWindow(const std::string& filepath) : xyzPath(filepath) {}
 	std::string xyzPath;
-	Camera3D Camera = { 0 };
-	Vector2 lastMousePos = { 0 };
+	Camera3D Camera = {0};
+	Vector2 lastMousePos = {0};
 	bool isDragging = false;
 	Quaternion rotation = QuaternionIdentity();
 	Mesh sphereMesh = GenMeshSphere(0.2f, 16, 16);
@@ -51,6 +51,11 @@ public:
 	int selectedAtom1 = -1;
 	int selectedAtom2 = -1;
 	std::string distanceLabel = "";
+
+	bool showDihedral = false;
+	std::string dihedLabel = "";
+	int selectedAtoms[4] = {-1, -1, -1, -1};
+	int numSelected = 0;
 
 	void Setup() override
 	{
@@ -87,13 +92,20 @@ public:
 		if (ViewTexture.texture.id > 0)
 			rlImGuiImageRenderTextureFit(&ViewTexture, true);
 
+		// Printing label on screen
 		if (!distanceLabel.empty()) {
 			ImVec2 childPos = ImGui::GetCursorScreenPos();         // Top-left of child
 			ImVec2 childSize = ImGui::GetContentRegionAvail();     // Size of child
-
 			// TODO: set bigger font
 			ImGui::SetCursorScreenPos(ImVec2(childPos.x + 8, childPos.y + childSize.y - 24));
 			ImGui::TextUnformatted(distanceLabel.c_str());
+		}
+		if (!dihedLabel.empty()) {
+			ImVec2 childPos = ImGui::GetCursorScreenPos();         // Top-left of child
+			ImVec2 childSize = ImGui::GetContentRegionAvail();     // Size of child
+			float offsetY = distanceLabel.empty() ? 0.0f : 20.0f;
+			ImGui::SetCursorScreenPos(ImVec2(childPos.x + 8, childPos.y + childSize.y - 24 - offsetY));
+			ImGui::TextUnformatted(dihedLabel.c_str());
 		}
 	}
 
@@ -181,7 +193,57 @@ public:
 					// selectedAtom2 = -1;
 				}
 			}
+		}
+	}
 
+	void Update_dihedral() {
+		if (showDihedral && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
+			ImVec2 imguiMousePos = ImGui::GetMousePos();
+			ImVec2 windowPos = ImGui::GetWindowPos();
+			Vector2 mousePos = {
+				imguiMousePos.x - windowPos.x,
+				imguiMousePos.y - windowPos.y
+			};
+
+			float closestDist = 1e6f;
+			int closestAtomIndex = -1;
+
+			for (size_t i = 0; i < atoms.size(); ++i) {
+				Vector3 pos = {atoms[i].x, atoms[i].y, atoms[i].z};
+				Vector3 shifted = Vector3Subtract(pos, com);
+				shifted = Vector3RotateByQuaternion(shifted, rotation);
+				Vector3 rotatedPos = Vector3Add(shifted, com);
+
+				Vector2 screenPos = GetWorldToScreenEx(rotatedPos, Camera,
+				                                       (float) ViewTexture.texture.width,
+				                                       (float) ViewTexture.texture.height);
+
+				float dist = Vector2Distance(mousePos, screenPos);
+				if (dist < 10.0f && dist < closestDist) {
+					closestDist = dist;
+					closestAtomIndex = static_cast<int>(i);
+				}
+			}
+
+			if (closestAtomIndex != -1) {
+				if (numSelected < 4) {
+					selectedAtoms[numSelected++] = closestAtomIndex;
+					std::cout << "Selected atom " << numSelected << ": " << closestAtomIndex << std::endl;
+				}
+
+				if (numSelected == 4) {
+					const Atom &A = atoms[selectedAtoms[0]];
+					const Atom &B = atoms[selectedAtoms[1]];
+					const Atom &C = atoms[selectedAtoms[2]];
+					const Atom &D = atoms[selectedAtoms[3]];
+
+					float angle = CalculateDihedralAngle(A, B, C, D);
+					std::ostringstream oss_dihed;
+					oss_dihed << "Dihedral Angle: " << std::fixed << std::setprecision(2) << angle << "°";
+					dihedLabel = oss_dihed.str();
+					std::cout << dihedLabel << std::endl; // remove
+				}
+			}
 		}
 	}
 
@@ -275,7 +337,7 @@ public:
 		if (showDistance && selectedAtom1 != -1 && selectedAtom2 != -1) {
 			Vector3 pos1 = { atoms[selectedAtom1].x, atoms[selectedAtom1].y, atoms[selectedAtom1].z };
 			Vector3 pos2 = { atoms[selectedAtom2].x, atoms[selectedAtom2].y, atoms[selectedAtom2].z };
-			int segments = 20;
+			int segments = 30;
 			for (int i = 0; i < segments; i += 2) {
 				float t1 = (float)i / segments;
 				float t2 = (float)(i + 1) / segments;
@@ -286,11 +348,34 @@ public:
 			}
 		}
 
+		if (showDihedral && numSelected > 1) {
+			Vector3 pos[4];
+			for (int i = 0; i < 4; ++i) {
+				int idx = selectedAtoms[i];
+				Vector3 p = { atoms[idx].x, atoms[idx].y, atoms[idx].z };
+				pos[i] =  p; //Vector3Add(shifted, com);
+			}
+
+			// Draw dotted cylinders between A-B, B-C, and C-D
+			int segments = 30;
+			for (int i = 0; i < numSelected - 1; ++i) { // Draw between pos[i] and pos[i+1]
+				for (int j = 0; j < segments; j += 2) {
+					float t1 = (float)j / segments;
+					float t2 = (float)(j + 1) / segments;
+					Vector3 start = Vector3Lerp(pos[i], pos[i + 1], t1);
+					Vector3 end = Vector3Lerp(pos[i], pos[i + 1], t2);
+					DrawCylinderBetweenPoints(start, end, 0.08f, YELLOW);
+				}
+			}
+		}
+
         rlPopMatrix();
         EndMode3D();
 		Update_labels();
+		DrawFPS(10, 10); // for testing
         EndTextureMode();
 		Update_distance();
+		Update_dihedral();
 	}
 };
 
@@ -307,7 +392,7 @@ int main(int argc, char* argv[]) {
 	// use the native resolution and scale your geometry.
 	SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT | FLAG_WINDOW_RESIZABLE);
 	InitWindow(screenWidth, screenHeight, "raylib-Extras [ImGui] example - Editor Example");
-	SetTargetFPS(144);
+	SetTargetFPS(60);
 	rlImGuiSetup(true);
 	ImGui::GetIO().ConfigWindowsMoveFromTitleBarOnly = true;
 	MolViewWindow MolView("/Users/saikat/git_repos/raylib/bigmol.xyz");
@@ -363,9 +448,13 @@ int main(int argc, char* argv[]) {
 				MolView.showDistance = !MolView.showDistance;
 				MolView.selectedAtom1 = -1;
 				MolView.selectedAtom2 = -1;
+				MolView.distanceLabel.clear();
 			}
-			if (ImGui::Button("Select Atom", ImVec2(-1, 0))) {
-				// Select logic
+			if (ImGui::Button(MolView.showDihedral ? "Dihedral (ON)" : "Dihedral (OFF)", ImVec2(-1, 0))) {
+				MolView.showDihedral = !MolView.showDihedral;
+				std::fill(std::begin(MolView.selectedAtoms), std::end(MolView.selectedAtoms), -1);
+				MolView.numSelected = 0;
+				MolView.dihedLabel.clear();
 			}
 			if (ImGui::Button("Add Bond", ImVec2(-1, 0))) {
 				// Bond logic

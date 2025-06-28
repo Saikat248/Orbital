@@ -84,6 +84,35 @@ void CalculateBonds(const std::vector<Atom>& atoms, std::vector<Bond>& bonds, fl
     }
 }
 
+float CalculateDihedralAngle(const Atom& A, const Atom& B, const Atom& C, const Atom& D) {
+    Vector3 p1 = { A.x, A.y, A.z };
+    Vector3 p2 = { B.x, B.y, B.z };
+    Vector3 p3 = { C.x, C.y, C.z };
+    Vector3 p4 = { D.x, D.y, D.z };
+
+    // Vectors between points
+    Vector3 b1 = Vector3Subtract(p2, p1);
+    Vector3 b2 = Vector3Subtract(p3, p2);
+    Vector3 b3 = Vector3Subtract(p4, p3);
+
+    // Normalize b2 for projection
+    Vector3 b2n = Vector3Normalize(b2);
+
+    // Normals to the planes
+    Vector3 n1 = Vector3CrossProduct(b1, b2);
+    Vector3 n2 = Vector3CrossProduct(b2, b3);
+
+    // Orthogonal vector to n1 in the plane of n1 and b2
+    Vector3 m1 = Vector3CrossProduct(n1, b2n);
+
+    // Dihedral angle (signed)
+    float x = Vector3DotProduct(n1, n2);
+    float y = Vector3DotProduct(m1, n2);
+    float angle = atan2f(y, x);  // Radians
+
+    return angle * (180.0f / PI);  // Convert to degrees
+}
+
 void DrawCylinderBetweenPoints(Vector3 a, Vector3 b, float radius, Color color) {
     Vector3 dir = Vector3Subtract(b, a);
     float height = Vector3Length(dir);

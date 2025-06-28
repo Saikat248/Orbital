@@ -1,5 +1,6 @@
-
-*   Now calculate distance between two atoms and draw a line between them [Done]
+*   Plot Energy from xyz trajectory
+*   Measure angle between atoms. [Done]
+*   Calculate distance between two atoms. Draw a line between them [Done]
 *   Label the atoms when "Label" button pressed [Done]
 *   Fix the mouse rotation issue on the right side of the opened window [Fixed for now]
 *   Fix unwanted molecule rotation while resizing the vertical sidebar. [Fixed for now]

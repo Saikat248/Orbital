@@ -29,6 +29,7 @@ Color GetColorForAtom(const std::string& type);
 Vector3 CenterOfMolecule(const std::vector<Atom> &atoms);
 float CalculateDistance(const Atom& a, const Atom& b);
 void CalculateBonds(const std::vector<Atom>& atoms, std::vector<Bond>& bonds, float cutoff);
+float CalculateDihedralAngle(const Atom& A, const Atom& B, const Atom& C, const Atom& D);
 void DrawCylinderBetweenPoints(Vector3 a, Vector3 b, float radius, Color color);
 Vector3 ProjectToSphere(Vector2 point, int width, int height);
 Vector3 ProjectToSphereImproved(Vector2 mousePos, int width, int height);

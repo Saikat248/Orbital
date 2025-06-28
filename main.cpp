@@ -7,6 +7,8 @@
 #include "main_menu.h"
 #include "loader.h"
 #include <iostream>
+#include <sstream>
+#include <iomanip>
 
 
 bool Quit = false;
@@ -45,6 +47,11 @@ public:
 	bool showLabels = false;
 	Font font = GetFontDefault();
 
+	bool showDistance = false;
+	int selectedAtom1 = -1;
+	int selectedAtom2 = -1;
+	std::string distanceLabel = "";
+
 	void Setup() override
 	{
 		CalculateBonds(atoms, bonds, 1.7f);  // populate bonds based on distance
@@ -79,7 +86,105 @@ public:
 		// Draw the texture in the space
 		if (ViewTexture.texture.id > 0)
 			rlImGuiImageRenderTextureFit(&ViewTexture, true);
+
+		if (!distanceLabel.empty()) {
+			ImVec2 childPos = ImGui::GetCursorScreenPos();         // Top-left of child
+			ImVec2 childSize = ImGui::GetContentRegionAvail();     // Size of child
+
+			// TODO: set bigger font
+			ImGui::SetCursorScreenPos(ImVec2(childPos.x + 8, childPos.y + childSize.y - 24));
+			ImGui::TextUnformatted(distanceLabel.c_str());
+		}
 	}
+
+	void Update_labels() {
+		if (showLabels) {
+			for (size_t i = 0; i < atoms.size(); ++i) {
+				const Atom& atom = atoms[i];
+				Vector3 pos = { atom.x, atom.y + 0.5f, atom.z };
+				// Apply rotation to match 3D rotation
+				Vector3 shifted = Vector3Subtract(pos, com);
+				shifted = Vector3RotateByQuaternion(shifted, rotation);
+				Vector3 rotatedPos = Vector3Add(shifted, com);
+
+				// Project to screen using texture dimensions!
+				Vector2 screenPos = GetWorldToScreenEx(rotatedPos, Camera,
+													   (float) ViewTexture.texture.width,
+													   (float) ViewTexture.texture.height);
+				// Optional offset
+				screenPos.y -= 10.0f;
+				/* TODO: may be make sure all the atome type in uppercase ? In that case
+				 *	#include <algorithm> // for std::transform
+				 *	#include <cctype>    // for std::toupper
+				 *   std::string atomTypeUpper = atom.type;
+				 *   std::transform(atomTypeUpper.begin(), atomTypeUpper.end(), atomTypeUpper.begin(),
+				 *   [](unsigned char c) { return std::toupper(c); });
+				 *   std::string label = atomTypeUpper + std::to_string(i);
+				 */
+				std::string label = atom.type + std::to_string(i);
+				DrawTextEx(font, label.c_str(), screenPos, 16.0f, 1.0f, WHITE);
+			}
+		}
+
+	}
+
+	void Update_distance() {
+		if (showDistance && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
+			ImVec2 imguiMousePos = ImGui::GetMousePos();
+			ImVec2 windowPos = ImGui::GetWindowPos();
+			// Convert ImGui coordinates to local coordinates relative to the child window
+			Vector2 mousePos = {
+				imguiMousePos.x - windowPos.x,
+				imguiMousePos.y - windowPos.y
+			};
+			// Find the closest atom to mouse click
+			float closestDist = 1e6f;
+			int closestAtomIndex = -1;
+			for (size_t i = 0; i < atoms.size(); ++i) {
+				Vector3 pos = {atoms[i].x, atoms[i].y, atoms[i].z};
+
+				// Apply rotation to atom position like in draw
+				Vector3 shifted = Vector3Subtract(pos, com);
+				shifted = Vector3RotateByQuaternion(shifted, rotation);
+				Vector3 rotatedPos = Vector3Add(shifted, com);
+
+				Vector2 screenPos = GetWorldToScreenEx(rotatedPos, Camera,
+					(float)ViewTexture.texture.width, (float)ViewTexture.texture.height);
+
+				float dist = Vector2Distance(mousePos, screenPos);
+				if (dist < 10.0f && dist < closestDist) {  // threshold 10 pixels
+					closestDist = dist;
+					closestAtomIndex = (int)i;
+				}
+			}
+
+			if (closestAtomIndex != -1) {
+
+				if (selectedAtom1 == -1) {
+					selectedAtom1 = closestAtomIndex;
+					std::cout << "Selected atom 1: " << selectedAtom1 << std::endl;
+				} else if (selectedAtom2 == -1) {
+					selectedAtom2 = closestAtomIndex;
+					std::cout << "Selected atom 2: " << selectedAtom2 << std::endl;
+
+					// Calculate 3D distance
+					const Atom& a1 = atoms[selectedAtom1];
+					const Atom& a2 = atoms[selectedAtom2];
+					float dist3d = CalculateDistance(a1, a2);
+					std::cout << "Distance between atoms: " << dist3d << std::endl;
+					std::ostringstream oss;
+					oss << "Distance: " << std::fixed << std::setprecision(5) << dist3d << " Å";
+					distanceLabel = oss.str();
+
+					// Don't reset now
+					// selectedAtom1 = -1;
+					// selectedAtom2 = -1;
+				}
+			}
+
+		}
+	}
+
 
 	void Update() override {
        BeginTextureMode(ViewTexture);
@@ -147,7 +252,6 @@ public:
 	       // Clamp the distance
 	       newDistance = Clamp(newDistance, minZoom, maxZoom);
 	       Camera.position = Vector3Add(Camera.target, Vector3Scale(direction, newDistance));
-	       // Camera.position = Vector3Add(Camera.position, Vector3Scale(direction, -wheelMove * ZoomSpeed));
        }
         // Apply rotation matrix
         Matrix transform = QuaternionToMatrix(rotation);
@@ -168,28 +272,25 @@ public:
             DrawCylinderBetweenPoints(pos1, pos2, 0.05f, GRAY);
         }
 
-        rlPopMatrix();
-        EndMode3D();
-		if (showLabels) {
-			for (size_t i = 0; i < atoms.size(); ++i) {
-				const Atom& atom = atoms[i];
-				Vector3 pos = { atom.x, atom.y + 0.5f, atom.z };
-				// Apply rotation to match 3D rotation
-				Vector3 shifted = Vector3Subtract(pos, com);
-				shifted = Vector3RotateByQuaternion(shifted, rotation);
-				Vector3 rotatedPos = Vector3Add(shifted, com);
-
-				// Project to screen using texture dimensions!
-				Vector2 screenPos = GetWorldToScreenEx(rotatedPos, Camera,
-				                                       (float) ViewTexture.texture.width,
-				                                       (float) ViewTexture.texture.height);
-				// Optional offset
-				screenPos.y -= 10.0f;
-				std::string label = atom.type + std::to_string(i);
-				DrawTextEx(font, label.c_str(), screenPos, 16.0f, 1.0f, WHITE);
+		if (showDistance && selectedAtom1 != -1 && selectedAtom2 != -1) {
+			Vector3 pos1 = { atoms[selectedAtom1].x, atoms[selectedAtom1].y, atoms[selectedAtom1].z };
+			Vector3 pos2 = { atoms[selectedAtom2].x, atoms[selectedAtom2].y, atoms[selectedAtom2].z };
+			int segments = 20;
+			for (int i = 0; i < segments; i += 2) {
+				float t1 = (float)i / segments;
+				float t2 = (float)(i + 1) / segments;
+				Vector3 start = Vector3Lerp(pos1, pos2, t1);
+				Vector3 end = Vector3Lerp(pos1, pos2, t2);
+				// DrawLine3D(start, end, YELLOW);
+				DrawCylinderBetweenPoints(start, end, 0.05f, YELLOW);
 			}
 		}
-        EndTextureMode(); ;
+
+        rlPopMatrix();
+        EndMode3D();
+		Update_labels();
+        EndTextureMode();
+		Update_distance();
 	}
 };
 
@@ -249,9 +350,6 @@ int main(int argc, char* argv[]) {
 
 			ImGui::Text("Molecule Tools");
 			ImGui::Separator();
-			// if (ImGui::Button("Rotation", ImVec2(-1, 0))) {
-			// 	// Select logic
-			// }
 
 			if (ImGui::Button(MolView.rotationMode ? "Rotation (ON)" : "Rotation (OFF)", ImVec2(-1, 0))) {
 				MolView.rotationMode = !MolView.rotationMode;
@@ -259,8 +357,12 @@ int main(int argc, char* argv[]) {
 				MolView.isDragging = false;
 			}
 			if (ImGui::Button(MolView.showLabels ? "Label (ON)" : "Label (OFF)", ImVec2(-1, 0))) {
-				// Select logic
 				MolView.showLabels = !MolView.showLabels;  // Toggle label rendering
+			}
+			if (ImGui::Button(MolView.showDistance ? "Distance (ON)" : "Distance (OFF)", ImVec2(-1, 0))) {
+				MolView.showDistance = !MolView.showDistance;
+				MolView.selectedAtom1 = -1;
+				MolView.selectedAtom2 = -1;
 			}
 			if (ImGui::Button("Select Atom", ImVec2(-1, 0))) {
 				// Select logic

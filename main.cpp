@@ -42,6 +42,8 @@ public:
 	std::vector<Bond> bonds;
 
 	bool rotationMode = true;
+	bool showLabels = false;
+	Font font = GetFontDefault();
 
 	void Setup() override
 	{
@@ -52,6 +54,7 @@ public:
 		Camera.target = com; // (Vector3){ 0.0f, 0.0f, 0.0f };
 		Camera.projection = CAMERA_PERSPECTIVE;
 		ViewTexture = LoadRenderTexture(400, 400); // Initial placeholder size
+		font = LoadFont("/Users/saikat/git_repos/orbital/thirdparty/font/Inter-Bold.ttf");
 	}
 
 	void Shutdown() override {
@@ -167,6 +170,25 @@ public:
 
         rlPopMatrix();
         EndMode3D();
+		if (showLabels) {
+			for (size_t i = 0; i < atoms.size(); ++i) {
+				const Atom& atom = atoms[i];
+				Vector3 pos = { atom.x, atom.y + 0.5f, atom.z };
+				// Apply rotation to match 3D rotation
+				Vector3 shifted = Vector3Subtract(pos, com);
+				shifted = Vector3RotateByQuaternion(shifted, rotation);
+				Vector3 rotatedPos = Vector3Add(shifted, com);
+
+				// Project to screen using texture dimensions!
+				Vector2 screenPos = GetWorldToScreenEx(rotatedPos, Camera,
+				                                       (float) ViewTexture.texture.width,
+				                                       (float) ViewTexture.texture.height);
+				// Optional offset
+				screenPos.y -= 10.0f;
+				std::string label = atom.type + std::to_string(i);
+				DrawTextEx(font, label.c_str(), screenPos, 16.0f, 1.0f, WHITE);
+			}
+		}
         EndTextureMode(); ;
 	}
 };
@@ -200,6 +222,9 @@ int main(int argc, char* argv[]) {
 
 		rlImGuiBegin();
 		DoMainMenu();
+		// Demo Window
+	   //  bool open = true;
+		// ImGui::ShowDemoWindow(&open);
 
 		// Full-screen window with no decorations
 		ImGuiViewport *viewport = ImGui::GetMainViewport();
@@ -233,8 +258,9 @@ int main(int argc, char* argv[]) {
 				// Stop any current dragging when mode changes
 				MolView.isDragging = false;
 			}
-			if (ImGui::Button("Label", ImVec2(-1, 0))) {
+			if (ImGui::Button(MolView.showLabels ? "Label (ON)" : "Label (OFF)", ImVec2(-1, 0))) {
 				// Select logic
+				MolView.showLabels = !MolView.showLabels;  // Toggle label rendering
 			}
 			if (ImGui::Button("Select Atom", ImVec2(-1, 0))) {
 				// Select logic

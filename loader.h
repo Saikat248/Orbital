@@ -24,7 +24,13 @@ struct Bond {
     float distance;
 };
 
+struct XYZTrajectory {
+    std::vector<std::vector<Atom>> frames;
+    std::vector<double> energies;
+};
+
 std::vector<Atom> loadXYZ(const std::string& filename);
+XYZTrajectory loadXYZTrajectory(const std::string& filename);
 Color GetColorForAtom(const std::string& type);
 Vector3 CenterOfMolecule(const std::vector<Atom> &atoms);
 float CalculateDistance(const Atom& a, const Atom& b);

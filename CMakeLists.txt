@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.10)
 project(Orbital)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 11)
 
 # Optional: Enable warnings
 add_compile_options(-Wall -Wextra -Wno-missing-field-initializers)
@@ -30,6 +30,8 @@ set(SOURCES
     thirdparty/imgui_tables.cpp
     thirdparty/imgui_widgets.cpp
     thirdparty/imgui_demo.cpp
+    thirdparty/implot.cpp
+    thirdparty/implot_items.cpp
 
     loader.cpp
     main_menu.cpp

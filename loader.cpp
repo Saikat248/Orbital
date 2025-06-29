@@ -8,7 +8,9 @@
 #include <vector>
 #include <string>
 #include <fstream>
+#include <sstream>
 #include <iostream>
+#include <regex>
 #include "loader.h"
 
 
@@ -36,6 +38,49 @@ std::vector<Atom> loadXYZ(const std::string& filename) {
         std::cerr << "Error: Could not open the file " << filename << std::endl;
     }
     return atoms;
+}
+
+
+XYZTrajectory loadXYZTrajectory(const std::string& filename) {
+    XYZTrajectory trajectory;
+    std::ifstream file(filename);
+    if (!file.is_open()) {
+        std::cerr << "Error: Could not open the file " << filename << std::endl;
+        return trajectory;
+    }
+
+    std::string line;
+    while (std::getline(file, line)) {
+        if (line.empty()) continue;
+
+        int numAtoms = std::stoi(line);
+
+        // Read comment line and extract energy
+        std::getline(file, line);
+        double energy = 0.0;
+        std::smatch match;
+        if (std::regex_search(line, match, std::regex(R"(E\s+(-?\d+\.\d+))"))) {
+            energy = std::stod(match[1]);
+        }
+
+        // Read atoms
+        std::vector<Atom> atoms;
+        for (int i = 0; i < numAtoms; ++i) {
+            Atom atom;
+            if (!std::getline(file, line)) break;
+            std::istringstream iss(line);
+            iss >> atom.type >> atom.x >> atom.y >> atom.z;
+            atoms.push_back(atom);
+        }
+
+        // Store frame and energy
+        if (!atoms.empty()) {
+            trajectory.frames.push_back(atoms);
+            trajectory.energies.push_back(energy);
+        }
+    }
+
+    return trajectory;
 }
 
 Color GetColorForAtom(const std::string& type) {
@@ -75,11 +120,11 @@ float CalculateDistance(const Atom& a, const Atom& b) {
 // ===== Bond detection =====
 void CalculateBonds(const std::vector<Atom>& atoms, std::vector<Bond>& bonds, float cutoff) {
     bonds.clear();
-    for (int i = 0; i < atoms.size(); ++i) {
-        for (int j = i + 1; j < atoms.size(); ++j) {
+    for (size_t i = 0; i < atoms.size(); ++i) {
+        for (size_t j = i + 1; j < atoms.size(); ++j) {
             float d = CalculateDistance(atoms[i], atoms[j]);
             if (d < cutoff)
-                bonds.push_back({i, j, d});
+                bonds.push_back({static_cast<int>(i), static_cast<int>(j), d});
         }
     }
 }

@@ -9,6 +9,9 @@
 #include <iostream>
 #include <sstream>
 #include <iomanip>
+#include <algorithm>
+#include <numeric>
+#include "implot.h"
 
 
 bool Quit = false;
@@ -39,8 +42,15 @@ public:
 	const float ZoomSpeed = 1.0f;
 	const float sensitivity = 4.0f;
 	// std::vector<Atom> atoms = loadXYZ("/Users/saikat/git_repos/raylib/bigmol.xyz");
-	std::vector<Atom> atoms = loadXYZ(xyzPath);
-	Vector3 com = CenterOfMolecule(atoms);
+	// std::vector<Atom> atoms = loadXYZ(xyzPath);
+	// Vector3 com = CenterOfMolecule(atoms);
+	// std::vector<Bond> bonds;
+
+	std::vector<std::vector<Atom>> frames;  // multiple frames
+	std::vector<double> energies;           // one energy per frame
+	int currentFrame = 0;
+	std::vector<Atom> atoms;  // current frame atoms
+	Vector3 com = {0};
 	std::vector<Bond> bonds;
 
 	bool rotationMode = true;
@@ -57,9 +67,29 @@ public:
 	int selectedAtoms[4] = {-1, -1, -1, -1};
 	int numSelected = 0;
 
+	bool showEnergyPlot = false;
+	int lastPlottedFrame = -1;
+
+
+	void SetupFromXYZ(const std::string& path) {
+		XYZTrajectory traj = loadXYZTrajectory(path); // function you wrote earlier
+		if (traj.frames.empty()) {
+			std::cerr << "Failed to load any atoms from: " << path << "\n";
+			return;
+		}
+
+		frames = traj.frames;
+		energies = traj.energies;
+		currentFrame = 0;
+
+		atoms = frames[currentFrame];
+		com = CenterOfMolecule(atoms);
+		CalculateBonds(atoms, bonds, 1.7f);  // update bond list
+	}
+
 	void Setup() override
 	{
-		CalculateBonds(atoms, bonds, 1.7f);  // populate bonds based on distance
+		// CalculateBonds(atoms, bonds, 1.7f);  // populate bonds based on distance
 		Camera.fovy = 45;
 		Camera.position =  (Vector3){ 0.0f, 0.0f, 20.0f };
 		Camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
@@ -67,6 +97,7 @@ public:
 		Camera.projection = CAMERA_PERSPECTIVE;
 		ViewTexture = LoadRenderTexture(400, 400); // Initial placeholder size
 		font = LoadFont("/Users/saikat/git_repos/orbital/thirdparty/font/Inter-Bold.ttf");
+		SetupFromXYZ(xyzPath);
 	}
 
 	void Shutdown() override {
@@ -195,6 +226,19 @@ public:
 			}
 		}
 	}
+	void UpdateDistanceLabel() {
+		if (selectedAtom1 != -1 && selectedAtom2 != -1 &&
+			selectedAtom1 < atoms.size() && selectedAtom2 < atoms.size()) {
+
+			const Atom& a1 = atoms[selectedAtom1];
+			const Atom& a2 = atoms[selectedAtom2];
+			float dist3d = CalculateDistance(a1, a2);
+
+			std::ostringstream oss;
+			oss << "Distance: " << std::fixed << std::setprecision(5) << dist3d << " Å";
+			distanceLabel = oss.str();
+			}
+	}
 
 	void Update_dihedral() {
 		if (showDihedral && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
@@ -246,6 +290,203 @@ public:
 			}
 		}
 	}
+
+
+	void Draw_traj() {
+		if (!showEnergyPlot) return;
+		ImGui::SetNextWindowSize(ImVec2(400, 400), ImGuiCond_Once);
+
+		if (ImGui::Begin("Energy Convergence##EnergyWindow", &showEnergyPlot)) {
+			if (!energies.empty()) {
+				std::vector<float> energies_float(energies.begin(), energies.end());
+				std::vector<float> x_values(energies.size());
+				std::iota(x_values.begin(), x_values.end(), 0);
+
+				// Automatically compute offset (e.g., -2623.8) by rounding min_energy down
+				float min_energy = *std::min_element(energies_float.begin(), energies_float.end());
+				float offset = std::floor(min_energy * 100.0f) / 100.0f; // round to 2 decimal places
+
+				// Shift energies
+				std::vector<float> shifted_energies;
+				shifted_energies.reserve(energies.size());
+				for (auto e: energies_float)
+					shifted_energies.push_back(e - offset);
+
+				// Compute Y limits with padding
+				float min_e = *std::min_element(shifted_energies.begin(), shifted_energies.end());
+				float max_e = *std::max_element(shifted_energies.begin(), shifted_energies.end());
+				float padding = 0.1f * (max_e - min_e);
+
+				// Prepare y-axis label
+				std::string y_label = "Energy (Hartree)";
+				if (std::abs(offset) > 1e-3f) {
+					char buffer[64];
+					snprintf(buffer, sizeof(buffer), "Energy (Hartree) - %.2f", offset);
+					y_label = buffer;
+				}
+
+				// Draw plot
+				if (ImPlot::BeginPlot("Energy vs Frame", ImVec2(-1, 300))) {
+					ImPlot::SetupAxes("Frame Index", y_label.c_str());
+					ImPlot::SetupAxisLimits(ImAxis_X1, 0, static_cast<float>(x_values.size() - 1), ImGuiCond_Always);
+					ImPlot::SetupAxisLimits(ImAxis_Y1, min_e - padding, max_e + padding, ImGuiCond_Always);
+
+					ImPlot::SetNextMarkerStyle(ImPlotMarker_Circle);
+					ImPlot::PlotLine("Energy", x_values.data(), shifted_energies.data(),
+									 static_cast<int>(x_values.size()));
+
+					// Highlight current frame
+					if (currentFrame >= 0 && currentFrame < static_cast<int>(shifted_energies.size())) {
+						float x = static_cast<float>(currentFrame);
+						float y = shifted_energies[currentFrame];
+						ImPlot::SetNextMarkerStyle(ImPlotMarker_Circle, 6, ImVec4(1.0f, 0.0f, 0.0f, 0.7f), 2.0f,
+												   ImVec4(1, 1, 1, 1)); // Red fill, white border
+
+						ImPlot::PlotScatter("Current Frame", &x, &y, 1);
+					}
+
+					ImPlot::EndPlot();
+				}
+
+				ImGui::Separator();
+				ImGui::Text("Frame: %d / %d", currentFrame + 1, (int) energies.size());
+				ImGui::Text("Energy: %.6f Hartree", energies[currentFrame]);
+
+				ImGui::SliderInt("Frame", &currentFrame, 0, static_cast<int>(energies.size()) - 1);
+				if (currentFrame >= 0 && currentFrame < (int)frames.size()) {
+					if (currentFrame != lastPlottedFrame) {
+						atoms = frames[currentFrame];
+						com = CenterOfMolecule(atoms);
+						CalculateBonds(atoms, bonds, 1.7f);
+						lastPlottedFrame = currentFrame;
+					}
+				} else {
+					ImGui::Text("No energy data loaded.");
+				}
+			}
+		}
+		ImGui::End();
+	}
+
+	// void Draw_traj() {
+	// 	if (showEnergyPlot) {
+	// 		if (ImGui::Begin("Trajectory Energy Plot##EnergyWindow", &showEnergyPlot, ImGuiWindowFlags_None)) {
+	// 			if (!energies.empty()) {
+	// 				std::vector<float> energies_float(energies.begin(), energies.end());
+	// 				ImGui::Text("Trajectory Energies (%zu frames):", energies.size());
+	// 				// energies_float.reserve(energies.size());
+	// 				// for (const auto& energy : energies) {
+	// 				// 	energies_float.push_back(static_cast<float>((energy)*627.5));
+	// 				// }
+	//
+	// 				float min_energy = *std::min_element(energies_float.begin(), energies_float.end());
+	// 				float max_energy = *std::max_element(energies_float.begin(), energies_float.end());
+	//
+	// 				// Add some padding to the energy range for better visualization
+	// 				float energy_range = max_energy - min_energy;
+	// 				float plot_min = min_energy - energy_range * 0.1f;
+	// 				float plot_max = max_energy + energy_range * 0.1f;
+	//
+	// 				// Get plot area info for drawing the highlight circle
+	// 				ImVec2 plot_size = ImVec2(-1, 200);
+	// 				ImVec2 canvas_pos = ImGui::GetCursorScreenPos();
+	// 				ImVec2 canvas_size = ImVec2(ImGui::GetContentRegionAvail().x, 200);
+	//
+	// 				// Draw the plot
+	// 				ImGui::PlotLines("##EnergyPlotLines",
+	// 				                 energies_float.data(),
+	// 				                 static_cast<int>(energies_float.size()),
+	// 				                 0,
+	// 				                 nullptr,
+	// 				                 plot_min,
+	// 				                 plot_max,
+	// 				                 plot_size);
+	//
+	// 				// Draw highlight circle for current frame
+	// 				if (currentFrame >= 0 && currentFrame < static_cast<int>(energies.size())) {
+	// 					ImDrawList *draw_list = ImGui::GetWindowDrawList();
+	//
+	// 					// Calculate position of current frame on the plot
+	// 					float x_ratio = static_cast<float>(currentFrame) / static_cast<float>(energies.size() - 1);
+	// 					float y_ratio = (energies_float[currentFrame] - plot_min) / (plot_max - plot_min);
+	// 					y_ratio = 1.0f - y_ratio; // Flip Y (ImGui coordinates)
+	//
+	// 					ImVec2 point_pos = ImVec2(
+	// 						canvas_pos.x + x_ratio * canvas_size.x,
+	// 						canvas_pos.y + y_ratio * canvas_size.y
+	// 					);
+	//
+	// 					// Draw highlight circle
+	// 					draw_list->AddCircleFilled(point_pos, 6.0f, IM_COL32(255, 0, 0, 180)); // Red circle
+	// 					draw_list->AddCircle(point_pos, 6.0f, IM_COL32(255, 255, 255, 255), 0, 2.0f); // White border
+	// 				}
+	//
+	// 				ImGui::Separator();
+	// 				ImGui::Text("Frame: %d / %d", currentFrame + 1, (int) energies.size());
+	//
+	// 				if (currentFrame >= 0 && currentFrame < static_cast<int>(energies.size())) {
+	// 					ImGui::Text("Current Energy: %.6f", energies[currentFrame]);
+	// 					ImGui::Text("Min Energy: %.6f", min_energy);
+	// 					ImGui::Text("Max Energy: %.6f", max_energy);
+	// 				} else {
+	// 					ImGui::Text("Current Energy: N/A (invalid frame)");
+	// 				}
+	//
+	// 				// Frame navigation slider
+	// 				if (ImGui::SliderInt("Frame", &currentFrame, 0, static_cast<int>(energies.size()) - 1)) {
+	// 					// Update atoms when frame changes
+	// 					if (currentFrame >= 0 && currentFrame < static_cast<int>(frames.size())) {
+	// 						atoms = frames[currentFrame];
+	// 						com = CenterOfMolecule(atoms);
+	// 						CalculateBonds(atoms, bonds, 1.7f);
+	// 					}
+	// 				}
+	//
+	// 				// Add frame navigation buttons
+	// 				ImGui::Separator();
+	// 				if (ImGui::Button("<<")) {
+	// 					currentFrame = 0;
+	// 					if (currentFrame < static_cast<int>(frames.size())) {
+	// 						atoms = frames[currentFrame];
+	// 						com = CenterOfMolecule(atoms);
+	// 						CalculateBonds(atoms, bonds, 1.7f);
+	// 					}
+	// 				}
+	// 				ImGui::SameLine();
+	// 				if (ImGui::Button("<") && currentFrame > 0) {
+	// 					currentFrame--;
+	// 					if (currentFrame < static_cast<int>(frames.size())) {
+	// 						atoms = frames[currentFrame];
+	// 						com = CenterOfMolecule(atoms);
+	// 						CalculateBonds(atoms, bonds, 1.7f);
+	// 					}
+	// 				}
+	// 				ImGui::SameLine();
+	// 				if (ImGui::Button(">") && currentFrame < static_cast<int>(energies.size()) - 1) {
+	// 					currentFrame++;
+	// 					if (currentFrame < static_cast<int>(frames.size())) {
+	// 						atoms = frames[currentFrame];
+	// 						com = CenterOfMolecule(atoms);
+	// 						CalculateBonds(atoms, bonds, 1.7f);
+	// 					}
+	// 				}
+	// 				ImGui::SameLine();
+	// 				if (ImGui::Button(">>")) {
+	// 					currentFrame = static_cast<int>(energies.size()) - 1;
+	// 					if (currentFrame < static_cast<int>(frames.size())) {
+	// 						atoms = frames[currentFrame];
+	// 						com = CenterOfMolecule(atoms);
+	// 						CalculateBonds(atoms, bonds, 1.7f);
+	// 					}
+	// 				}
+	// 			} else {
+	// 				ImGui::Text("No energy data loaded.");
+	// 				ImGui::Text("Load a trajectory file first.");
+	// 			}
+	// 		}
+	// 		ImGui::End();
+	// 	}
+	// }
 
 
 	void Update() override {
@@ -383,6 +624,16 @@ public:
 
 int main(int argc, char* argv[]) {
 
+	XYZTrajectory traj = loadXYZTrajectory("/Users/saikat/git_repos/orbital/trj.xyz");
+
+	// Access frames like this:
+	for (size_t frame = 0; frame < traj.frames.size(); ++frame) {
+		const auto& atoms = traj.frames[frame];
+		double energy = traj.energies[frame];
+		std::cout << "Frame " << frame << " has " << atoms.size()
+				  << " atoms and energy " << energy << "\n";
+	}
+
 	// Initialization
 	//--------------------------------------------------------------------------------------
 	int screenWidth = 1200;
@@ -391,11 +642,12 @@ int main(int argc, char* argv[]) {
     // do not set the FLAG_WINDOW_HIGHDPI flag, that scales a low res framebuffer up to the native resolution.
 	// use the native resolution and scale your geometry.
 	SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT | FLAG_WINDOW_RESIZABLE);
-	InitWindow(screenWidth, screenHeight, "raylib-Extras [ImGui] example - Editor Example");
+	InitWindow(screenWidth, screenHeight, "Visz");
 	SetTargetFPS(60);
 	rlImGuiSetup(true);
+	ImPlot::CreateContext();
 	ImGui::GetIO().ConfigWindowsMoveFromTitleBarOnly = true;
-	MolViewWindow MolView("/Users/saikat/git_repos/raylib/bigmol.xyz");
+	MolViewWindow MolView("/Users/saikat/git_repos/orbital/trj.xyz");
 	MolView.Setup();
 	MolView.Open = true;
 
@@ -456,11 +708,45 @@ int main(int argc, char* argv[]) {
 				MolView.numSelected = 0;
 				MolView.dihedLabel.clear();
 			}
-			if (ImGui::Button("Add Bond", ImVec2(-1, 0))) {
-				// Bond logic
+
+			if (ImGui::Button("Next", ImVec2(-1, 0))) {
+				if (MolView.currentFrame < MolView.frames.size() - 1) {
+					MolView.currentFrame++;
+					MolView.atoms = MolView.frames[MolView.currentFrame];
+					MolView.UpdateDistanceLabel();
+				}
 			}
+			if (ImGui::Button("Prev", ImVec2(-1, 0))) {
+				if (MolView.currentFrame > 0) {
+					MolView.currentFrame--;
+					MolView.atoms = MolView.frames[MolView.currentFrame];
+					MolView.UpdateDistanceLabel();
+				}
+			}
+			// also keyboard shortcuts
+			if (IsKeyPressed(KEY_N)) {
+				if (MolView.currentFrame < MolView.frames.size() - 1) {
+					MolView.currentFrame++;
+					MolView.atoms = MolView.frames[MolView.currentFrame];
+					MolView.UpdateDistanceLabel();
+				}
+			}
+			// Keyboard shortcut for Prev (P key)
+			if (IsKeyPressed(KEY_P)) {
+				if (MolView.currentFrame > 0) {
+					MolView.currentFrame--;
+					MolView.atoms = MolView.frames[MolView.currentFrame];
+					MolView.UpdateDistanceLabel();
+				}
+			}
+
+			if (ImGui::Button(MolView.showEnergyPlot ? "Energy (ON)" : "Energy (OFF)", ImVec2(-1, 0))) {
+				MolView.showEnergyPlot = !MolView.showEnergyPlot;
+				// MolView.Draw_traj();
+			}
+
 			if (ImGui::Button("Measure Angle", ImVec2(-1, 0))) {
-				// Measure logic
+				// Logic
 			}
 			ImGui::EndChild();
 
@@ -504,9 +790,11 @@ int main(int argc, char* argv[]) {
 			ImGui::EndChild();
 		}
 		ImGui::End();
+		MolView.Draw_traj();
 		rlImGuiEnd();
 		EndDrawing();
 	}
+	ImPlot::DestroyContext();
 	rlImGuiShutdown();
 
 	MolView.Shutdown();

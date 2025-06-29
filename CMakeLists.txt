@@ -35,6 +35,7 @@ set(SOURCES
 
     loader.cpp
     main_menu.cpp
+#        atomic_data.h
 )
 
 # Include dirs

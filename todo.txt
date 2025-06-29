@@ -1,4 +1,9 @@
 *   Need polishing
+    - Add colors [Done]
+    - Fix atom size [Done]
+    - Fix bonds [Done]
+    - shiny surfaces on atoms
+
 *   Plot the energy and animate MOLDEN style [Done]
 *   Load a trajectory file [Done]
 *   Measure angle between atoms. [Done]

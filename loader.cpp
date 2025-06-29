@@ -12,6 +12,7 @@
 #include <iostream>
 #include <regex>
 #include "loader.h"
+#include "atomic_data.h"
 
 
 
@@ -83,14 +84,14 @@ XYZTrajectory loadXYZTrajectory(const std::string& filename) {
     return trajectory;
 }
 
-Color GetColorForAtom(const std::string& type) {
-    if (type == "H") return WHITE;
-    if (type == "C") return DARKGRAY;
-    if (type == "N") return BLUE;
-    if (type == "O") return RED;
-    if (type == "Cl" || type == "F") return GREEN;
-    return PINK;
-}
+// Color GetColorForAtom(const std::string& type) {
+//     if (type == "H") return WHITE;
+//     if (type == "C") return DARKGRAY;
+//     if (type == "N") return BLUE;
+//     if (type == "O") return RED;
+//     if (type == "Cl" || type == "F") return GREEN;
+//     return PINK;
+// }
 
 Vector3 CenterOfMolecule(const std::vector<Atom> &atoms){
 
@@ -118,16 +119,35 @@ float CalculateDistance(const Atom& a, const Atom& b) {
 }
 
 // ===== Bond detection =====
-void CalculateBonds(const std::vector<Atom>& atoms, std::vector<Bond>& bonds, float cutoff) {
+// void CalculateBonds(const std::vector<Atom>& atoms, std::vector<Bond>& bonds, float cutoff) {
+//     bonds.clear();
+//     for (size_t i = 0; i < atoms.size(); ++i) {
+//         for (size_t j = i + 1; j < atoms.size(); ++j) {
+//             float d = CalculateDistance(atoms[i], atoms[j]);
+//             if (d < cutoff)
+//                 bonds.push_back({static_cast<int>(i), static_cast<int>(j), d});
+//         }
+//     }
+// }
+
+void CalculateBonds(const std::vector<Atom>& atoms, std::vector<Bond>& bonds, float tolerance) {
     bonds.clear();
     for (size_t i = 0; i < atoms.size(); ++i) {
         for (size_t j = i + 1; j < atoms.size(); ++j) {
             float d = CalculateDistance(atoms[i], atoms[j]);
-            if (d < cutoff)
+
+            // converting pm to angstrom
+            float r1 = getAtomicRadius(atoms[i].type) * 40.0f / 100.0f;
+            float r2 = getAtomicRadius(atoms[j].type) * 40.0f / 100.0f;
+            float max_bond_length = r1 + r2 + tolerance;
+
+            if (d <= max_bond_length) {
                 bonds.push_back({static_cast<int>(i), static_cast<int>(j), d});
+            }
         }
     }
 }
+
 
 float CalculateDihedralAngle(const Atom& A, const Atom& B, const Atom& C, const Atom& D) {
     Vector3 p1 = { A.x, A.y, A.z };

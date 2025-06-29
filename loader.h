@@ -29,12 +29,22 @@ struct XYZTrajectory {
     std::vector<double> energies;
 };
 
+
+typedef struct Light {
+    bool enabled;
+    int type;           // e.g. LIGHT_DIRECTIONAL, LIGHT_POINT
+    Vector3 position;
+    Vector3 target;     // for directional lights
+    Color color;
+} Light;
+
 std::vector<Atom> loadXYZ(const std::string& filename);
 XYZTrajectory loadXYZTrajectory(const std::string& filename);
-Color GetColorForAtom(const std::string& type);
+// Color GetColorForAtom(const std::string& type);
 Vector3 CenterOfMolecule(const std::vector<Atom> &atoms);
 float CalculateDistance(const Atom& a, const Atom& b);
-void CalculateBonds(const std::vector<Atom>& atoms, std::vector<Bond>& bonds, float cutoff);
+// void CalculateBonds(const std::vector<Atom>& atoms, std::vector<Bond>& bonds, float cutoff);
+void CalculateBonds(const std::vector<Atom>& atoms, std::vector<Bond>& bonds, float tolerance);
 float CalculateDihedralAngle(const Atom& A, const Atom& B, const Atom& C, const Atom& D);
 void DrawCylinderBetweenPoints(Vector3 a, Vector3 b, float radius, Color color);
 Vector3 ProjectToSphere(Vector2 point, int width, int height);

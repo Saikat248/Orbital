@@ -39,9 +39,18 @@ public:
 	Vector2 lastMousePos = {0};
 	bool isDragging = false;
 	Quaternion rotation = QuaternionIdentity();
-	// Mesh sphereMesh = GenMeshSphere(0.2f, 16, 16);
-	Mesh sphereMesh = GenMeshSphere(0.2f, 64, 64);
-	Model atomModel = LoadModelFromMesh(sphereMesh);
+	// Mesh sphereMesh = GenMeshSphere(0.2f, 64, 64); // change ring, slices for low rendering
+	// Model atomModel = LoadModelFromMesh(sphereMesh);
+	Mesh sphereMesh;
+	Model atomModel;
+	Shader shinyShader;
+	int locViewPos = -1;
+	int locLightDir = -1;
+	int locBaseColor = -1;
+	Mesh bondMesh;
+	Model bondModel;
+
+
 	const float ZoomSpeed = 1.0f;
 	const float sensitivity = 4.0f;
 	// std::vector<Atom> atoms = loadXYZ("/Users/saikat/git_repos/raylib/bigmol.xyz");
@@ -98,6 +107,31 @@ public:
 		Camera.target = com; // (Vector3){ 0.0f, 0.0f, 0.0f };
 		Camera.projection = CAMERA_PERSPECTIVE;
 		ViewTexture = LoadRenderTexture(400, 400); // Initial placeholder size
+		// set up shader
+		// Load mesh and model
+		sphereMesh = GenMeshSphere(0.2f, 64, 64);
+		atomModel = LoadModelFromMesh(sphereMesh);
+		shinyShader = LoadShader("/Users/saikat/git_repos/orbital/shiny.vs", "/Users/saikat/git_repos/orbital/shiny.fs");
+		locViewPos   = GetShaderLocation(shinyShader, "viewPos");
+		locLightDir  = GetShaderLocation(shinyShader, "lightDir");
+		locBaseColor = GetShaderLocation(shinyShader, "baseColor");
+		printf("locViewPos = %d\n", locViewPos); // if prints -1 then shader not loaded
+		printf("locLightDir = %d\n", locLightDir);
+		printf("locBaseColor = %d\n", locBaseColor);
+		atomModel.materials[0].shader = shinyShader;
+
+		bondMesh = GenMeshCylinder(1.0f, 1.0f, 8); // height = 1.0, radius = 1.0
+		bondModel = LoadModelFromMesh(bondMesh);
+		bondModel.materials[0].shader = shinyShader;
+		float minY = FLT_MAX, maxY = -FLT_MAX;
+		for (int i = 0; i < bondMesh.vertexCount; i++) {
+			float y = bondMesh.vertices[i * 3 + 1];
+			if (y < minY) minY = y;
+			if (y > maxY) maxY = y;
+		}
+		printf("Bond mesh height: %f\n", maxY - minY);
+
+
 		const char* home = getenv("HOME");
 		if (home != nullptr) {
 			std::string fontPath = std::string(home) + "/.visz/font/Inter-Bold.ttf";
@@ -153,7 +187,7 @@ public:
 		if (showLabels) {
 			for (size_t i = 0; i < atoms.size(); ++i) {
 				const Atom& atom = atoms[i];
-				Vector3 pos = { atom.x, atom.y + 0.5f, atom.z };
+				Vector3 pos = { atom.x, atom.y + 0.4f, atom.z };
 				// Apply rotation to match 3D rotation
 				Vector3 shifted = Vector3Subtract(pos, com);
 				shifted = Vector3RotateByQuaternion(shifted, rotation);
@@ -381,7 +415,13 @@ public:
 	void Update() override {
        BeginTextureMode(ViewTexture);
         ClearBackground(BLACK);
-        BeginMode3D(Camera);
+		Vector3 forwardDir = Vector3Normalize(Vector3Subtract(Camera.target, Camera.position));
+		Vector3 offsetUp = { 0.0f, -0.9f, 0.0f }; // Slight upward offset
+		Vector3 lightDir = Vector3Normalize(Vector3Add(forwardDir, offsetUp));
+		Vector3 camPos = Camera.position;
+		SetShaderValue(shinyShader, locViewPos, &camPos, SHADER_UNIFORM_VEC3);
+		SetShaderValue(shinyShader, locLightDir, &lightDir, SHADER_UNIFORM_VEC3);
+		BeginMode3D(Camera);
 
        // Handle rotation - Use ImGui mouse position relative to the child window
        ImVec2 imguiMousePos = ImGui::GetMousePos();
@@ -452,17 +492,42 @@ public:
         rlMultMatrixf(MatrixToFloat(transform));
         rlTranslatef(-com.x, -com.y, -com.z);
 
-        for (const Atom& atom : atoms) {
+		for (const Atom& atom : atoms) {
             Vector3 pos = { atom.x, atom.y, atom.z };
         	float radius = getAtomicRadius(atom.type);
         	Vector3 scale = { radius, radius, radius };
-            atomModel.materials[0].maps[MATERIAL_MAP_DIFFUSE].color = getColorForAtom(atom.type);
+			Color color = getColorForAtom(atom.type);
+			Vector3 baseColor = {
+				(float)color.r / 255.0f,
+				(float)color.g / 255.0f,
+				(float)color.b / 255.0f
+			};
+			SetShaderValue(shinyShader, locBaseColor, &baseColor, SHADER_UNIFORM_VEC3);
+            // atomModel.materials[0].maps[MATERIAL_MAP_DIFFUSE].color = getColorForAtom(atom.type);
             DrawModelEx(atomModel, pos, { 0, 1, 0 }, 0.0f, scale, WHITE);
         }
 
         for (const Bond& bond : bonds) {
             Vector3 pos1 = { atoms[bond.atom1].x, atoms[bond.atom1].y, atoms[bond.atom1].z };
             Vector3 pos2 = { atoms[bond.atom2].x, atoms[bond.atom2].y, atoms[bond.atom2].z };
+        	// float radius1 = getAtomicRadius(atoms[bond.atom1].type);
+        	// float radius2 = getAtomicRadius(atoms[bond.atom2].type);
+        	// Vector3 dir = Vector3Normalize(Vector3Subtract(pos2, pos1));
+        	// // Adjusted start and end points:
+        	// Vector3 start = Vector3Add(pos1, Vector3Scale(dir, radius1));
+        	// Vector3 end = Vector3Add(pos2, Vector3Scale(dir, -radius2));
+        	// Vector3 center = Vector3Lerp(start, end, 0.5f);
+        	// float length = Vector3Distance(start, end);
+	        //
+        	// // Orientation from Y-axis
+        	// Vector3 up = {0, 1, 0};
+        	// Vector3 axis = Vector3CrossProduct(up, dir);
+        	// float angle = acosf(Vector3DotProduct(up, dir));
+	        //
+        	// // Set color for bond
+        	// Vector3 bondColor = {0.6f, 0.6f, 0.6f};  // light gray
+        	// SetShaderValue(shinyShader, locBaseColor, &bondColor, SHADER_UNIFORM_VEC3);
+        	// DrawModelEx(bondModel, center, axis, RAD2DEG * angle, (Vector3){0.06f, length/2.0f, 0.06f}, WHITE);
             DrawCylinderBetweenPoints(pos1, pos2, 0.06f, GRAY);
         }
 

@@ -47,6 +47,8 @@ float CalculateDistance(const Atom& a, const Atom& b);
 void CalculateBonds(const std::vector<Atom>& atoms, std::vector<Bond>& bonds, float tolerance);
 float CalculateDihedralAngle(const Atom& A, const Atom& B, const Atom& C, const Atom& D);
 void DrawCylinderBetweenPoints(Vector3 a, Vector3 b, float radius, Color color);
+void DrawShinyCylinderBetweenPoints(Vector3 a, Vector3 b, float radius,
+                                    Shader shinyShader, Model bondModel, int locBaseColor, Vector3 baseColor);
 Vector3 ProjectToSphere(Vector2 point, int width, int height);
 Vector3 ProjectToSphereImproved(Vector2 mousePos, int width, int height);
 

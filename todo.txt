@@ -3,7 +3,8 @@
     - Fix atom size [Done]
     - Fix bonds [Done]
     - shiny surfaces on atoms [Done]
-    - Make the bonds also shiny
+    - Make the bonds also shiny [Done]
+    - Fix Convergence Plot
 
 *   Plot the energy and animate MOLDEN style [Done]
 *   Load a trajectory file [Done]

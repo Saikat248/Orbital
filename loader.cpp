@@ -199,6 +199,31 @@ void DrawCylinderBetweenPoints(Vector3 a, Vector3 b, float radius, Color color) 
     rlPopMatrix();
 }
 
+void DrawShinyCylinderBetweenPoints(Vector3 a, Vector3 b, float radius,
+                                    Shader shinyShader, Model bondModel, int locBaseColor, Vector3 baseColor) {
+    /*
+     * Vector3 delta = Vector3Subtract(pos2, pos1);
+     * float length = Vector3Length(delta);
+     * Vector3 dir = Vector3Normalize(Vector3Subtract(pos2, pos1));
+     * Vector3 up = { 0.0f, 1.0f, 0.0f };
+     * Vector3 axis = Vector3CrossProduct(up, dir);
+     * float angle = acosf(Vector3DotProduct(Vector3Normalize(up), Vector3Normalize(dir))) * RAD2DEG;
+     * Vector3 center = Vector3Add(pos1, Vector3Scale(dir, 0.5f));
+     * SetShaderValue(shinyShader, locBaseColor, &bondColor, SHADER_UNIFORM_VEC3);
+     * DrawModelEx(bondModel, pos1, axis, angle, (Vector3){0.06f, length, 0.06f}, WHITE);
+     */
+    Vector3 delta = Vector3Subtract(b, a);
+    float length = Vector3Length(delta);
+    Vector3 dir = Vector3Normalize(Vector3Subtract(b, a));
+    if (length < 0.0001f) return;  // Avoid degenerate bonds
+    Vector3 up = { 0.0f, 1.0f, 0.0f };
+    Vector3 axis = Vector3CrossProduct(up, dir);
+    float angle = acosf(Vector3DotProduct(Vector3Normalize(up), Vector3Normalize(dir))) * RAD2DEG;
+    // Set color for shiny shader
+    SetShaderValue(shinyShader, locBaseColor, &baseColor, SHADER_UNIFORM_VEC3);
+    // Draw the bond model (unit cylinder mesh), scaled and rotated
+    DrawModelEx(bondModel, a, axis, angle, (Vector3){ radius, length, radius }, WHITE);
+}
 
 
 

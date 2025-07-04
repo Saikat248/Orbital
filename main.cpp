@@ -49,6 +49,8 @@ public:
 	int locBaseColor = -1;
 	Mesh bondMesh;
 	Model bondModel;
+	// float minY;
+	// float maxY;
 
 
 	const float ZoomSpeed = 1.0f;
@@ -101,6 +103,7 @@ public:
 
 	void Setup() override
 	{
+		const char* home = getenv("HOME");
 		Camera.fovy = 45;
 		Camera.position =  (Vector3){ 0.0f, 0.0f, 20.0f };
 		Camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
@@ -111,7 +114,10 @@ public:
 		// Load mesh and model
 		sphereMesh = GenMeshSphere(0.2f, 64, 64);
 		atomModel = LoadModelFromMesh(sphereMesh);
-		shinyShader = LoadShader("/Users/saikat/git_repos/orbital/shiny.vs", "/Users/saikat/git_repos/orbital/shiny.fs");
+		// shinyShader = LoadShader("/Users/saikat/git_repos/orbital/shiny.vs", "/Users/saikat/git_repos/orbital/shiny.fs");
+		std::string vertex_shader = std::string(home) + "/.visz/shaders/shiny.vs";
+		std::string frag_shader = std::string(home) + "/.visz/shaders/shiny.fs";
+		shinyShader = LoadShader(vertex_shader.c_str(), frag_shader.c_str());
 		locViewPos   = GetShaderLocation(shinyShader, "viewPos");
 		locLightDir  = GetShaderLocation(shinyShader, "lightDir");
 		locBaseColor = GetShaderLocation(shinyShader, "baseColor");
@@ -124,15 +130,15 @@ public:
 		bondModel = LoadModelFromMesh(bondMesh);
 		bondModel.materials[0].shader = shinyShader;
 		float minY = FLT_MAX, maxY = -FLT_MAX;
+		// minY = FLT_MAX, maxY = -FLT_MAX;
 		for (int i = 0; i < bondMesh.vertexCount; i++) {
 			float y = bondMesh.vertices[i * 3 + 1];
 			if (y < minY) minY = y;
 			if (y > maxY) maxY = y;
 		}
 		printf("Bond mesh height: %f\n", maxY - minY);
-
-
-		const char* home = getenv("HOME");
+		printf("Bond mesh minY: %f maxY: %f\n", minY, maxY);
+		// so the Mesh is from 0 to 1 !!
 		if (home != nullptr) {
 			std::string fontPath = std::string(home) + "/.visz/font/Inter-Bold.ttf";
 			font = LoadFont(fontPath.c_str());
@@ -503,33 +509,16 @@ public:
 				(float)color.b / 255.0f
 			};
 			SetShaderValue(shinyShader, locBaseColor, &baseColor, SHADER_UNIFORM_VEC3);
-            // atomModel.materials[0].maps[MATERIAL_MAP_DIFFUSE].color = getColorForAtom(atom.type);
             DrawModelEx(atomModel, pos, { 0, 1, 0 }, 0.0f, scale, WHITE);
         }
 
         for (const Bond& bond : bonds) {
             Vector3 pos1 = { atoms[bond.atom1].x, atoms[bond.atom1].y, atoms[bond.atom1].z };
             Vector3 pos2 = { atoms[bond.atom2].x, atoms[bond.atom2].y, atoms[bond.atom2].z };
-        	// float radius1 = getAtomicRadius(atoms[bond.atom1].type);
-        	// float radius2 = getAtomicRadius(atoms[bond.atom2].type);
-        	// Vector3 dir = Vector3Normalize(Vector3Subtract(pos2, pos1));
-        	// // Adjusted start and end points:
-        	// Vector3 start = Vector3Add(pos1, Vector3Scale(dir, radius1));
-        	// Vector3 end = Vector3Add(pos2, Vector3Scale(dir, -radius2));
-        	// Vector3 center = Vector3Lerp(start, end, 0.5f);
-        	// float length = Vector3Distance(start, end);
-	        //
-        	// // Orientation from Y-axis
-        	// Vector3 up = {0, 1, 0};
-        	// Vector3 axis = Vector3CrossProduct(up, dir);
-        	// float angle = acosf(Vector3DotProduct(up, dir));
-	        //
-        	// // Set color for bond
-        	// Vector3 bondColor = {0.6f, 0.6f, 0.6f};  // light gray
-        	// SetShaderValue(shinyShader, locBaseColor, &bondColor, SHADER_UNIFORM_VEC3);
-        	// DrawModelEx(bondModel, center, axis, RAD2DEG * angle, (Vector3){0.06f, length/2.0f, 0.06f}, WHITE);
-            DrawCylinderBetweenPoints(pos1, pos2, 0.06f, GRAY);
+        	Vector3 bondColor = {0.6f, 0.6f, 0.6f};
+			DrawShinyCylinderBetweenPoints(pos1, pos2, 0.06f, shinyShader, bondModel, locBaseColor, bondColor);
         }
+		
 
 		if (showDistance && selectedAtom1 != -1 && selectedAtom2 != -1) {
 			Vector3 pos1 = { atoms[selectedAtom1].x, atoms[selectedAtom1].y, atoms[selectedAtom1].z };

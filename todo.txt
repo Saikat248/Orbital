@@ -1,3 +1,4 @@
+* Simplify the class file
 *   Need polishing
     - Add colors [Done]
     - Fix atom size [Done]

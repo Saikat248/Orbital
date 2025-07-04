@@ -126,7 +126,7 @@ public:
 		printf("locBaseColor = %d\n", locBaseColor);
 		atomModel.materials[0].shader = shinyShader;
 
-		bondMesh = GenMeshCylinder(1.0f, 1.0f, 8); // height = 1.0, radius = 1.0
+		bondMesh = GenMeshCylinder(1.5f, 1.0f, 8); // height = 1.0, radius = 1.0
 		bondModel = LoadModelFromMesh(bondMesh);
 		bondModel.materials[0].shader = shinyShader;
 		float minY = FLT_MAX, maxY = -FLT_MAX;
@@ -568,6 +568,13 @@ public:
 
 
 int main(int argc, char* argv[]) {
+	// Load the xyz file
+	std::string moleculeFile;
+	if (argc > 1) {
+		moleculeFile = argv[1];  // take the first command line argument
+	} else {
+		moleculeFile = "/Users/saikat/git_repos/orbital/trj.xyz";
+	}
 	// Initialization
 	//--------------------------------------------------------------------------------------
 	int screenWidth = 1200;
@@ -581,7 +588,8 @@ int main(int argc, char* argv[]) {
 	rlImGuiSetup(true);
 	ImPlot::CreateContext();
 	ImGui::GetIO().ConfigWindowsMoveFromTitleBarOnly = true;
-	MolViewWindow MolView("/Users/saikat/git_repos/orbital/trj.xyz");
+	// MolViewWindow MolView("/Users/saikat/git_repos/orbital/trj.xyz");
+	MolViewWindow MolView(moleculeFile);
 	MolView.Setup();
 	MolView.Open = true;
 

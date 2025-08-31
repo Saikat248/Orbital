@@ -2,7 +2,14 @@
 // Created by Saikat Roy on 29/08/25.
 //
 
-#ifndef GUI_H
-#define GUI_H
+#ifndef UI_H
+#define UI_H
 
-#endif //GUI_H
+void  DrawSidePanel(MolViewWindow& MolView, float& SidePanelWidth, float MinPanelWidth, float MaxPanelWidth);
+void DrawMainWindow(MolViewWindow& MolView, float& SidePanelWidth);
+
+
+
+
+
+#endif //UI_H

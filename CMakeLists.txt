@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD 11)
 
 # Optional: Enable warnings
 add_compile_options(-Wall -Wextra -Wno-missing-field-initializers)
+# Set release flags
+set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3 -DNDEBUG")
 
 # Add raylib (assume it's installed via system package or submodule)
 #find_package(raylib REQUIRED)
@@ -24,6 +26,12 @@ FetchContent_MakeAvailable(raylib)
 # Source files
 set(SOURCES
     main.cpp
+#    gui/ui.cpp
+    windows/DefaultViewWindow.h
+    rendering/BallAndStickRender.cpp
+    rendering/ShaderAssets.h
+    MouseControl.cpp
+    Measurement.cpp
     thirdparty/rlImGui.cpp
     thirdparty/imgui.cpp
     thirdparty/imgui_draw.cpp

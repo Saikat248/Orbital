@@ -2,15 +2,13 @@
 // Created by Saikat Roy on 29/08/25.
 //
 
-#include "gui.h"
+#include <algorithm>
+#include "ui.h"
 #include "raylib.h"
-#include "rlgl.h"
-#include "raymath.h"
 #include "imgui.h"
-#include "rlImGui.h"
 
 
-
+// TODO :  Setup this file after I move the MolViewWindow to a different file
 void  DrawSidePanel(MolViewWindow& MolView, float& SidePanelWidth, float MinPanelWidth, float MaxPanelWidth) {
 
 	ImGui::BeginChild("Side Panel", ImVec2(SidePanelWidth, 0.0f),

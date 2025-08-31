@@ -2,23 +2,18 @@
 // Created by Saikat Roy on 29/08/25.
 //
 
-#ifndef DEFAULTDOCUMENTWINDOW_H
-#define DEFAULTDOCUMENTWINDOW_H
+#ifndef DEFAULTVIEWINDOW_H
+#define DEFAULTVIEWINDOW_H
 #include "raylib.h"
 
 
-class DefaultDocumentWindow {
+class DefaultViewWindow {
 public:
     bool Open = false;
     RenderTexture ViewTexture;
+    Camera3D Camera = {0};
 
-    virtual void Setup() {
-        Camera3D Camera = {0};
-        Camera.fovy = 45;
-        Camera.position =  (Vector3){ 0.0f, 0.0f, 20.0f };
-        Camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
-        Camera.projection = CAMERA_PERSPECTIVE;
-    }
+    virtual void Setup() = 0;
     virtual void Shutdown() = 0;
     virtual void Show() = 0;
     virtual void Update() = 0;
@@ -28,4 +23,4 @@ public:
 
 
 
-#endif //DEFAULTDOCUMENTWINDOW_H
+#endif //DEFAULTVIEWINDOW_H

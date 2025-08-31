@@ -14,24 +14,19 @@
 #include <cstdlib>
 #include "implot.h"
 #include "atomic_data.h"
+// #include "gui/ui.h"
+#include "Measurement.h"
+#include "rendering/BallAndStickRender.h"
+#include "rendering/ShaderAssets.h"
+#include "MouseControl.h"
+#include "windows/DefaultViewWindow.h"
 
 
 bool Quit = false;
 // bool ImGuiDemoOpen = false;
 
-class DocumentWindow {
-public:
-	bool Open = false;
-	RenderTexture ViewTexture;
-	virtual void Setup() = 0;
-	virtual void Shutdown() = 0;
-	virtual void Show() = 0;
-	virtual void Update() = 0;
-	bool Focused = false;
-	Rectangle ContentRect = { 0 };
-};
 
-class MolViewWindow : public DocumentWindow {
+class MolViewWindow : public DefaultViewWindow {
 public:
 	MolViewWindow(const std::string& filepath) : xyzPath(filepath) {}
 	std::string xyzPath;
@@ -39,26 +34,6 @@ public:
 	Vector2 lastMousePos = {0};
 	bool isDragging = false;
 	Quaternion rotation = QuaternionIdentity();
-	// Mesh sphereMesh = GenMeshSphere(0.2f, 64, 64); // change ring, slices for low rendering
-	// Model atomModel = LoadModelFromMesh(sphereMesh);
-	Mesh sphereMesh;
-	Model atomModel;
-	Shader shinyShader;
-	int locViewPos = -1;
-	int locLightDir = -1;
-	int locBaseColor = -1;
-	Mesh bondMesh;
-	Model bondModel;
-	// float minY;
-	// float maxY;
-
-
-	const float ZoomSpeed = 1.0f;
-	const float sensitivity = 4.0f;
-	// std::vector<Atom> atoms = loadXYZ("/Users/saikat/git_repos/raylib/bigmol.xyz");
-	// std::vector<Atom> atoms = loadXYZ(xyzPath);
-	// Vector3 com = CenterOfMolecule(atoms);
-	// std::vector<Bond> bonds;
 
 	std::vector<std::vector<Atom>> frames;  // multiple frames
 	std::vector<double> energies;           // one energy per frame
@@ -72,17 +47,15 @@ public:
 	Font font = GetFontDefault();
 
 	bool showDistance = false;
-	int selectedAtom1 = -1;
-	int selectedAtom2 = -1;
 	std::string distanceLabel = "";
 
 	bool showDihedral = false;
 	std::string dihedLabel = "";
-	int selectedAtoms[4] = {-1, -1, -1, -1};
-	int numSelected = 0;
 
 	bool showEnergyPlot = false;
 	int lastPlottedFrame = -1;
+	ShaderAssets assets;
+	Measurement measurement;
 
 
 	void SetupFromXYZ(const std::string& path) {
@@ -107,38 +80,15 @@ public:
 		Camera.fovy = 45;
 		Camera.position =  (Vector3){ 0.0f, 0.0f, 20.0f };
 		Camera.up = (Vector3){ 0.0f, 1.0f, 0.0f };
-		Camera.target = com; // (Vector3){ 0.0f, 0.0f, 0.0f };
 		Camera.projection = CAMERA_PERSPECTIVE;
+
+		Camera.target = com; // (Vector3){ 0.0f, 0.0f, 0.0f };
+		assets.LoadShaders(home);
 		ViewTexture = LoadRenderTexture(400, 400); // Initial placeholder size
 		// set up shader
 		// Load mesh and model
-		sphereMesh = GenMeshSphere(0.2f, 64, 64);
-		atomModel = LoadModelFromMesh(sphereMesh);
-		// shinyShader = LoadShader("/Users/saikat/git_repos/orbital/shiny.vs", "/Users/saikat/git_repos/orbital/shiny.fs");
-		std::string vertex_shader = std::string(home) + "/.visz/shaders/shiny.vs";
-		std::string frag_shader = std::string(home) + "/.visz/shaders/shiny.fs";
-		shinyShader = LoadShader(vertex_shader.c_str(), frag_shader.c_str());
-		locViewPos   = GetShaderLocation(shinyShader, "viewPos");
-		locLightDir  = GetShaderLocation(shinyShader, "lightDir");
-		locBaseColor = GetShaderLocation(shinyShader, "baseColor");
-		printf("locViewPos = %d\n", locViewPos); // if prints -1 then shader not loaded
-		printf("locLightDir = %d\n", locLightDir);
-		printf("locBaseColor = %d\n", locBaseColor);
-		atomModel.materials[0].shader = shinyShader;
 
-		bondMesh = GenMeshCylinder(1.5f, 1.0f, 8); // height = 1.0, radius = 1.0
-		bondModel = LoadModelFromMesh(bondMesh);
-		bondModel.materials[0].shader = shinyShader;
-		float minY = FLT_MAX, maxY = -FLT_MAX;
-		// minY = FLT_MAX, maxY = -FLT_MAX;
-		for (int i = 0; i < bondMesh.vertexCount; i++) {
-			float y = bondMesh.vertices[i * 3 + 1];
-			if (y < minY) minY = y;
-			if (y > maxY) maxY = y;
-		}
-		printf("Bond mesh height: %f\n", maxY - minY);
-		printf("Bond mesh minY: %f maxY: %f\n", minY, maxY);
-		// so the Mesh is from 0 to 1 !!
+
 		if (home != nullptr) {
 			std::string fontPath = std::string(home) + "/.visz/font/Inter-Bold.ttf";
 			font = LoadFont(fontPath.c_str());
@@ -150,8 +100,8 @@ public:
 	}
 
 	void Shutdown() override {
+		assets.Unload();
 		UnloadRenderTexture(ViewTexture);
-		UnloadModel(atomModel);
 	}
 
 	void Show() override {
@@ -221,122 +171,21 @@ public:
 	}
 
 	void Update_distance() {
+
+		// TODO: clear further
 		if (showDistance && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
-			ImVec2 imguiMousePos = ImGui::GetMousePos();
-			ImVec2 windowPos = ImGui::GetWindowPos();
-			// Convert ImGui coordinates to local coordinates relative to the child window
-			Vector2 mousePos = {
-				imguiMousePos.x - windowPos.x,
-				imguiMousePos.y - windowPos.y
-			};
-			// Find the closest atom to mouse click
-			float closestDist = 1e6f;
-			int closestAtomIndex = -1;
-			for (size_t i = 0; i < atoms.size(); ++i) {
-				Vector3 pos = {atoms[i].x, atoms[i].y, atoms[i].z};
-
-				// Apply rotation to atom position like in draw
-				Vector3 shifted = Vector3Subtract(pos, com);
-				shifted = Vector3RotateByQuaternion(shifted, rotation);
-				Vector3 rotatedPos = Vector3Add(shifted, com);
-
-				Vector2 screenPos = GetWorldToScreenEx(rotatedPos, Camera,
-					(float)ViewTexture.texture.width, (float)ViewTexture.texture.height);
-
-				float dist = Vector2Distance(mousePos, screenPos);
-				if (dist < 10.0f && dist < closestDist) {  // threshold 10 pixels
-					closestDist = dist;
-					closestAtomIndex = (int)i;
-				}
-			}
-
-			if (closestAtomIndex != -1) {
-
-				if (selectedAtom1 == -1) {
-					selectedAtom1 = closestAtomIndex;
-					std::cout << "Selected atom 1: " << selectedAtom1 << std::endl;
-				} else if (selectedAtom2 == -1) {
-					selectedAtom2 = closestAtomIndex;
-					std::cout << "Selected atom 2: " << selectedAtom2 << std::endl;
-
-					// Calculate 3D distance
-					const Atom& a1 = atoms[selectedAtom1];
-					const Atom& a2 = atoms[selectedAtom2];
-					float dist3d = CalculateDistance(a1, a2);
-					std::cout << "Distance between atoms: " << dist3d << std::endl;
-					std::ostringstream oss;
-					oss << "Distance: " << std::fixed << std::setprecision(5) << dist3d << " Å";
-					distanceLabel = oss.str();
-
-					// Don't reset now
-					// selectedAtom1 = -1;
-					// selectedAtom2 = -1;
-				}
-			}
+			measurement.UpdateDistance(atoms, rotation, com, Camera, ViewTexture, distanceLabel);
 		}
 	}
+
 	void UpdateDistanceLabel() {
-		if (selectedAtom1 != -1 && selectedAtom2 != -1 &&
-			selectedAtom1 < atoms.size() && selectedAtom2 < atoms.size()) {
-
-			const Atom& a1 = atoms[selectedAtom1];
-			const Atom& a2 = atoms[selectedAtom2];
-			float dist3d = CalculateDistance(a1, a2);
-
-			std::ostringstream oss;
-			oss << "Distance: " << std::fixed << std::setprecision(5) << dist3d << " Å";
-			distanceLabel = oss.str();
-			}
+		measurement.UpdateDisanceLabel(atoms, distanceLabel);
 	}
 
 	void Update_dihedral() {
+
 		if (showDihedral && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
-			ImVec2 imguiMousePos = ImGui::GetMousePos();
-			ImVec2 windowPos = ImGui::GetWindowPos();
-			Vector2 mousePos = {
-				imguiMousePos.x - windowPos.x,
-				imguiMousePos.y - windowPos.y
-			};
-
-			float closestDist = 1e6f;
-			int closestAtomIndex = -1;
-
-			for (size_t i = 0; i < atoms.size(); ++i) {
-				Vector3 pos = {atoms[i].x, atoms[i].y, atoms[i].z};
-				Vector3 shifted = Vector3Subtract(pos, com);
-				shifted = Vector3RotateByQuaternion(shifted, rotation);
-				Vector3 rotatedPos = Vector3Add(shifted, com);
-
-				Vector2 screenPos = GetWorldToScreenEx(rotatedPos, Camera,
-				                                       (float) ViewTexture.texture.width,
-				                                       (float) ViewTexture.texture.height);
-
-				float dist = Vector2Distance(mousePos, screenPos);
-				if (dist < 10.0f && dist < closestDist) {
-					closestDist = dist;
-					closestAtomIndex = static_cast<int>(i);
-				}
-			}
-
-			if (closestAtomIndex != -1) {
-				if (numSelected < 4) {
-					selectedAtoms[numSelected++] = closestAtomIndex;
-					std::cout << "Selected atom " << numSelected << ": " << closestAtomIndex << std::endl;
-				}
-
-				if (numSelected == 4) {
-					const Atom &A = atoms[selectedAtoms[0]];
-					const Atom &B = atoms[selectedAtoms[1]];
-					const Atom &C = atoms[selectedAtoms[2]];
-					const Atom &D = atoms[selectedAtoms[3]];
-
-					float angle = CalculateDihedralAngle(A, B, C, D);
-					std::ostringstream oss_dihed;
-					oss_dihed << "Dihedral Angle: " << std::fixed << std::setprecision(2) << angle << "°";
-					dihedLabel = oss_dihed.str();
-					std::cout << dihedLabel << std::endl; // remove
-				}
-			}
+			measurement.UpdateDihedral(atoms, rotation, com, Camera, ViewTexture, dihedLabel);
 		}
 	}
 
@@ -425,8 +274,11 @@ public:
 		Vector3 offsetUp = { 0.0f, -0.9f, 0.0f }; // Slight upward offset
 		Vector3 lightDir = Vector3Normalize(Vector3Add(forwardDir, offsetUp));
 		Vector3 camPos = Camera.position;
-		SetShaderValue(shinyShader, locViewPos, &camPos, SHADER_UNIFORM_VEC3);
-		SetShaderValue(shinyShader, locLightDir, &lightDir, SHADER_UNIFORM_VEC3);
+
+		SetShaderValue(assets.shinyShader, assets.locViewPos, &camPos, SHADER_UNIFORM_VEC3);
+		SetShaderValue(assets.shinyShader, assets.locLightDir, &lightDir, SHADER_UNIFORM_VEC3);
+
+		// 3D drawing starts here
 		BeginMode3D(Camera);
 
        // Handle rotation - Use ImGui mouse position relative to the child window
@@ -443,54 +295,12 @@ public:
        ImVec2 windowSize = ImGui::GetWindowSize();
        bool mouseInWindow = (mousePos.x >= 0 && mousePos.x <= windowSize.x &&
                              mousePos.y >= 0 && mousePos.y <= windowSize.y);
+	   bool windowHovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
 
-		bool windowHovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows);
-
-       if (rotationMode && IsMouseButtonPressed(MOUSE_LEFT_BUTTON) && mouseInWindow && (Focused || windowHovered)) {
-	       isDragging = true;
-	       lastMousePos = mousePos;
-       } else if (IsMouseButtonReleased(MOUSE_LEFT_BUTTON)) {
-	       isDragging = false;
-       }
-
-       if (isDragging && mouseInWindow) {
-	       // Use a simpler, more stable rotation method
-	       Vector2 mouseDelta = {mousePos.x - lastMousePos.x, mousePos.y - lastMousePos.y};
-
-	       // Only rotate if there's significant movement
-	       if (Vector2Length(mouseDelta) > 0.5f) {
-		       // Convert mouse movement to rotation angles
-		       float rotationX = mouseDelta.y * sensitivity * 0.01f;
-		       // Vertical mouse movement -> rotation around X axis
-		       float rotationY = mouseDelta.x * sensitivity * 0.01f;
-		       // Horizontal mouse movement -> rotation around Y axis
-
-		       // Create rotation quaternions for each axis
-		       Quaternion qx = QuaternionFromAxisAngle((Vector3){1, 0, 0}, rotationX);
-		       Quaternion qy = QuaternionFromAxisAngle((Vector3){0, 1, 0}, rotationY);
-
-		       // Combine rotations
-		       Quaternion deltaRotation = QuaternionMultiply(qx, qy);
-		       rotation = QuaternionMultiply(deltaRotation, rotation);
-		       rotation = QuaternionNormalize(rotation);
-	       }
-	       lastMousePos = mousePos;
-       }
+		MouseRotation(lastMousePos, mousePos, rotationMode, isDragging, Focused, mouseInWindow, windowHovered, rotation);
 
        // Handle zoom - also check if mouse is in window and window is focused
-       float minZoom = 2.0f; // Minimum distance from target
-       float maxZoom = 50.0f; // Maximum distance from target
-       float wheelMove = GetMouseWheelMove();
-       if (wheelMove != 0.0f && mouseInWindow && (Focused || windowHovered)) {
-	       Vector3 direction = Vector3Subtract(Camera.position, Camera.target);
-	       float distance = Vector3Length(direction);
-	       direction = Vector3Normalize(direction);
-	       // Calculate proposed new distance
-	       float newDistance = distance - wheelMove * ZoomSpeed;
-	       // Clamp the distance
-	       newDistance = Clamp(newDistance, minZoom, maxZoom);
-	       Camera.position = Vector3Add(Camera.target, Vector3Scale(direction, newDistance));
-       }
+		MouseZoom(mouseInWindow, Focused, windowHovered, Camera);
         // Apply rotation matrix
         Matrix transform = QuaternionToMatrix(rotation);
         rlPushMatrix();
@@ -498,62 +308,56 @@ public:
         rlMultMatrixf(MatrixToFloat(transform));
         rlTranslatef(-com.x, -com.y, -com.z);
 
-		for (const Atom& atom : atoms) {
-            Vector3 pos = { atom.x, atom.y, atom.z };
-        	float radius = getAtomicRadius(atom.type);
-        	Vector3 scale = { radius, radius, radius };
-			Color color = getColorForAtom(atom.type);
-			Vector3 baseColor = {
-				(float)color.r / 255.0f,
-				(float)color.g / 255.0f,
-				(float)color.b / 255.0f
-			};
-			SetShaderValue(shinyShader, locBaseColor, &baseColor, SHADER_UNIFORM_VEC3);
-            DrawModelEx(atomModel, pos, { 0, 1, 0 }, 0.0f, scale, WHITE);
-        }
+		// BallAndStickRender renderer(atomModel, bondModel, shinyShader, locBaseColor);
+		BallAndStickRender renderer(assets.atomModel, assets.bondModel, assets.shinyShader, assets.locBaseColor);
+		renderer.Draw(atoms, bonds);
+		measurement.DrawDistance(atoms); // draw cylinder lines between points
+		measurement.DrawDihedral(atoms); // draw cylinder lines between points
 
-        for (const Bond& bond : bonds) {
-            Vector3 pos1 = { atoms[bond.atom1].x, atoms[bond.atom1].y, atoms[bond.atom1].z };
-            Vector3 pos2 = { atoms[bond.atom2].x, atoms[bond.atom2].y, atoms[bond.atom2].z };
-        	Vector3 bondColor = {0.6f, 0.6f, 0.6f};
-			DrawShinyCylinderBetweenPoints(pos1, pos2, 0.06f, shinyShader, bondModel, locBaseColor, bondColor);
-        }
-		
-
-		if (showDistance && selectedAtom1 != -1 && selectedAtom2 != -1) {
-			Vector3 pos1 = { atoms[selectedAtom1].x, atoms[selectedAtom1].y, atoms[selectedAtom1].z };
-			Vector3 pos2 = { atoms[selectedAtom2].x, atoms[selectedAtom2].y, atoms[selectedAtom2].z };
-			int segments = 30;
-			for (int i = 0; i < segments; i += 2) {
-				float t1 = (float)i / segments;
-				float t2 = (float)(i + 1) / segments;
-				Vector3 start = Vector3Lerp(pos1, pos2, t1);
-				Vector3 end = Vector3Lerp(pos1, pos2, t2);
-				// DrawLine3D(start, end, YELLOW);
-				DrawCylinderBetweenPoints(start, end, 0.05f, YELLOW);
-			}
-		}
-
-		if (showDihedral && numSelected > 1) {
-			Vector3 pos[4];
-			for (int i = 0; i < 4; ++i) {
-				int idx = selectedAtoms[i];
-				Vector3 p = { atoms[idx].x, atoms[idx].y, atoms[idx].z };
-				pos[i] =  p; //Vector3Add(shifted, com);
-			}
-
-			// Draw dotted cylinders between A-B, B-C, and C-D
-			int segments = 30;
-			for (int i = 0; i < numSelected - 1; ++i) { // Draw between pos[i] and pos[i+1]
-				for (int j = 0; j < segments; j += 2) {
-					float t1 = (float)j / segments;
-					float t2 = (float)(j + 1) / segments;
-					Vector3 start = Vector3Lerp(pos[i], pos[i + 1], t1);
-					Vector3 end = Vector3Lerp(pos[i], pos[i + 1], t2);
-					DrawCylinderBetweenPoints(start, end, 0.08f, YELLOW);
-				}
-			}
-		}
+		// Create a separe class for drawing the axis
+		// // === 1. Position the axis origin in front of the camera (near bottom-right corner) ===
+		// Vector3 camDir = Vector3Normalize(Vector3Subtract(Camera.target, Camera.position));
+		// Vector3 camRight = Vector3Normalize(Vector3CrossProduct(camDir, Camera.up));
+		// Vector3 camUp = Vector3Normalize(Camera.up);
+		//
+		// // Offset from camera target
+		// // Adjust these values to move the gizmo (smaller = closer to center, larger = corner)
+		// float gizmoOffsetForward = 3.0f;
+		// float gizmoOffsetRight = 1.5f;
+		// float gizmoOffsetDown = 1.0f;
+		//
+		// // Final position = in front of target, to the right and down
+		// Vector3 axisOrigin = Camera.target;
+		// axisOrigin = Vector3Add(axisOrigin, Vector3Scale(camDir, gizmoOffsetForward));
+		// axisOrigin = Vector3Add(axisOrigin, Vector3Scale(camRight, gizmoOffsetRight));
+		// axisOrigin = Vector3Subtract(axisOrigin, Vector3Scale(camUp, gizmoOffsetDown));
+		//
+		// // === 2. Define axis directions and rotate them using the molecule's rotation ===
+		// float axisLength = 1.5f;
+		// Matrix rotMatrix = QuaternionToMatrix(rotation);
+		//
+		// Vector3 xDir = Vector3Transform((Vector3){axisLength, 0, 0}, rotMatrix);
+		// Vector3 yDir = Vector3Transform((Vector3){0, axisLength, 0}, rotMatrix);
+		// Vector3 zDir = Vector3Transform((Vector3){0, 0, axisLength}, rotMatrix);
+		//
+		// // === 3. Draw the axis lines ===
+		// DrawLine3D(axisOrigin, Vector3Add(axisOrigin, xDir), RED);   // X
+		// DrawLine3D(axisOrigin, Vector3Add(axisOrigin, yDir), GREEN); // Y
+		// DrawLine3D(axisOrigin, Vector3Add(axisOrigin, zDir), BLUE);  // Z
+		//
+		// if (showDistance && selectedAtom1 != -1 && selectedAtom2 != -1) {
+		// 	Vector3 pos1 = { atoms[selectedAtom1].x, atoms[selectedAtom1].y, atoms[selectedAtom1].z };
+		// 	Vector3 pos2 = { atoms[selectedAtom2].x, atoms[selectedAtom2].y, atoms[selectedAtom2].z };
+		// 	int segments = 30;
+		// 	for (int i = 0; i < segments; i += 2) {
+		// 		float t1 = (float)i / segments;
+		// 		float t2 = (float)(i + 1) / segments;
+		// 		Vector3 start = Vector3Lerp(pos1, pos2, t1);
+		// 		Vector3 end = Vector3Lerp(pos1, pos2, t2);
+		// 		// DrawLine3D(start, end, YELLOW);
+		// 		DrawCylinderBetweenPoints(start, end, 0.05f, YELLOW);
+		// 	}
+		// }
 
         rlPopMatrix();
         EndMode3D();
@@ -564,6 +368,157 @@ public:
 		Update_dihedral();
 	}
 };
+
+void InitOrb(int ScreenWidth, int ScreenHeight) {
+	// do not set the FLAG_WINDOW_HIGHDPI flag, that scales a low res framebuffer up to the native resolution.
+	// use the native resolution and scale your geometry.
+	SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT | FLAG_WINDOW_RESIZABLE);
+	InitWindow(ScreenWidth, ScreenHeight, "Visz");
+	SetTargetFPS(60);
+	rlImGuiSetup(true);
+	ImPlot::CreateContext();
+	ImGui::GetIO().ConfigWindowsMoveFromTitleBarOnly = true;
+}
+
+void ShutDownOrb(MolViewWindow &MolView) {   // TODO: Rename the MolViewWindow class
+	ImPlot::DestroyContext();
+	rlImGuiShutdown();
+	MolView.Shutdown();
+	CloseWindow(); // Close window and OpenGL context
+}
+
+void  DrawSidePanel(MolViewWindow& MolView, float& SidePanelWidth, float MinPanelWidth, float MaxPanelWidth) {
+
+	ImGui::BeginChild("Side Panel", ImVec2(SidePanelWidth, 0.0f),
+	                  ImGuiChildFlags_None,
+	                  ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+
+	ImGui::Text("Tools");
+	ImGui::Separator();
+	if (ImGui::Button(MolView.rotationMode ? "Rotation (ON)" : "Rotation (OFF)", ImVec2(-1, 0))) {
+		MolView.rotationMode = !MolView.rotationMode;
+		// Stop any current dragging when mode changes
+		MolView.isDragging = false;
+	}
+	if (ImGui::Button(MolView.showLabels ? "Label (ON)" : "Label (OFF)", ImVec2(-1, 0))) {
+		MolView.showLabels = !MolView.showLabels;  // Toggle label rendering
+	}
+	if (ImGui::Button(MolView.showDistance ? "Distance (ON)" : "Distance (OFF)", ImVec2(-1, 0))) {
+		MolView.showDistance = !MolView.showDistance;
+		// MolView.selectedAtom1 = -1;
+		// MolView.selectedAtom2 = -1;
+		MolView.measurement.ResetDistance();
+		MolView.distanceLabel.clear();
+	}
+	if (ImGui::Button(MolView.showDihedral ? "Dihedral (ON)" : "Dihedral (OFF)", ImVec2(-1, 0))) {
+		MolView.showDihedral = !MolView.showDihedral;
+		MolView.measurement.ResetDihedral();
+		MolView.dihedLabel.clear();
+	}
+
+	if (ImGui::Button("Next", ImVec2(-1, 0))) {
+		if (MolView.currentFrame < MolView.frames.size() - 1) {
+			MolView.currentFrame++;
+			MolView.atoms = MolView.frames[MolView.currentFrame];
+			MolView.UpdateDistanceLabel();
+		}
+	}
+	if (ImGui::Button("Prev", ImVec2(-1, 0))) {
+		if (MolView.currentFrame > 0) {
+			MolView.currentFrame--;
+			MolView.atoms = MolView.frames[MolView.currentFrame];
+			MolView.UpdateDistanceLabel();
+		}
+	}
+	if (IsKeyPressed(KEY_N)) {
+		if (MolView.currentFrame < MolView.frames.size() - 1) {
+			MolView.currentFrame++;
+			MolView.atoms = MolView.frames[MolView.currentFrame];
+			MolView.UpdateDistanceLabel();
+		}
+	}
+	// Keyboard shortcut for Prev (P key)
+	if (IsKeyPressed(KEY_P)) {
+		if (MolView.currentFrame > 0) {
+			MolView.currentFrame--;
+			MolView.atoms = MolView.frames[MolView.currentFrame];
+			MolView.UpdateDistanceLabel();
+		}
+	}
+
+	if (ImGui::Button(MolView.showEnergyPlot ? "Energy (ON)" : "Energy (OFF)", ImVec2(-1, 0))) {
+		MolView.showEnergyPlot = !MolView.showEnergyPlot;
+		// MolView.Draw_traj();
+	}
+
+	// if (ImGui::Button("Measure Angle", ImVec2(-1, 0))) {
+	// 	// Logic
+	// }
+	ImGui::EndChild();
+}
+
+
+void DrawMainWindow(MolViewWindow& MolView, float& SidePanelWidth) {
+
+	ImGuiViewport *viewport = ImGui::GetMainViewport();
+	ImGui::SetNextWindowPos(viewport->WorkPos);
+	ImGui::SetNextWindowSize(viewport->WorkSize);
+
+
+	if (ImGui::Begin("Main Window", nullptr,
+	                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBringToFrontOnFocus |
+	                 ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize)) {
+
+		ImVec2 windowSize = ImGui::GetContentRegionAvail();
+		// Clamp panel width to reasonable bounds
+		float MinPanelWidth = 150.0f;
+		float MaxPanelWidth = windowSize.x - 200.0f; // Leave at least 200px for 3D view
+		if (SidePanelWidth < MinPanelWidth) SidePanelWidth = MinPanelWidth;
+		if (SidePanelWidth > MaxPanelWidth) SidePanelWidth = MaxPanelWidth;
+
+		DrawSidePanel(MolView, SidePanelWidth, MinPanelWidth, MaxPanelWidth);
+
+
+		// --- Resizable Splitter ---
+		ImGui::SameLine(0, 0); // No spacing
+		// Create an invisible button for the splitter
+		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.5f, 0.5f, 0.5f, 0.1f)); // Slightly visible
+		ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.7f, 0.7f, 0.7f, 0.8f));
+		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.6f, 0.6f, 0.6f, 0.5f));
+
+		bool splitter_active = ImGui::Button("##splitter", ImVec2(8.0f, -1));
+
+		// Check if we're hovering or dragging the splitter
+		if (ImGui::IsItemHovered() || ImGui::IsItemActive()) {
+			ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
+		}
+
+		if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
+			// Update panel width based on mouse movement
+			SidePanelWidth += ImGui::GetIO().MouseDelta.x;
+			// Apply bounds immediately during dragging
+			if (SidePanelWidth < MinPanelWidth) SidePanelWidth = MinPanelWidth;
+			if (SidePanelWidth > MaxPanelWidth) SidePanelWidth = MaxPanelWidth;
+		}
+
+		ImGui::PopStyleColor(3);
+
+		// --- Right 3D View Panel ---
+		ImGui::SameLine(0, 0); // No spacing
+		float remaining_width = windowSize.x - SidePanelWidth - 8.0f; // Account for splitter width
+		ImGui::BeginChild("3D View", ImVec2(remaining_width, 0.0f),
+						  ImGuiChildFlags_None,
+						  ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+
+		if (MolView.Open) {
+			MolView.ShowInChildWindow();
+			MolView.Update();
+		}
+		ImGui::EndChild();
+	}
+	ImGui::End();
+}
+
 
 
 
@@ -577,170 +532,32 @@ int main(int argc, char* argv[]) {
 	}
 	// Initialization
 	//--------------------------------------------------------------------------------------
-	int screenWidth = 1200;
-	int screenHeight = 700;
+	SetTraceLogLevel(LOG_WARNING); // print only warnings at the console
+	int ScreenWidth = 1200;
+	int ScreenHeight = 700;
+	InitOrb(ScreenWidth, ScreenHeight);
 
-    // do not set the FLAG_WINDOW_HIGHDPI flag, that scales a low res framebuffer up to the native resolution.
-	// use the native resolution and scale your geometry.
-	SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT | FLAG_WINDOW_RESIZABLE);
-	InitWindow(screenWidth, screenHeight, "Visz");
-	SetTargetFPS(60);
-	rlImGuiSetup(true);
-	ImPlot::CreateContext();
-	ImGui::GetIO().ConfigWindowsMoveFromTitleBarOnly = true;
-	// MolViewWindow MolView("/Users/saikat/git_repos/orbital/trj.xyz");
 	MolViewWindow MolView(moleculeFile);
 	MolView.Setup();
 	MolView.Open = true;
 
 	static float sidePanelWidth = 250.0f;
-	static bool isDragging = false;
 
 	while (!WindowShouldClose() && !Quit) { // Detect window close button or ESC key
 		BeginDrawing();
 		ClearBackground(DARKGRAY);
 
 		rlImGuiBegin();
-		DoMainMenu();
-		// Demo Window
-	   //  bool open = true;
-		// ImGui::ShowDemoWindow(&open);
+		DoMainMenu(); // Menu items for the upper bar
 
-		// Full-screen window with no decorations
-		ImGuiViewport *viewport = ImGui::GetMainViewport();
-		ImGui::SetNextWindowPos(viewport->WorkPos);
-		ImGui::SetNextWindowSize(viewport->WorkSize);
-		// ImGui::SetNextWindowViewport(viewport->ID);
-		if (ImGui::Begin("Main Window", nullptr,
-		                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBringToFrontOnFocus |
-		                 ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize)) {
-			ImVec2 windowSize = ImGui::GetContentRegionAvail();
+		DrawMainWindow(MolView, sidePanelWidth);
 
-			// Clamp panel width to reasonable bounds
-			float minPanelWidth = 150.0f;
-			float maxPanelWidth = windowSize.x - 200.0f; // Leave at least 200px for 3D view
-			if (sidePanelWidth < minPanelWidth) sidePanelWidth = minPanelWidth;
-			if (sidePanelWidth > maxPanelWidth) sidePanelWidth = maxPanelWidth;
-
-			// --- Left Side Panel ---
-			ImGui::BeginChild("Side Panel", ImVec2(sidePanelWidth, 0.0f),
-			                  ImGuiChildFlags_None,
-			                  ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-
-			ImGui::Text("Molecule Tools");
-			ImGui::Separator();
-
-			if (ImGui::Button(MolView.rotationMode ? "Rotation (ON)" : "Rotation (OFF)", ImVec2(-1, 0))) {
-				MolView.rotationMode = !MolView.rotationMode;
-				// Stop any current dragging when mode changes
-				MolView.isDragging = false;
-			}
-			if (ImGui::Button(MolView.showLabels ? "Label (ON)" : "Label (OFF)", ImVec2(-1, 0))) {
-				MolView.showLabels = !MolView.showLabels;  // Toggle label rendering
-			}
-			if (ImGui::Button(MolView.showDistance ? "Distance (ON)" : "Distance (OFF)", ImVec2(-1, 0))) {
-				MolView.showDistance = !MolView.showDistance;
-				MolView.selectedAtom1 = -1;
-				MolView.selectedAtom2 = -1;
-				MolView.distanceLabel.clear();
-			}
-			if (ImGui::Button(MolView.showDihedral ? "Dihedral (ON)" : "Dihedral (OFF)", ImVec2(-1, 0))) {
-				MolView.showDihedral = !MolView.showDihedral;
-				std::fill(std::begin(MolView.selectedAtoms), std::end(MolView.selectedAtoms), -1);
-				MolView.numSelected = 0;
-				MolView.dihedLabel.clear();
-			}
-
-			if (ImGui::Button("Next", ImVec2(-1, 0))) {
-				if (MolView.currentFrame < MolView.frames.size() - 1) {
-					MolView.currentFrame++;
-					MolView.atoms = MolView.frames[MolView.currentFrame];
-					MolView.UpdateDistanceLabel();
-				}
-			}
-			if (ImGui::Button("Prev", ImVec2(-1, 0))) {
-				if (MolView.currentFrame > 0) {
-					MolView.currentFrame--;
-					MolView.atoms = MolView.frames[MolView.currentFrame];
-					MolView.UpdateDistanceLabel();
-				}
-			}
-			// also keyboard shortcuts
-			if (IsKeyPressed(KEY_N)) {
-				if (MolView.currentFrame < MolView.frames.size() - 1) {
-					MolView.currentFrame++;
-					MolView.atoms = MolView.frames[MolView.currentFrame];
-					MolView.UpdateDistanceLabel();
-				}
-			}
-			// Keyboard shortcut for Prev (P key)
-			if (IsKeyPressed(KEY_P)) {
-				if (MolView.currentFrame > 0) {
-					MolView.currentFrame--;
-					MolView.atoms = MolView.frames[MolView.currentFrame];
-					MolView.UpdateDistanceLabel();
-				}
-			}
-
-			if (ImGui::Button(MolView.showEnergyPlot ? "Energy (ON)" : "Energy (OFF)", ImVec2(-1, 0))) {
-				MolView.showEnergyPlot = !MolView.showEnergyPlot;
-				// MolView.Draw_traj();
-			}
-
-			if (ImGui::Button("Measure Angle", ImVec2(-1, 0))) {
-				// Logic
-			}
-			ImGui::EndChild();
-
-			// --- Resizable Splitter ---
-			ImGui::SameLine(0, 0); // No spacing
-
-			// Create an invisible button for the splitter
-			ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.5f, 0.5f, 0.5f, 0.1f)); // Slightly visible
-			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.7f, 0.7f, 0.7f, 0.8f));
-			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.6f, 0.6f, 0.6f, 0.5f));
-
-			bool splitter_active = ImGui::Button("##splitter", ImVec2(8.0f, -1));
-
-			// Check if we're hovering or dragging the splitter
-			if (ImGui::IsItemHovered() || ImGui::IsItemActive()) {
-				ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
-			}
-
-			if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
-				// Update panel width based on mouse movement
-				sidePanelWidth += ImGui::GetIO().MouseDelta.x;
-				// Apply bounds immediately during dragging
-				if (sidePanelWidth < minPanelWidth) sidePanelWidth = minPanelWidth;
-				if (sidePanelWidth > maxPanelWidth) sidePanelWidth = maxPanelWidth;
-			}
-
-			ImGui::PopStyleColor(3);
-
-			ImGui::SameLine();
-
-			// --- Right 3D View Panel ---
-			float remaining_width = windowSize.x - sidePanelWidth - 8.0f; // Account for splitter width
-			ImGui::BeginChild("3D View", ImVec2(remaining_width, 0.0f),
-			                  ImGuiChildFlags_None,
-			                  ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-
-			if (MolView.Open) {
-				MolView.ShowInChildWindow();
-				MolView.Update();
-			}
-			ImGui::EndChild();
-		}
-		ImGui::End();
 		MolView.Draw_traj();
 		rlImGuiEnd();
 		EndDrawing();
 	}
-	ImPlot::DestroyContext();
-	rlImGuiShutdown();
 
-	MolView.Shutdown();
-	CloseWindow(); // Close window and OpenGL context
+	ShutDownOrb(MolView);
 
 	return 0;
 }

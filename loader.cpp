@@ -104,7 +104,7 @@ Vector3 CenterOfMolecule(const std::vector<Atom> &atoms){
         center.z += atom.z;
     }
     // Calculate the mean
-    std::cout << "atoms size is " << atoms.size() << std::endl;
+    // std::cout << "atoms size is " << atoms.size() << std::endl; //debug
     center.x /= atoms.size();
     center.y /= atoms.size();
     center.z /= atoms.size();

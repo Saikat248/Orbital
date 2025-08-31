@@ -4,12 +4,12 @@
 #include "raylib.h"
 #include "raymath.h"
 #include "rlgl.h"
-#include <stdio.h>
-#include <math.h>
-#include <vector>
-#include <string>
 #include <fstream>
 #include <iostream>
+#include <math.h>
+#include <stdio.h>
+#include <string>
+#include <vector>
 
 #ifndef LOADER_H
 #define LOADER_H
@@ -25,10 +25,9 @@ struct Bond {
 };
 
 struct XYZTrajectory {
-    std::vector<std::vector<Atom>> frames;
-    std::vector<double> energies;
+  std::vector<std::vector<Atom>> frames;
+  std::vector<double> energies;
 };
-
 
 typedef struct Light {
     bool enabled;
@@ -38,29 +37,22 @@ typedef struct Light {
     Color color;
 } Light;
 
-std::vector<Atom> loadXYZ(const std::string& filename);
-XYZTrajectory loadXYZTrajectory(const std::string& filename);
+std::vector<Atom> loadXYZ(const std::string &filename);
+XYZTrajectory loadXYZTrajectory(const std::string &filename);
 // Color GetColorForAtom(const std::string& type);
 Vector3 CenterOfMolecule(const std::vector<Atom> &atoms);
-float CalculateDistance(const Atom& a, const Atom& b);
-// void CalculateBonds(const std::vector<Atom>& atoms, std::vector<Bond>& bonds, float cutoff);
-void CalculateBonds(const std::vector<Atom>& atoms, std::vector<Bond>& bonds, float tolerance);
-float CalculateDihedralAngle(const Atom& A, const Atom& B, const Atom& C, const Atom& D);
+float CalculateDistance(const Atom &a, const Atom &b);
+// void CalculateBonds(const std::vector<Atom>& atoms, std::vector<Bond>& bonds,
+// float cutoff);
+void CalculateBonds(const std::vector<Atom> &atoms, std::vector<Bond> &bonds,
+                    float tolerance);
+float CalculateDihedralAngle(const Atom &A, const Atom &B, const Atom &C,
+                             const Atom &D);
 void DrawCylinderBetweenPoints(Vector3 a, Vector3 b, float radius, Color color);
 void DrawShinyCylinderBetweenPoints(Vector3 a, Vector3 b, float radius,
-                                    Shader shinyShader, Model bondModel, int locBaseColor, Vector3 baseColor);
+                                    Shader shinyShader, Model bondModel,
+                                    int locBaseColor, Vector3 baseColor);
 Vector3 ProjectToSphere(Vector2 point, int width, int height);
 Vector3 ProjectToSphereImproved(Vector2 mousePos, int width, int height);
 
-
-
-
-
-
-
-
-
-
-
-
-#endif //LOADER_H
+#endif // LOADER_H

@@ -1,4 +1,11 @@
 * Simplify the class file
+    - More refactor needs to be done on the main class
+    - Measuring distance and dihedral are not orthogonal fix it. [Fixed]
+    - Move all the measurements to a different class [Done]
+    - Move atom and bond rendering to a different file. [Done]
+    - Move Mouse Rotation and Mouse zoom to a different function. [Done]
+    - Moved Init, Shutdown and drawing side panel to a different function [Done]
+* Fix the Dihedral highlight under shader [Done]
 *   Need polishing
     - Add colors [Done]
     - Fix atom size [Done]
@@ -7,6 +14,8 @@
     - Make the bonds also shiny [Done]
     - Fix Convergence Plot
 
+*   Right-click + drag to translate the molecule [next]
+*   Draw xyz axis at the right bottom corner of the window
 *   Plot the energy and animate MOLDEN style [Done]
 *   Load a trajectory file [Done]
 *   Measure angle between atoms. [Done]

@@ -57,7 +57,6 @@ public:
 	ShaderAssets assets;
 	Measurement measurement;
 
-
 	void SetupFromXYZ(const std::string& path) {
 		XYZTrajectory traj = loadXYZTrajectory(path); // function you wrote earlier
 		if (traj.frames.empty()) {
@@ -361,6 +360,34 @@ public:
 
         rlPopMatrix();
         EndMode3D();
+
+		// === 3. Fixed axis gizmo (no zoom effect) ===
+		// TODO: Apply shiny shader here also
+		Camera3D axisCam = {0};
+		axisCam.position = { 0.0f, 0.0f, 4.0f }; // Fixed camera
+		axisCam.target   = { 0.0f, 0.0f, 0.0f };
+		axisCam.up       = { 0.0f, 1.0f, 0.0f };
+		axisCam.fovy     = 45.0f;
+		axisCam.projection = CAMERA_PERSPECTIVE;
+
+		BeginMode3D(axisCam);
+		rlPushMatrix();
+		rlTranslatef(-2.0f, -1.3f, 0.0f);  // Move axis to bottom-left corner of screen
+		rlMultMatrixf(MatrixToFloat(QuaternionToMatrix(rotation))); // Synchronize with molecule rotation
+
+		float axisLen = 0.3f;
+		DrawLine3D({0, 0, 0}, {axisLen, 0, 0}, RED);
+		DrawSphere({axisLen, 0, 0}, 0.05f, RED);
+
+		DrawLine3D({0, 0, 0}, {0, axisLen, 0}, GREEN);
+		DrawSphere({0, axisLen, 0}, 0.05f, GREEN);
+
+		DrawLine3D({0, 0, 0}, {0, 0, axisLen}, BLUE);
+		DrawSphere({0, 0, axisLen}, 0.05f, BLUE);
+
+		rlPopMatrix();
+		EndMode3D();
+
 		Update_labels();
 		DrawFPS(10, 10); // for testing
         EndTextureMode();
@@ -378,6 +405,7 @@ void InitOrb(int ScreenWidth, int ScreenHeight) {
 	rlImGuiSetup(true);
 	ImPlot::CreateContext();
 	ImGui::GetIO().ConfigWindowsMoveFromTitleBarOnly = true;
+	ImGui::GetIO().IniFilename = "/Users/saikat/.visz/imgui.ini";
 }
 
 void ShutDownOrb(MolViewWindow &MolView) {   // TODO: Rename the MolViewWindow class
@@ -486,7 +514,7 @@ void DrawMainWindow(MolViewWindow& MolView, float& SidePanelWidth) {
 		ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.7f, 0.7f, 0.7f, 0.8f));
 		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.6f, 0.6f, 0.6f, 0.5f));
 
-		bool splitter_active = ImGui::Button("##splitter", ImVec2(8.0f, -1));
+		bool splitter_active = ImGui::Button("##splitter", ImVec2(0.0f, -1));
 
 		// Check if we're hovering or dragging the splitter
 		if (ImGui::IsItemHovered() || ImGui::IsItemActive()) {
@@ -518,7 +546,6 @@ void DrawMainWindow(MolViewWindow& MolView, float& SidePanelWidth) {
 	}
 	ImGui::End();
 }
-
 
 
 

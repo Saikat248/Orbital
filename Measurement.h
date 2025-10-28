@@ -12,18 +12,6 @@ class Measurement {
 
 public:
     Measurement();
-    // int numSelected = 0;
-    // int selectedAtoms[4] = {-1, -1, -1, -1};
-
-    // void ResetDistance() {
-    //     numSelectedDistance = 0;
-    //     std::fill(std::begin(selectedAtomsDistance), std::end(selectedAtomsDistance), -1);
-    // }
-    //
-    // void ResetDihedral() {
-    //     numSelectedDihedral = 0;
-    //     std::fill(std::begin(selectedAtomsDihedral), std::end(selectedAtomsDihedral), -1);
-    // }
 
     void ResetDistance();
     void ResetDihedral();

@@ -1,5 +1,6 @@
 * Simplify the class file
-    - More refactor needs to be done on the main class
+    - Try using CML format
+    - More refactor needs to be done on the main class [Maybe later]
     - Measuring distance and dihedral are not orthogonal fix it. [Fixed]
     - Move all the measurements to a different class [Done]
     - Move atom and bond rendering to a different file. [Done]

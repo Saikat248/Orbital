@@ -1,4 +1,5 @@
 * Simplify the class file
+	- Added coordinate display. Need to put the shader on it.
     - Try using CML format
     - More refactor needs to be done on the main class [Maybe later]
     - Measuring distance and dihedral are not orthogonal fix it. [Fixed]
@@ -24,3 +25,71 @@
 *   Label the atoms when "Label" button pressed [Done]
 *   Fix the mouse rotation issue on the right side of the opened window [Fixed for now]
 *   Fix unwanted molecule rotation while resizing the vertical sidebar. [Fixed for now]
+
+
+TESTING (needs to be integrated to the main code)
+=======
+
+* CML format parsing is ready 
+* Dragging atoms is ready based on the CML data structure (Manipulation mode) 
+
+TO BE TESTED
+===========
+
+* Add fragment to the selected atom.
+* Delete selected atom (Ctrl-Z to undo)
+* Write back to XYZ format.
+
+REFACTORING 
+===========
+
+* Main code should be based on DoD oriented.
+* Should be these modes
+
+	1. Editing Mode 
+		- Left click on an atom to insert atom or fragment add additional hydrogen and 
+		  it will replace the exiting atom on that place.
+		- Right click to delete the clicked atom (adjust hydrogen -> maybe later)
+		- Insert a group/fragment on the selected atom 
+	
+	2. Rotation Mode
+		- Left button pressed and drag rotate around the center of the molecule 
+		- Left click on atom and drag while still pressed rotation around the selected atom 
+		- Right click and Drag Translate the whole system 
+
+	3. Manipulation Mode
+		- Click and Drag to move an atom 
+
+	4. Selection mode 
+		- Select a single or multiple atom or drag a block to select all the atoms 
+		- Then user can delete the whole system or drag the whole block (basically do everything
+			as manipulation mode does but on the selected atoms)
+	
+	5. Measurement Mode:
+		- Measure distance/angle/dihedral etc
+
+	7. Clean Up mode:
+		- clean up the structure based on the force field etc
+
+	8. Export 
+		- It will note be an mode at any stage based on the coordinates it will write different file 
+		  format for software inputs. 
+
+	** selection mode should get the highest priority **
+
+	8. Lean Mode:
+		- No editing, just com rotation and measurement mode 
+		- opening various output files, energy plots, Vibrational Modes,  Plot Mos if available  etc  			
+
+
+	
+
+
+Some Ideas
+==========
+
+* Check this paper for interactive editing the molecule based on LLMs 
+ https://arxiv.org/pdf/2505.21318
+
+
+

@@ -1,142 +1,151 @@
-//
-// Created by Saikat Roy on 29/08/25.
-//
-
-#include <algorithm>
 #include "ui.h"
-#include "raylib.h"
+
+#include "extras/IconsFontAwesome6.h"
 #include "imgui.h"
+#include "main_menu.h"
+#include "rlImGui.h"
+#include "windows/OrbViewWindow.h"
 
+#include <array>
+#include <string>
 
-// TODO :  Setup this file after I move the MolViewWindow to a different file
-void  DrawSidePanel(MolViewWindow& MolView, float& SidePanelWidth, float MinPanelWidth, float MaxPanelWidth) {
+namespace {
+constexpr ImVec4 selectedTool{0.12f, 0.29f, 0.30f, 1.0f};
+constexpr ImVec4 selectedToolHover{0.16f, 0.36f, 0.36f, 1.0f};
+constexpr ImVec4 selectedToolText{0.64f, 0.96f, 0.88f, 1.0f};
 
-	ImGui::BeginChild("Side Panel", ImVec2(SidePanelWidth, 0.0f),
-	                  ImGuiChildFlags_None,
-	                  ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+struct Tool {
+    const char* iconButton;
+    const char* tooltip;
+    bool selected;
+    void (*activate)(OrbViewWindow&);
+};
 
-	ImGui::Text("Tools");
-	ImGui::Separator();
-	if (ImGui::Button(MolView.rotationMode ? "Rotation (ON)" : "Rotation (OFF)", ImVec2(-1, 0))) {
-		MolView.rotationMode = !MolView.rotationMode;
-		// Stop any current dragging when mode changes
-		MolView.isDragging = false;
-	}
-	if (ImGui::Button(MolView.showLabels ? "Label (ON)" : "Label (OFF)", ImVec2(-1, 0))) {
-		MolView.showLabels = !MolView.showLabels;  // Toggle label rendering
-	}
-	if (ImGui::Button(MolView.showDistance ? "Distance (ON)" : "Distance (OFF)", ImVec2(-1, 0))) {
-		MolView.showDistance = !MolView.showDistance;
-		MolView.selectedAtom1 = -1;
-		MolView.selectedAtom2 = -1;
-		MolView.distanceLabel.clear();
-	}
-	if (ImGui::Button(MolView.showDihedral ? "Dihedral (ON)" : "Dihedral (OFF)", ImVec2(-1, 0))) {
-		MolView.showDihedral = !MolView.showDihedral;
-		std::fill(std::begin(MolView.selectedAtoms), std::end(MolView.selectedAtoms), -1);
-		MolView.numSelected = 0;
-		MolView.dihedLabel.clear();
-	}
-
-	if (ImGui::Button("Next", ImVec2(-1, 0))) {
-		if (MolView.currentFrame < MolView.frames.size() - 1) {
-			MolView.currentFrame++;
-			MolView.atoms = MolView.frames[MolView.currentFrame];
-			MolView.UpdateDistanceLabel();
-		}
-	}
-	if (ImGui::Button("Prev", ImVec2(-1, 0))) {
-		if (MolView.currentFrame > 0) {
-			MolView.currentFrame--;
-			MolView.atoms = MolView.frames[MolView.currentFrame];
-			MolView.UpdateDistanceLabel();
-		}
-	}
-	if (IsKeyPressed(KEY_N)) {
-		if (MolView.currentFrame < MolView.frames.size() - 1) {
-			MolView.currentFrame++;
-			MolView.atoms = MolView.frames[MolView.currentFrame];
-			MolView.UpdateDistanceLabel();
-		}
-	}
-	// Keyboard shortcut for Prev (P key)
-	if (IsKeyPressed(KEY_P)) {
-		if (MolView.currentFrame > 0) {
-			MolView.currentFrame--;
-			MolView.atoms = MolView.frames[MolView.currentFrame];
-			MolView.UpdateDistanceLabel();
-		}
-	}
-
-	if (ImGui::Button(MolView.showEnergyPlot ? "Energy (ON)" : "Energy (OFF)", ImVec2(-1, 0))) {
-		MolView.showEnergyPlot = !MolView.showEnergyPlot;
-		// MolView.Draw_traj();
-	}
-
-	if (ImGui::Button("Measure Angle", ImVec2(-1, 0))) {
-		// Logic
-	}
-	ImGui::EndChild();
+void DrawToolButton(const Tool& tool, OrbViewWindow& view, float size) {
+    if (tool.selected) {
+        ImGui::PushStyleColor(ImGuiCol_Button, selectedTool);
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, selectedToolHover);
+        ImGui::PushStyleColor(ImGuiCol_Text, selectedToolText);
+    }
+    if (ImGui::Button(tool.iconButton, {size, size})) {
+        tool.activate(view);
+    }
+    if (tool.selected) ImGui::PopStyleColor(3);
+    ImGui::SetItemTooltip("%s", tool.tooltip);
 }
 
+void DrawToolbar(OrbViewWindow& view) {
+    const char* selectionTooltip = ImGui::GetIO().ConfigMacOSXBehaviors
+        ? "Select atoms or bonds\nCommand-click to toggle items\nDrag a box to select, or Command-drag to add\nDelete removes selected items"
+        : "Select atoms or bonds\nCtrl-click to toggle items\nDrag a box to select, or Ctrl-drag to add\nDelete removes selected items";
+    const std::array tools{
+        Tool{ICON_FA_ARROW_POINTER "###selection", selectionTooltip, view.selectionMode, [](OrbViewWindow& v) { v.ToggleSelection(); }},
+        Tool{ICON_FA_ROTATE "###rotation", "Rotation", view.rotationMode && !view.selectionMode, [](OrbViewWindow& v) { v.ToggleRotation(); }},
+        Tool{ICON_FA_TAG "###labels", "Atom labels", view.showLabels, [](OrbViewWindow& v) { v.showLabels = !v.showLabels; }},
+        Tool{ICON_FA_RULER "###distance", "Distance\nSelect two atoms", view.showDistance && !view.selectionMode, [](OrbViewWindow& v) { v.ToggleDistance(); }},
+        Tool{ICON_FA_DRAW_POLYGON "###dihedral", "Dihedral angle\nSelect four atoms", view.showDihedral && !view.selectionMode, [](OrbViewWindow& v) { v.ToggleDihedral(); }},
+        Tool{ICON_FA_CHART_LINE "###energy", "Energy plot\nClick the plot to jump to a frame", view.showEnergyPlot, [](OrbViewWindow& v) { v.showEnergyPlot = !v.showEnergyPlot; }},
+        Tool{ICON_FA_CHEVRON_LEFT "###previous", "Previous frame (P)", false, [](OrbViewWindow& v) { v.StepFrame(-1); }},
+        Tool{ICON_FA_CHEVRON_RIGHT "###next", "Next frame (N)", false, [](OrbViewWindow& v) { v.StepFrame(1); }},
+    };
 
-void DrawMainWindow(MolViewWindow& MolView, float& SidePanelWidth) {
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {10.0f, 6.0f});
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {9.0f, 6.0f});
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, {0.08f, 0.10f, 0.14f, 1.0f});
+    if (ImGui::BeginChild("Molecule toolbar", {},
+            ImGuiChildFlags_AutoResizeY | ImGuiChildFlags_AlwaysAutoResize | ImGuiChildFlags_AlwaysUseWindowPadding,
+            ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
+        const float buttonSize = ImGui::GetFrameHeight() + 4.0f;
+        const float spacing = ImGui::GetStyle().ItemSpacing.x;
+        const float rightEdge = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+        bool first = true;
+        for (const Tool& tool : tools) {
+            if (!first && ImGui::GetItemRectMax().x + spacing + buttonSize <= rightEdge) {
+                ImGui::SameLine();
+            }
+            DrawToolButton(tool, view, buttonSize);
+            first = false;
+        }
+    }
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
+    ImGui::PopStyleVar(2);
+}
+}
 
-	ImGuiViewport *viewport = ImGui::GetMainViewport();
-	ImGui::SetNextWindowPos(viewport->WorkPos);
-	ImGui::SetNextWindowSize(viewport->WorkSize);
+void InitOrbitalUi() {
+    rlImGuiBeginInitImGui();
+    ImGui::StyleColorsDark();
+    const std::string fontPath = std::string(GetApplicationDirectory()) + "Inter-Regular.ttf";
+    if (FileExists(fontPath.c_str())) {
+        auto& io = ImGui::GetIO();
+        io.FontDefault = io.Fonts->AddFontFromFileTTF(fontPath.c_str(), 15.0f);
+    }
+    rlImGuiEndInitImGui();
 
+    auto& style = ImGui::GetStyle();
+    style.WindowPadding = {12.0f, 10.0f};
+    style.FramePadding = {9.0f, 9.0f};
+    style.ItemSpacing = {7.0f, 7.0f};
+    style.WindowRounding = 7.0f;
+    style.PopupRounding = 7.0f;
+    style.FrameRounding = 5.0f;
+    style.GrabRounding = 4.0f;
 
-	if (ImGui::Begin("Main Window", nullptr,
-	                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBringToFrontOnFocus |
-	                 ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize)) {
+    auto& colors = style.Colors;
+    colors[ImGuiCol_Text] = {0.88f, 0.91f, 0.94f, 1.0f};
+    colors[ImGuiCol_TextDisabled] = {0.50f, 0.55f, 0.61f, 1.0f};
+    colors[ImGuiCol_WindowBg] = {0.06f, 0.08f, 0.12f, 1.0f};
+    colors[ImGuiCol_PopupBg] = {0.10f, 0.13f, 0.18f, 1.0f};
+    colors[ImGuiCol_MenuBarBg] = {0.10f, 0.13f, 0.18f, 1.0f};
+    colors[ImGuiCol_Border] = {0.20f, 0.25f, 0.32f, 1.0f};
+    colors[ImGuiCol_Separator] = colors[ImGuiCol_Border];
+    colors[ImGuiCol_Button] = {0.15f, 0.19f, 0.25f, 1.0f};
+    colors[ImGuiCol_ButtonHovered] = {0.20f, 0.26f, 0.34f, 1.0f};
+    colors[ImGuiCol_ButtonActive] = selectedToolHover;
+    colors[ImGuiCol_Header] = colors[ImGuiCol_Button];
+    colors[ImGuiCol_HeaderHovered] = colors[ImGuiCol_ButtonHovered];
+    colors[ImGuiCol_HeaderActive] = selectedToolHover;
+    colors[ImGuiCol_CheckMark] = selectedToolText;
+    colors[ImGuiCol_SliderGrab] = selectedToolHover;
+    colors[ImGuiCol_SliderGrabActive] = selectedToolText;
+    colors[ImGuiCol_TitleBg] = colors[ImGuiCol_MenuBarBg];
+    colors[ImGuiCol_TitleBgActive] = colors[ImGuiCol_MenuBarBg];
+}
 
-		ImVec2 windowSize = ImGui::GetContentRegionAvail();
-		// Clamp panel width to reasonable bounds
-		float MinPanelWidth = 150.0f;
-		float MaxPanelWidth = windowSize.x - 200.0f; // Leave at least 200px for 3D view
-		if (SidePanelWidth < MinPanelWidth) SidePanelWidth = MinPanelWidth;
-		if (SidePanelWidth > MaxPanelWidth) SidePanelWidth = MaxPanelWidth;
+bool DrawMenuBar(OrbViewWindow& view) {
+    if (!ImGui::BeginMainMenuBar()) return false;
+    if (!ImGui::GetIO().WantTextInput) {
+        if (ImGui::Shortcut(ImGuiKey_P, ImGuiInputFlags_RouteGlobal)) view.StepFrame(-1);
+        if (ImGui::Shortcut(ImGuiKey_N, ImGuiInputFlags_RouteGlobal)) view.StepFrame(1);
+    }
 
-		DrawSidePanel(MolView, SidePanelWidth, MinPanelWidth, MaxPanelWidth);
+    const bool exitRequested = DrawMenus(view);
+    ImGui::EndMainMenuBar();
+    return exitRequested;
+}
 
-
-		// --- Resizable Splitter ---
-		ImGui::SameLine(0, 0); // No spacing
-		// Create an invisible button for the splitter
-		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.5f, 0.5f, 0.5f, 0.1f)); // Slightly visible
-		ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.7f, 0.7f, 0.7f, 0.8f));
-		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.6f, 0.6f, 0.6f, 0.5f));
-
-		bool splitter_active = ImGui::Button("##splitter", ImVec2(8.0f, -1));
-
-		// Check if we're hovering or dragging the splitter
-		if (ImGui::IsItemHovered() || ImGui::IsItemActive()) {
-			ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
-		}
-
-		if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
-			// Update panel width based on mouse movement
-			SidePanelWidth += ImGui::GetIO().MouseDelta.x;
-			// Apply bounds immediately during dragging
-			if (SidePanelWidth < MinPanelWidth) SidePanelWidth = MinPanelWidth;
-			if (SidePanelWidth > MaxPanelWidth) SidePanelWidth = MaxPanelWidth;
-		}
-
-		ImGui::PopStyleColor(3);
-
-		// --- Right 3D View Panel ---
-		ImGui::SameLine(0, 0); // No spacing
-		float remaining_width = windowSize.x - SidePanelWidth - 8.0f; // Account for splitter width
-		ImGui::BeginChild("3D View", ImVec2(remaining_width, 0.0f),
-						  ImGuiChildFlags_None,
-						  ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
-
-		if (MolView.Open) {
-			MolView.ShowInChildWindow();
-			MolView.Update();
-		}
-		ImGui::EndChild();
-	}
-	ImGui::End();
+void DrawMainWindow(OrbViewWindow& view) {
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(viewport->WorkPos);
+    ImGui::SetNextWindowSize(viewport->WorkSize);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {0.0f, 0.0f});
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    const bool visible = ImGui::Begin("Orbital workspace", nullptr,
+        ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+        ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollWithMouse);
+    ImGui::PopStyleVar(3);
+    if (visible) {
+        DrawToolbar(view);
+        view.DrawEnergyPlot();
+        const bool viewVisible = ImGui::BeginChild("3D View", {}, ImGuiChildFlags_None,
+            ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+        if (viewVisible && view.Open) {
+            view.Show();
+            view.Update();
+        }
+        ImGui::EndChild();
+    }
+    ImGui::End();
 }

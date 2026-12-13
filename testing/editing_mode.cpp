@@ -31,6 +31,10 @@ bool RayIntersectsSphere(const Ray& ray, const Vector3& center, float radius) {
 
 int main() {
     InitWindow(800, 600, "Molecule Editor - Select/Delete Atoms");
+    if (!IsWindowReady()) {
+        std::cerr << "The demo could not open a window with OpenGL 3.3.\n";
+        return 1;
+    }
     SetTargetFPS(60);
 
     // Fixed camera

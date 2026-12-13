@@ -1,37 +1,19 @@
-cmake_minimum_required(VERSION 3.10)
-project(Orbital)
+cmake_minimum_required(VERSION 3.25)
+project(Orbital LANGUAGES C CXX)
 
-set(CMAKE_CXX_STANDARD 11)
+add_subdirectory(thirdparty/rayliv_v6.0)
 
-# Optional: Enable warnings
-add_compile_options(-Wall -Wextra -Wno-missing-field-initializers)
-# Set release flags
-set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O3 -DNDEBUG")
+add_library(orbital_core STATIC loader.cpp MoleculeSelection.cpp)
+target_include_directories(orbital_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+target_compile_features(orbital_core PUBLIC cxx_std_20)
 
-# Add raylib (assume it's installed via system package or submodule)
-#find_package(raylib REQUIRED)
-# Dependencies
-include(FetchContent)
-set(RAYLIB_VERSION 5.5)
-FetchContent_Declare(
-        raylib
-        URL https://github.com/raysan5/raylib/archive/refs/tags/${RAYLIB_VERSION}.tar.gz
-        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
-        FIND_PACKAGE_ARGS ${RAYLIB_VERSION}
-)
-set(RAYLIB_BUILD_EXAMPLES OFF CACHE INTERNAL "")
-FetchContent_MakeAvailable(raylib)
-
-
-# Source files
-set(SOURCES
-    main.cpp
-#    gui/ui.cpp
-    windows/DefaultViewWindow.h
+add_library(orbital_render STATIC
     rendering/BallAndStickRender.cpp
-    rendering/ShaderAssets.h
-    MouseControl.cpp
-    Measurement.cpp
+    rendering/Geometry.cpp
+)
+target_link_libraries(orbital_render PUBLIC orbital_core raylib)
+
+add_library(orbital_imgui STATIC
     thirdparty/rlImGui.cpp
     thirdparty/imgui.cpp
     thirdparty/imgui_draw.cpp
@@ -40,25 +22,35 @@ set(SOURCES
     thirdparty/imgui_demo.cpp
     thirdparty/implot.cpp
     thirdparty/implot_items.cpp
+)
+target_include_directories(orbital_imgui PUBLIC thirdparty)
+target_link_libraries(orbital_imgui PUBLIC raylib)
+target_compile_features(orbital_imgui PRIVATE cxx_std_11)
 
-    loader.cpp
+add_executable(Orbital
+    main.cpp
+    gui/ui.cpp
+    windows/OrbViewWindow.cpp
+    MouseControl.cpp
+    Measurement.cpp
     main_menu.cpp
-#        atomic_data.h
+)
+target_link_libraries(Orbital PRIVATE orbital_render orbital_imgui)
+file(GENERATE OUTPUT "$<TARGET_FILE_DIR:Orbital>/trj.xyz" INPUT "${CMAKE_CURRENT_SOURCE_DIR}/trj.xyz")
+add_custom_command(TARGET Orbital POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/font/Inter-Regular.ttf"
+        "$<TARGET_FILE_DIR:Orbital>/Inter-Regular.ttf"
+    VERBATIM
 )
 
-# Include dirs
-include_directories(
-    # TODO: include raylib src file
-    thirdparty        # For rlImGui + imgui headers
-)
+add_executable(editing_mode EXCLUDE_FROM_ALL testing/editing_mode.cpp)
+target_link_libraries(editing_mode PRIVATE raylib)
+target_compile_features(editing_mode PRIVATE cxx_std_20)
 
-add_executable(Orbital ${SOURCES})
-target_link_libraries(Orbital raylib)
-
-# For macOS
-if(APPLE)
-    target_link_libraries(${PROJECT_NAME} "-framework IOKit")
-    target_link_libraries(${PROJECT_NAME} "-framework Cocoa")
-    target_link_libraries(${PROJECT_NAME} "-framework OpenGL")
-endif()
-
+foreach(target IN ITEMS orbital_core orbital_render Orbital editing_mode)
+    set_target_properties(${target} PROPERTIES CXX_EXTENSIONS OFF)
+    target_compile_options(${target} PRIVATE
+        $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Wextra;-Wno-missing-field-initializers>
+    )
+endforeach()

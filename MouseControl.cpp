@@ -32,8 +32,8 @@ void MouseRotation(Vector2 &lastMousePos, Vector2 &mousePos, bool &rotationMode,
             // Horizontal mouse movement -> rotation around Y axis
 
             // Create rotation quaternions for each axis
-            Quaternion qx = QuaternionFromAxisAngle((Vector3){1, 0, 0}, rotationX);
-            Quaternion qy = QuaternionFromAxisAngle((Vector3){0, 1, 0}, rotationY);
+            Quaternion qx = QuaternionFromAxisAngle(Vector3{1, 0, 0}, rotationX);
+            Quaternion qy = QuaternionFromAxisAngle(Vector3{0, 1, 0}, rotationY);
 
             // Combine rotations
             Quaternion deltaRotation = QuaternionMultiply(qx, qy);

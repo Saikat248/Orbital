@@ -30,17 +30,17 @@ private:
 private:
     int ClosestAtomToMouse(const std::vector<Atom>& atoms, const Quaternion& rotation,
                             const Vector3& com, const Camera3D& camera,
-                            const RenderTexture2D& viewTexture, float threshold = 10.0f);
+                            const RenderTexture2D& viewTexture, Vector2 mousePos, float threshold = 10.0f);
 
 
 public:
     void UpdateDistance(const std::vector<Atom>& atoms, const Quaternion& rotation,
                     const Vector3& com, const Camera3D& camera,
-                    const RenderTexture2D& viewTexture, std::string &distanceLabel);
+                    const RenderTexture2D& viewTexture, Vector2 mousePos, std::string &distanceLabel);
 
     void UpdateDihedral(const std::vector<Atom>& atoms, const Quaternion& rotation,
                     const Vector3& com, const Camera3D& camera,
-                    const RenderTexture2D& viewTexture, std::string &dihedLabel);
+                    const RenderTexture2D& viewTexture, Vector2 mousePos, std::string &dihedLabel);
 
     void DrawDistance(const std::vector<Atom>& atoms);
     void DrawDihedral(const std::vector<Atom>& atoms);

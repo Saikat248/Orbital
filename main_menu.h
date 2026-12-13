@@ -1,2 +1,5 @@
+#pragma once
 
-void DoMainMenu();
+class OrbViewWindow;
+
+bool DrawMenus(OrbViewWindow& view);

@@ -3,7 +3,10 @@
 //
 #include "raylib.h"
 #include "raymath.h"
-#include "imgui.h"
+#include "rlgl.h"
+#include "rendering/Geometry.h"
+#include <algorithm>
+#include <iterator>
 #include "loader.h"
 #include <iostream>
 #include <sstream>
@@ -36,15 +39,7 @@ int Measurement::ClosestAtomToMouse(const std::vector<Atom>& atoms,
                                     const Vector3& com,
                                     const Camera3D& camera,
                                     const RenderTexture2D& viewTexture,
-                                    float threshold) {
-
-    ImVec2 imguiMousePos = ImGui::GetMousePos();
-    ImVec2 windowPos = ImGui::GetWindowPos();
-
-    Vector2 mousePos = {
-        imguiMousePos.x - windowPos.x,
-        imguiMousePos.y - windowPos.y
-    };
+                                    Vector2 mousePos, float threshold) {
 
     float closestDist = 1e6f;
     int closestAtomIndex = -1;
@@ -72,8 +67,8 @@ void Measurement::UpdateDistance(const std::vector<Atom>& atoms,
                                  const Vector3& com,
                                  const Camera3D& camera,
                                  const RenderTexture2D& viewTexture,
-                                 std::string &distanceLabel) {
-    int closestAtomIndex = ClosestAtomToMouse(atoms, rotation, com, camera, viewTexture);
+                                 Vector2 mousePos, std::string &distanceLabel) {
+    int closestAtomIndex = ClosestAtomToMouse(atoms, rotation, com, camera, viewTexture, mousePos);
 
     if (closestAtomIndex != -1 && numSelectedDistance < 2) {
         selectedAtomsDistance[numSelectedDistance] = closestAtomIndex;
@@ -98,11 +93,11 @@ void Measurement::UpdateDihedral(const std::vector<Atom>& atoms,
                                  const Quaternion& rotation,
                                  const Vector3& com,
                                  const Camera3D& camera,
-                                 const RenderTexture2D& viewTexture, std::string &dihedLabel) {
+                                 const RenderTexture2D& viewTexture, Vector2 mousePos, std::string &dihedLabel) {
 
 
 
-    int closestAtomIndex = ClosestAtomToMouse(atoms, rotation, com, camera, viewTexture);
+    int closestAtomIndex = ClosestAtomToMouse(atoms, rotation, com, camera, viewTexture, mousePos);
     if (closestAtomIndex != -1) {
         if (numSelectedDihedral < 4) {
             selectedAtomsDihedral[numSelectedDihedral++] = closestAtomIndex;

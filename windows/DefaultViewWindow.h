@@ -9,16 +9,16 @@
 
 class DefaultViewWindow {
 public:
+    virtual ~DefaultViewWindow() = default;
     bool Open = false;
-    RenderTexture ViewTexture;
-    Camera3D Camera = {0};
+    RenderTexture ViewTexture{};
+    Camera3D Camera{};
 
     virtual void Setup() = 0;
     virtual void Shutdown() = 0;
     virtual void Show() = 0;
     virtual void Update() = 0;
     bool Focused = false;
-    Rectangle ContentRect = { 0 };
 };
 
 

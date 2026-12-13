@@ -6,13 +6,18 @@
 #define SHADERASSETS_H
 
 #include <string>
+
+#include "BallAndStickRender.h"
 #include "raylib.h"
 
 class ShaderAssets {
 public:
+    static constexpr float AxisArrowheadLength = 0.10f;
+
     Shader shinyShader;
     Model atomModel;
     Model bondModel;
+    Model axisArrowhead;
 
     int locViewPos;
     int locLightDir;
@@ -22,8 +27,8 @@ public:
 
     void LoadShaders(const std::string &home) {
         // Load shader
-        std::string vertex_shader = home + "/.visz/shaders/shiny.vs";
-        std::string frag_shader   = home + "/.visz/shaders/shiny.fs";
+        std::string vertex_shader = home + "/.orbital/shaders/shiny.vs";
+        std::string frag_shader   = home + "/.orbital/shaders/shiny.fs";
         shinyShader = LoadShader(vertex_shader.c_str(), frag_shader.c_str());
 
         // Get shader locations
@@ -31,14 +36,17 @@ public:
         locLightDir  = GetShaderLocation(shinyShader, "lightDir");
         locBaseColor = GetShaderLocation(shinyShader, "baseColor");
         // Generate sphere mesh/model
-        Mesh sphereMesh = GenMeshSphere(0.2f, 64, 64);
+        Mesh sphereMesh = GenMeshSphere(BallAndStickRender::AtomMeshRadius, 64, 64);
         atomModel = LoadModelFromMesh(sphereMesh);
         atomModel.materials[0].shader = shinyShader;
 
         // Generate cylinder mesh/model
-        Mesh bondMesh = GenMeshCylinder(1.5f, 1.0f, 8);
+        Mesh bondMesh = GenMeshCylinder(BallAndStickRender::BondMeshRadius, 1.0f, 8);
         bondModel = LoadModelFromMesh(bondMesh);
         bondModel.materials[0].shader = shinyShader;
+
+        axisArrowhead = LoadModelFromMesh(GenMeshCone(0.045f, AxisArrowheadLength, 16));
+        axisArrowhead.materials[0].shader = shinyShader;
         // Optional: inspect Y extents of bond mesh
         // float minY = FLT_MAX, maxY = -FLT_MAX;
         // for (int i = 0; i < bondMesh.vertexCount; i++) {
@@ -53,25 +61,21 @@ public:
     void Unload() {
         UnloadModel(atomModel);
         UnloadModel(bondModel);
+        UnloadModel(axisArrowhead);
         UnloadShader(shinyShader);
     }
 
-    void SetViewPos(Vector3 pos) {
+    void SetViewPos(Vector3 pos) const {
         SetShaderValue(shinyShader, locViewPos, &pos, SHADER_UNIFORM_VEC3);
     }
 
-    void SetLightDir(Vector3 dir) {
+    void SetLightDir(Vector3 dir) const {
         SetShaderValue(shinyShader, locLightDir, &dir, SHADER_UNIFORM_VEC3);
     }
 
-    void SetBaseColor(Color color) {
-        float col[4] = {
-            (float)color.r/255.0f,
-            (float)color.g/255.0f,
-            (float)color.b/255.0f,
-            (float)color.a/255.0f
-        };
-        SetShaderValue(shinyShader, locBaseColor, col, SHADER_UNIFORM_VEC4);
+    void SetBaseColor(Color color) const {
+        const Vector3 rgb{color.r / 255.0f, color.g / 255.0f, color.b / 255.0f};
+        SetShaderValue(shinyShader, locBaseColor, &rgb, SHADER_UNIFORM_VEC3);
     }
 
 };

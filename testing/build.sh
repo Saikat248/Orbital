@@ -1,4 +1,4 @@
-clang++ -O draggable_atom.cpp  -I/opt/homebrew/Cellar/raylib/5.5/include \
+clang++ -O editing_mode.cpp  -I/opt/homebrew/Cellar/raylib/5.5/include \
 					  -L/opt/homebrew/Cellar/raylib/5.5/lib  \
 					  -I/opt/homebrew/Cellar/libxml2/2.13.7/include \
 					  -I/opt/homebrew/Cellar/libxml2/2.13.7/lib \

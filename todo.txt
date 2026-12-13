@@ -47,8 +47,9 @@ REFACTORING
 * Should be these modes
 
 	1. Editing Mode 
-		- Left click on an atom to insert atom or fragment add additional hydrogen and 
-		  it will replace the exiting atom on that place.
+		- Left click on an atom to insert atom (with balanced hydrogen)
+		  it will replace the exiting atom on that place. (Done)
+		- If I click on the atom and drag to an exiting atom it will draw a bond.
 		- Right click to delete the clicked atom (adjust hydrogen -> maybe later)
 		- Insert a group/fragment on the selected atom 
 	

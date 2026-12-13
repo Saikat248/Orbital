@@ -6,8 +6,15 @@
 #define MOUSECONTROL_H
 #include "raylib.h"
 
-void MouseRotation(Vector2 &lastMousePos, Vector2 &mousePos, bool &rotationMode, bool &isDragging, bool &Focused, bool &mouseInWindow, bool &windowHovered, Quaternion &rotation);
+#include <optional>
+
+void MouseRotation(std::optional<Vector2>& lastPosition, Vector2 mousePosition, bool enabled,
+                   bool canStartDrag, bool mouseInWindow, bool& dragging, Quaternion& target,
+                   Quaternion& rotation);
 void MouseZoom(bool &mouseInWindow, bool &Focused, bool &windowHovered, Camera3D &Camera);
+void MousePan(Vector2 &lastMousePos, Vector2 &mousePos, bool &rotationMode, bool &isPanning,
+              bool &Focused, bool &mouseInWindow, bool &windowHovered, Camera3D &Camera,
+              float viewportHeight);
 
 
 

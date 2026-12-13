@@ -5,40 +5,45 @@
 #ifndef SHADERASSETS_H
 #define SHADERASSETS_H
 
-#include <string>
-
 #include "BallAndStickRender.h"
+#include "ShinyShaderSource.h"
 #include "raylib.h"
 
 class ShaderAssets {
 public:
+    enum class LightingMode { Viewport = 0, Illustration = 1, Publication = 2 };
+
     static constexpr float AxisArrowheadLength = 0.10f;
 
     Shader shinyShader;
     Model atomModel;
+    Model motionAtomModel;
+    Model detailedAtomModel{};
     Model bondModel;
     Model axisArrowhead;
 
     int locViewPos;
     int locLightDir;
     int locBaseColor;
+    int locLightingMode;
+    int locExportLighting;
 
     ShaderAssets() {}
 
-    void LoadShaders(const std::string &home) {
-        // Load shader
-        std::string vertex_shader = home + "/.orbital/shaders/shiny.vs";
-        std::string frag_shader   = home + "/.orbital/shaders/shiny.fs";
-        shinyShader = LoadShader(vertex_shader.c_str(), frag_shader.c_str());
+    void LoadShaders() {
+        shinyShader = LoadShaderFromMemory(OrbitalVertexShader, OrbitalFragmentShader);
 
         // Get shader locations
         locViewPos   = GetShaderLocation(shinyShader, "viewPos");
         locLightDir  = GetShaderLocation(shinyShader, "lightDir");
         locBaseColor = GetShaderLocation(shinyShader, "baseColor");
+        locLightingMode = GetShaderLocation(shinyShader, "lightingMode");
+        locExportLighting = GetShaderLocation(shinyShader, "exportLighting");
         // Generate sphere mesh/model
-        Mesh sphereMesh = GenMeshSphere(BallAndStickRender::AtomMeshRadius, 64, 64);
-        atomModel = LoadModelFromMesh(sphereMesh);
+        atomModel = LoadModelFromMesh(GenMeshSphere(BallAndStickRender::AtomMeshRadius, 32, 32));
         atomModel.materials[0].shader = shinyShader;
+        motionAtomModel = LoadModelFromMesh(GenMeshSphere(BallAndStickRender::AtomMeshRadius, 16, 16));
+        motionAtomModel.materials[0].shader = shinyShader;
 
         // Generate cylinder mesh/model
         Mesh bondMesh = GenMeshCylinder(BallAndStickRender::BondMeshRadius, 1.0f, 8);
@@ -60,9 +65,19 @@ public:
 
     void Unload() {
         UnloadModel(atomModel);
+        UnloadModel(motionAtomModel);
+        if (detailedAtomModel.meshCount) UnloadModel(detailedAtomModel);
         UnloadModel(bondModel);
         UnloadModel(axisArrowhead);
         UnloadShader(shinyShader);
+    }
+
+    const Model& DetailedSphere() {
+        if (!detailedAtomModel.meshCount) {
+            detailedAtomModel = LoadModelFromMesh(GenMeshSphere(BallAndStickRender::AtomMeshRadius, 64, 64));
+            detailedAtomModel.materials[0].shader = shinyShader;
+        }
+        return detailedAtomModel;
     }
 
     void SetViewPos(Vector3 pos) const {
@@ -71,6 +86,15 @@ public:
 
     void SetLightDir(Vector3 dir) const {
         SetShaderValue(shinyShader, locLightDir, &dir, SHADER_UNIFORM_VEC3);
+    }
+
+    void SetLightingMode(LightingMode mode) const {
+        const int value = static_cast<int>(mode);
+        SetShaderValue(shinyShader, locLightingMode, &value, SHADER_UNIFORM_INT);
+    }
+
+    void SetExportLighting(Vector4 controls) const {
+        SetShaderValue(shinyShader, locExportLighting, &controls, SHADER_UNIFORM_VEC4);
     }
 
     void SetBaseColor(Color color) const {

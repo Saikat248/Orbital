@@ -40,10 +40,9 @@ void DrawToolbar(OrbViewWindow& view) {
         : "Select atoms or bonds\nCtrl-click to toggle items\nDrag a box to select, or Ctrl-drag to add\nDelete removes selected items";
     const std::array tools{
         Tool{ICON_FA_ARROW_POINTER "###selection", selectionTooltip, view.selectionMode, [](OrbViewWindow& v) { v.ToggleSelection(); }},
-        Tool{ICON_FA_ROTATE "###rotation", "Rotation", view.rotationMode && !view.selectionMode, [](OrbViewWindow& v) { v.ToggleRotation(); }},
+        Tool{ICON_FA_ROTATE "###rotation", "Left-drag to rotate; right-drag to pan", view.rotationMode && !view.selectionMode, [](OrbViewWindow& v) { v.ToggleRotation(); }},
         Tool{ICON_FA_TAG "###labels", "Atom labels", view.showLabels, [](OrbViewWindow& v) { v.showLabels = !v.showLabels; }},
-        Tool{ICON_FA_RULER "###distance", "Distance\nSelect two atoms", view.showDistance && !view.selectionMode, [](OrbViewWindow& v) { v.ToggleDistance(); }},
-        Tool{ICON_FA_DRAW_POLYGON "###dihedral", "Dihedral angle\nSelect four atoms", view.showDihedral && !view.selectionMode, [](OrbViewWindow& v) { v.ToggleDihedral(); }},
+        Tool{ICON_FA_RULER "###measurement", "Measurement\nPick 2 atoms for distance, 3 for angle, or 4 for dihedral\nDouble-click an atom to start over", view.measurementMode, [](OrbViewWindow& v) { v.ToggleMeasurement(); }},
         Tool{ICON_FA_CHART_LINE "###energy", "Energy plot\nClick the plot to jump to a frame", view.showEnergyPlot, [](OrbViewWindow& v) { v.showEnergyPlot = !v.showEnergyPlot; }},
         Tool{ICON_FA_CHEVRON_LEFT "###previous", "Previous frame (P)", false, [](OrbViewWindow& v) { v.StepFrame(-1); }},
         Tool{ICON_FA_CHEVRON_RIGHT "###next", "Next frame (N)", false, [](OrbViewWindow& v) { v.StepFrame(1); }},
@@ -115,9 +114,10 @@ void InitOrbitalUi() {
 
 bool DrawMenuBar(OrbViewWindow& view) {
     if (!ImGui::BeginMainMenuBar()) return false;
-    if (!ImGui::GetIO().WantTextInput) {
-        if (ImGui::Shortcut(ImGuiKey_P, ImGuiInputFlags_RouteGlobal)) view.StepFrame(-1);
-        if (ImGui::Shortcut(ImGuiKey_N, ImGuiInputFlags_RouteGlobal)) view.StepFrame(1);
+    if (!ImGui::GetIO().WantTextInput && !view.IsExportPreviewActive()) {
+        constexpr ImGuiInputFlags frameNavigationFlags = ImGuiInputFlags_RouteGlobal | ImGuiInputFlags_Repeat;
+        if (ImGui::Shortcut(ImGuiKey_P, frameNavigationFlags)) view.StepFrame(-1);
+        if (ImGui::Shortcut(ImGuiKey_N, frameNavigationFlags)) view.StepFrame(1);
     }
 
     const bool exitRequested = DrawMenus(view);

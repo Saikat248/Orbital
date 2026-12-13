@@ -92,7 +92,7 @@ void MoleculeSelection::DeleteFrom(std::vector<Atom>& atoms, std::vector<Bond>& 
     std::vector<int> remapped(atoms.size(), -1);
     std::size_t atomCount = 0;
     for (std::size_t i = 0; i < atoms.size(); ++i) {
-        if (Contains(selectedAtoms, i)) continue;
+        if (Contains(selectedAtoms, i) || Contains(connectedAtoms, i)) continue;
         if (atomCount != i) atoms[atomCount] = std::move(atoms[i]);
         remapped[i] = static_cast<int>(atomCount++);
     }
@@ -103,7 +103,7 @@ void MoleculeSelection::DeleteFrom(std::vector<Atom>& atoms, std::vector<Bond>& 
         const Bond& bond = bonds[i];
         const int first = remapped[bond.atom1];
         const int second = remapped[bond.atom2];
-        if (Contains(selectedBonds, i) || first < 0 || second < 0) continue;
+        if (Contains(selectedBonds, i) || Contains(connectedBonds, i) || first < 0 || second < 0) continue;
         bonds[bondCount++] = {first, second, bond.distance};
     }
     bonds.resize(bondCount);

@@ -1,55 +1,20 @@
-//
-// Created by Saikat Roy on 31/08/25.
-//
+#pragma once
 
-#ifndef MEASUREMENT_H
-#define MEASUREMENT_H
-#include "raylib.h"
 #include "loader.h"
 
+#include <array>
+#include <cstddef>
+#include <span>
+#include <string>
 
 class Measurement {
-
 public:
-    Measurement();
-
-    void ResetDistance();
-    void ResetDihedral();
+    void AddAtom(std::size_t atomIndex, bool restart);
+    void Reset();
+    std::span<const std::size_t> SelectedAtoms() const { return {atomIndices.data(), count}; }
+    std::string Readout(std::span<const Atom> atoms) const;
 
 private:
-    int closetAtomIndex = -1;
-    // Distance measurement
-    int selectedAtomsDistance[2] = {-1, -1};
-    int numSelectedDistance = 0;
-
-    // Dihedral measurement
-    int selectedAtomsDihedral[4] = {-1, -1, -1, -1};
-    int numSelectedDihedral = 0;
-
-
-private:
-    int ClosestAtomToMouse(const std::vector<Atom>& atoms, const Quaternion& rotation,
-                            const Vector3& com, const Camera3D& camera,
-                            const RenderTexture2D& viewTexture, Vector2 mousePos, float threshold = 10.0f);
-
-
-public:
-    void UpdateDistance(const std::vector<Atom>& atoms, const Quaternion& rotation,
-                    const Vector3& com, const Camera3D& camera,
-                    const RenderTexture2D& viewTexture, Vector2 mousePos, std::string &distanceLabel);
-
-    void UpdateDihedral(const std::vector<Atom>& atoms, const Quaternion& rotation,
-                    const Vector3& com, const Camera3D& camera,
-                    const RenderTexture2D& viewTexture, Vector2 mousePos, std::string &dihedLabel);
-
-    void DrawDistance(const std::vector<Atom>& atoms);
-    void DrawDihedral(const std::vector<Atom>& atoms);
-
-    void UpdateDisanceLabel(const std::vector<Atom>& atoms, std::string &disanceLabel);
-
-
+    std::array<std::size_t, 4> atomIndices{};
+    std::size_t count = 0;
 };
-
-
-
-#endif //MEASUREMENT_H

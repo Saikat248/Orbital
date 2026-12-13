@@ -8,12 +8,34 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <string>
 
 #if defined(__linux__)
 #include <unistd.h>
 #endif
+
+namespace {
+FILE* raylibLogFile = nullptr;
+
+void WriteRaylibLog(int, const char* text, va_list args) {
+	if (!raylibLogFile || !text) return;
+	vfprintf(raylibLogFile, text, args);
+	fflush(raylibLogFile);
+}
+
+void InitializeRaylibLogging() {
+	const char* home = std::getenv("HOME");
+	if (home && *home) {
+		const std::filesystem::path logDirectory = std::filesystem::path(home) / ".orbital";
+		std::error_code error;
+		std::filesystem::create_directories(logDirectory, error);
+		if (!error) raylibLogFile = std::fopen((logDirectory / "raylib.log").string().c_str(), "w");
+	}
+	SetTraceLogCallback(WriteRaylibLog);
+}
+}
 
 static bool InitOrb(int ScreenWidth, int ScreenHeight) {
 	// do not set the FLAG_WINDOW_HIGHDPI flag, that scales a low res framebuffer up to the native resolution.
@@ -24,7 +46,6 @@ static bool InitOrb(int ScreenWidth, int ScreenHeight) {
 	SetTraceLogLevel(LOG_WARNING);
 	SetTargetFPS(60);
 	InitOrbitalUi();
-	ImPlot::CreateContext();
 	ImGui::GetIO().ConfigWindowsMoveFromTitleBarOnly = true;
 	const char* home = std::getenv("HOME");
 	static const std::string iniPath = home ? std::string(home) + "/.orbital/imgui.ini" : "imgui.ini";
@@ -33,13 +54,18 @@ static bool InitOrb(int ScreenWidth, int ScreenHeight) {
 }
 
 static void ShutDownOrb(OrbViewWindow &MolView) {
-	ImPlot::DestroyContext();
-	rlImGuiShutdown();
 	MolView.Shutdown();
+	if (ImPlot::GetCurrentContext()) ImPlot::DestroyContext();
+	rlImGuiShutdown();
 	CloseWindow(); // Close window and OpenGL context
+	if (raylibLogFile) {
+		std::fclose(raylibLogFile);
+		raylibLogFile = nullptr;
+	}
 }
 
 int main(int argc, char* argv[]) {
+	InitializeRaylibLogging();
 	// Load the xyz file
 	std::string moleculeFile;
 	if (argc > 1) {

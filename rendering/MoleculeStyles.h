@@ -2,14 +2,16 @@
 // Created by Saikat Roy on 29/06/25.
 //
 
+#pragma once
+
 #include <unordered_map>
 #include <string>
+#include <string_view>
 #include "raylib.h"
-#ifndef ATOMIC_DATA_H
-#define ATOMIC_DATA_H
 
+enum class MoleculeStyle { Default, VmdCpk, PyMol };
 
-inline  Color getColorForAtom(const std::string& element) {
+inline Color DefaultAtomColor(const std::string& element) {
     static const std::unordered_map<std::string, Color> cpkColors = {
         {"H", {255,255,255,255}},
         {"He", {217,255,255,255}},
@@ -128,4 +130,37 @@ inline  Color getColorForAtom(const std::string& element) {
     else
         return GRAY; // fallback for unknown elements
 }
-#endif //ATOMIC_DATA_H
+
+inline Color VmdCpkAtomColor(const std::string& element) {
+    static const std::unordered_map<std::string, Color> colors{
+        {"H", {255, 255, 255, 255}}, {"C", {0, 255, 255, 255}},
+        {"N", {0, 0, 255, 255}}, {"O", {255, 0, 0, 255}},
+        {"F", {0, 255, 0, 255}}, {"P", {255, 165, 0, 255}},
+        {"S", {255, 255, 0, 255}}, {"Cl", {0, 255, 0, 255}},
+        {"Br", {165, 42, 42, 255}}, {"I", {148, 0, 148, 255}}
+    };
+    const auto it = colors.find(element);
+    return it != colors.end() ? it->second : DefaultAtomColor(element);
+}
+
+inline Color AtomColor(MoleculeStyle style, const std::string& element) {
+    if (style == MoleculeStyle::VmdCpk) return VmdCpkAtomColor(element);
+    if (style == MoleculeStyle::PyMol) {
+        // Colors used by Bobby Paton's PyMOL BallnStick preset.
+        if (element == "C") return {217, 217, 217, 255};
+        if (element == "H") return {250, 250, 250, 255};
+        if (element == "N") return {128, 128, 255, 255};
+    }
+    return DefaultAtomColor(element);
+}
+
+inline Color BondColor(MoleculeStyle style, const std::string& firstElement) {
+    constexpr Color defaultBond{153, 153, 153, 255};
+    if (style == MoleculeStyle::PyMol) return BLACK;
+    return style == MoleculeStyle::VmdCpk ? VmdCpkAtomColor(firstElement) : defaultBond;
+}
+
+inline constexpr std::string_view MoleculeStyleName(MoleculeStyle style) {
+    if (style == MoleculeStyle::PyMol) return "PyMOL";
+    return style == MoleculeStyle::VmdCpk ? "VMD CPK" : "Default";
+}

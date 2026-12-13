@@ -6,41 +6,48 @@
 #include "raymath.h"
 #include "MouseControl.h"
 
-void MouseRotation(Vector2 &lastMousePos, Vector2 &mousePos, bool &rotationMode, bool &isDragging, bool &Focused, bool &mouseInWindow, bool &windowHovered, Quaternion &rotation) {
+#include <cmath>
 
-    const float sensitivity = 4.0f;
-    // Handle rotation - Use ImGui mouse position relative to the child window
-
-    // Check if mouse is within the child window bounds
-
-    if (rotationMode && IsMouseButtonPressed(MOUSE_LEFT_BUTTON) && mouseInWindow && (Focused || windowHovered)) {
-        isDragging = true;
-        lastMousePos = mousePos;
-    } else if (IsMouseButtonReleased(MOUSE_LEFT_BUTTON)) {
-        isDragging = false;
+void MouseRotation(std::optional<Vector2>& lastPosition, Vector2 mousePosition, bool enabled,
+                   bool canStartDrag, bool mouseInWindow, bool& dragging, Quaternion& target,
+                   Quaternion& rotation) {
+    if (!enabled) {
+        dragging = false;
+        lastPosition.reset();
+        target = rotation;
+        return;
     }
-    if (isDragging && mouseInWindow) {
-        // Use a simpler, more stable rotation method
-        Vector2 mouseDelta = {mousePos.x - lastMousePos.x, mousePos.y - lastMousePos.y};
 
-        // Only rotate if there's significant movement
-        if (Vector2Length(mouseDelta) > 0.5f) {
-            // Convert mouse movement to rotation angles
-            float rotationX = mouseDelta.y * sensitivity * 0.01f;
-            // Vertical mouse movement -> rotation around X axis
-            float rotationY = mouseDelta.x * sensitivity * 0.01f;
-            // Horizontal mouse movement -> rotation around Y axis
-
-            // Create rotation quaternions for each axis
-            Quaternion qx = QuaternionFromAxisAngle(Vector3{1, 0, 0}, rotationX);
-            Quaternion qy = QuaternionFromAxisAngle(Vector3{0, 1, 0}, rotationY);
-
-            // Combine rotations
-            Quaternion deltaRotation = QuaternionMultiply(qx, qy);
-            rotation = QuaternionMultiply(deltaRotation, rotation);
-            rotation = QuaternionNormalize(rotation);
+    if (canStartDrag && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
+        dragging = true;
+        lastPosition = mousePosition;
+        target = rotation;
+    }
+    if (dragging && mouseInWindow) {
+        if (lastPosition) {
+            const Vector2 delta = Vector2Subtract(mousePosition, *lastPosition);
+            if (delta.x != 0.0f || delta.y != 0.0f) {
+                constexpr float radiansPerPixel = 0.04f;
+                const Quaternion pitch = QuaternionFromAxisAngle({1, 0, 0}, delta.y * radiansPerPixel);
+                const Quaternion yaw = QuaternionFromAxisAngle({0, 1, 0}, delta.x * radiansPerPixel);
+                target = QuaternionNormalize(QuaternionMultiply(QuaternionMultiply(pitch, yaw), target));
+            }
         }
-        lastMousePos = mousePos;
+        lastPosition = mousePosition;
+    } else {
+        lastPosition.reset();
+    }
+    if (!IsMouseButtonDown(MOUSE_LEFT_BUTTON)) dragging = false;
+
+    // Ease toward the pointer's orientation, then stop redrawing once it settles.
+    constexpr float smoothingTime = 0.012f;
+    constexpr float settleDistanceSquared = 1e-7f;
+    if (Vector4DotProduct(rotation, target) < 0.0f) target = Vector4Scale(target, -1.0f);
+    if (Vector4DistanceSqr(rotation, target) <= settleDistanceSquared) {
+        rotation = target;
+    } else {
+        const float blend = 1.0f - std::exp(-GetFrameTime() / smoothingTime);
+        rotation = QuaternionNlerp(rotation, target, blend);
     }
 }
 
@@ -60,4 +67,32 @@ void MouseZoom(bool &mouseInWindow, bool &Focused, bool &windowHovered, Camera3D
         newDistance = Clamp(newDistance, minZoom, maxZoom);
         Camera.position = Vector3Add(Camera.target, Vector3Scale(direction, newDistance));
     }
+}
+
+void MousePan(Vector2 &lastMousePos, Vector2 &mousePos, bool &rotationMode, bool &isPanning,
+              bool &Focused, bool &mouseInWindow, bool &windowHovered, Camera3D &Camera,
+              float viewportHeight) {
+    if (rotationMode && IsMouseButtonPressed(MOUSE_RIGHT_BUTTON) && mouseInWindow && (Focused || windowHovered)) {
+        isPanning = true;
+        lastMousePos = mousePos;
+    } else if (IsMouseButtonReleased(MOUSE_RIGHT_BUTTON)) {
+        isPanning = false;
+    }
+
+    if (!isPanning || !mouseInWindow || viewportHeight <= 0.0f) return;
+
+    const Vector2 delta{mousePos.x - lastMousePos.x, mousePos.y - lastMousePos.y};
+    if (Vector2LengthSqr(delta) > 0.0f) {
+        const Vector3 forward = Vector3Normalize(Vector3Subtract(Camera.target, Camera.position));
+        const Vector3 right = Vector3Normalize(Vector3CrossProduct(forward, Camera.up));
+        const Vector3 up = Vector3Normalize(Vector3CrossProduct(right, forward));
+        const float distance = Vector3Distance(Camera.position, Camera.target);
+        const float worldUnitsPerPixel = 2.0f * distance * std::tan(Camera.fovy * DEG2RAD * 0.5f) / viewportHeight;
+        const Vector3 translation = Vector3Add(
+            Vector3Scale(right, -delta.x * worldUnitsPerPixel),
+            Vector3Scale(up, delta.y * worldUnitsPerPixel));
+        Camera.position = Vector3Add(Camera.position, translation);
+        Camera.target = Vector3Add(Camera.target, translation);
+    }
+    lastMousePos = mousePos;
 }

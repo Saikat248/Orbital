@@ -27,6 +27,8 @@ public:
     int locBaseColor;
     int locLightingMode;
     int locExportLighting;
+    int locExportDepth;
+    int locExportForward;
 
     ShaderAssets() {}
 
@@ -39,6 +41,8 @@ public:
         locBaseColor = GetShaderLocation(shinyShader, "baseColor");
         locLightingMode = GetShaderLocation(shinyShader, "lightingMode");
         locExportLighting = GetShaderLocation(shinyShader, "exportLighting");
+        locExportDepth = GetShaderLocation(shinyShader, "exportDepth");
+        locExportForward = GetShaderLocation(shinyShader, "exportForward");
         // Generate sphere mesh/model
         atomModel = LoadModelFromMesh(GenMeshSphere(BallAndStickRender::AtomMeshRadius, 32, 32));
         atomModel.materials[0].shader = shinyShader;
@@ -95,6 +99,12 @@ public:
 
     void SetExportLighting(Vector4 controls) const {
         SetShaderValue(shinyShader, locExportLighting, &controls, SHADER_UNIFORM_VEC4);
+    }
+
+    void SetExportDepth(Vector3 forward, float nearDepth, float farDepth, float fade) const {
+        const Vector3 range{nearDepth, farDepth, fade};
+        SetShaderValue(shinyShader, locExportDepth, &range, SHADER_UNIFORM_VEC3);
+        SetShaderValue(shinyShader, locExportForward, &forward, SHADER_UNIFORM_VEC3);
     }
 
     void SetBaseColor(Color color) const {

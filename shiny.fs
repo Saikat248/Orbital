@@ -11,9 +11,17 @@ uniform vec3 baseColor;
 uniform vec4 colDiffuse;
 uniform int lightingMode;
 uniform vec4 exportLighting; // Shininess, brightness, contrast, fill light.
+uniform vec3 exportDepth; // Near depth, far depth, and fade strength.
+uniform vec3 exportForward;
 
 vec3 ExportTone(vec3 color) {
     return clamp((color * exportLighting.y - 0.5) * exportLighting.z + 0.5, 0.0, 1.0);
+}
+
+vec3 FadeWithDepth(vec3 color) {
+    float depth = dot(fragPos - viewPos, exportForward);
+    float fade = 0.74 * exportDepth.z * smoothstep(exportDepth.x, exportDepth.y, depth);
+    return mix(color, vec3(1.0), fade);
 }
 
 void main() {
@@ -34,7 +42,7 @@ void main() {
         float outline = 1.0 - smoothstep(0.24, 0.32, facing);
         vec3 ink = vec3(0.055);
         vec3 color = dot(baseColor, baseColor) < 0.0001 ? ink : mix(shaded, ink, outline);
-        finalColor = vec4(color, colDiffuse.a);
+        finalColor = vec4(FadeWithDepth(color), colDiffuse.a);
         return;
     }
 
@@ -45,7 +53,7 @@ void main() {
         float fill = max(dot(norm, fillLight), 0.0);
         float highlight = 0.34 * exportLighting.x * pow(specularAngle, 24.0);
         vec3 shaded = baseColor * (0.49 + 0.35 * key + 0.12 * exportLighting.w * fill);
-        finalColor = vec4(ExportTone(mix(shaded, vec3(1.0), highlight)), colDiffuse.a);
+        finalColor = vec4(FadeWithDepth(ExportTone(mix(shaded, vec3(1.0), highlight))), colDiffuse.a);
         return;
     }
 

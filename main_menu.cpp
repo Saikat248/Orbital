@@ -13,9 +13,9 @@
 #include <string>
 
 namespace {
-class ExportFolderDialog : public IGFD::FileDialog {
+class OrbitalFileDialog : public IGFD::FileDialog {
 public:
-    ExportFolderDialog() {
+    OrbitalFileDialog() {
         const char* home = std::getenv("HOME");
         if (!home || !*home) home = std::getenv("USERPROFILE");
         if (home && *home) {
@@ -25,7 +25,10 @@ public:
             GetPlacesGroupPtr("Locations")->AddPlace("Home", home, false, homeStyle);
         }
     }
+};
 
+class ExportFolderDialog : public OrbitalFileDialog {
+public:
     std::string BrowsedFolder() {
         return m_FileDialogInternal.fileManager.GetCurrentPath();
     }
@@ -39,6 +42,87 @@ protected:
         const bool cancelled = ImGui::Button("Cancel") || m_FileDialogInternal.needToExitDialog;
         m_FileDialogInternal.footerHeight = ImGui::GetCursorPosY() - startY;
         return m_FileDialogInternal.isOk || cancelled;
+    }
+};
+
+struct OpenMoleculeDialog {
+    static constexpr const char* PickerKey = "orbital_open_xyz";
+    OrbitalFileDialog picker;
+    std::string pendingPath;
+    std::string failedPath;
+    bool opening = false;
+
+    bool IsActive() const {
+        return opening || picker.IsOpened(PickerKey) || !pendingPath.empty() || !failedPath.empty();
+    }
+
+    void Open(const std::string& currentPath) {
+        std::error_code error;
+        const auto folder = std::filesystem::absolute(currentPath, error).parent_path();
+        IGFD::FileDialogConfig config;
+        config.path = !error && std::filesystem::is_directory(folder, error) ? folder.string() : ".";
+        config.flags = ImGuiFileDialogFlags_NoDialog | ImGuiFileDialogFlags_DontShowHiddenFiles |
+                       ImGuiFileDialogFlags_CaseInsensitiveExtention | ImGuiFileDialogFlags_ReadOnlyFileNameField;
+        picker.OpenDialog(PickerKey, "Open XYZ", "XYZ files{.xyz}", config);
+        opening = true;
+    }
+
+    void Load(OrbViewWindow& view, const std::string& path) {
+        if (!view.OpenXYZ(path)) failedPath = path;
+    }
+
+    void Draw(OrbViewWindow& view) {
+        if (opening) {
+            ImGui::OpenPopup("Open XYZ");
+            opening = false;
+        }
+        if (picker.IsOpened(PickerKey)) {
+            ImGui::SetNextWindowSize({660.0f, 420.0f}, ImGuiCond_FirstUseEver);
+            ImGui::SetNextWindowSizeConstraints({380.0f, 260.0f}, {FLT_MAX, FLT_MAX});
+            if (ImGui::BeginPopupModal("Open XYZ")) {
+                if (picker.Display(PickerKey, ImGuiWindowFlags_None, {}, ImGui::GetContentRegionAvail())) {
+                    if (picker.IsOk()) {
+                        const auto file = picker.GetFilePathName(IGFD_ResultMode_KeepInputFile);
+                        if (view.CanUndo()) pendingPath = file;
+                        else Load(view, file);
+                    }
+                    picker.Close();
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
+            }
+        }
+        if (!pendingPath.empty()) {
+            ImGui::OpenPopup("Discard molecule edits?");
+            if (ImGui::BeginPopupModal("Discard molecule edits?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+                ImGui::TextUnformatted("Opening another file will discard edits to the current molecule.");
+                if (ImGui::Button("Open file")) {
+                    Load(view, pendingPath);
+                    pendingPath.clear();
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::SameLine();
+                if (ImGui::Button("Cancel")) {
+                    pendingPath.clear();
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
+            }
+        }
+        if (!failedPath.empty()) {
+            ImGui::OpenPopup("Could not open XYZ");
+            if (ImGui::BeginPopupModal("Could not open XYZ", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+                ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 360.0f);
+                ImGui::TextWrapped("The file is unreadable or does not contain a complete XYZ structure.");
+                ImGui::TextWrapped("%s", failedPath.c_str());
+                ImGui::PopTextWrapPos();
+                if (ImGui::Button("Close")) {
+                    failedPath.clear();
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::EndPopup();
+            }
+        }
     }
 };
 
@@ -148,10 +232,10 @@ struct ExportDialog {
             ImGui::SliderFloat("Contrast", &settings.contrast, 0.5f, 1.5f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SliderFloat("Fill light", &settings.fillLight, 0.0f, 2.0f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SliderAngle("Light angle", &settings.lightAngle, -180.0f, 180.0f, "%.0f deg", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SliderFloat("Depth fade", &settings.depthFade, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+            ImGui::SetItemTooltip("Fades distant atoms and bonds toward white while keeping their edges sharp.");
             ImGui::EndDisabled();
-            if (wireframe) ImGui::TextDisabled("Lighting controls apply to Ball and Stick.");
-            ImGui::SliderFloat("Depth blur", &settings.depthBlur, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SetItemTooltip("Softens atoms and bonds farther from the camera.");
+            if (wireframe) ImGui::TextDisabled("Lighting and depth fade apply to Ball and Stick.");
             ImGui::SliderInt("Padding", &settings.paddingPercent, 0, 25, "%d%%", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SetItemTooltip("The outline in the viewport marks the export crop.");
             ImGui::PopItemWidth();
@@ -231,15 +315,21 @@ void DrawRadiusMenu(OrbViewWindow& view) {
 
 bool DrawMenus(OrbViewWindow& view) {
     static ExportDialog exportDialog;
+    static OpenMoleculeDialog openDialog;
     const auto& io = ImGui::GetIO();
-    if (!io.WantTextInput && !view.IsExportPreviewActive()) {
+    if (!io.WantTextInput && !view.IsExportPreviewActive() && !openDialog.IsActive()) {
         // ImGui maps the physical Command key to ImGuiMod_Ctrl on macOS.
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_O, ImGuiInputFlags_RouteGlobal))
+            openDialog.Open(view.CurrentFilePath());
         if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z, ImGuiInputFlags_RouteGlobal)) view.Undo();
         if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_R, ImGuiInputFlags_RouteGlobal)) view.Redo();
     }
 
     bool exitRequested = false;
     if (ImGui::BeginMenu("File")) {
+        if (ImGui::MenuItem("Open...", io.ConfigMacOSXBehaviors ? "Cmd+O" : "Ctrl+O"))
+            openDialog.Open(view.CurrentFilePath());
+        ImGui::Separator();
         if (ImGui::BeginMenu("Export", view.CanExportScene())) {
             if (ImGui::MenuItem("PNG")) exportDialog.Open(SceneExportFormat::Png, view.LastExportDirectory());
             if (ImGui::MenuItem("PDF")) exportDialog.Open(SceneExportFormat::Pdf, view.LastExportDirectory());
@@ -297,6 +387,7 @@ bool DrawMenus(OrbViewWindow& view) {
         ImGui::MenuItem("Project", nullptr, false, false);
         ImGui::EndMenu();
     }
+    openDialog.Draw(view);
     exportDialog.Draw(view);
     return exitRequested;
 }

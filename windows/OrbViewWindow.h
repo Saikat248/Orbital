@@ -6,7 +6,6 @@
 #include "loader.h"
 #include "rendering/ShaderAssets.h"
 #include "rendering/SceneExport.h"
-#include "rendering/ExportDepthBlur.h"
 #include "rendering/MoleculeStyles.h"
 #include "rendering/WireframeRenderer.h"
 
@@ -28,6 +27,8 @@ public:
     void Update() override;
     void DrawEnergyPlot();
     void StepFrame(int offset);
+    bool OpenXYZ(const std::string& path);
+    const std::string& CurrentFilePath() const { return xyzPath; }
     bool CanUndo() const { return historyPosition > 0; }
     bool CanRedo() const { return historyPosition < editHistory.size(); }
     void Undo();
@@ -72,7 +73,6 @@ private:
         bool dragging = false;
     };
 
-    void SetupFromXYZ(const std::string& path);
     void SetFrame(int frame);
     void ResetMeasurement();
     void DeleteSelection();
@@ -123,6 +123,5 @@ private:
     std::optional<Vector2> pendingMeasurementClick;
     bool pendingMeasurementDoubleClick = false;
     ShaderAssets assets;
-    ExportDepthBlur depthBlur;
     Measurement measurement;
 };

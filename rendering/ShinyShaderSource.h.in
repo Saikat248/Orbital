@@ -2,4 +2,3 @@
 
 inline constexpr char OrbitalVertexShader[] = R"glsl(@orbital_vertex_shader@)glsl";
 inline constexpr char OrbitalFragmentShader[] = R"glsl(@orbital_fragment_shader@)glsl";
-inline constexpr char OrbitalDepthBlurShader[] = R"glsl(@orbital_depth_blur_shader@)glsl";

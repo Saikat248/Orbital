@@ -9,16 +9,14 @@ target_compile_features(orbital_core PUBLIC cxx_std_20)
 
 add_library(orbital_render STATIC
     rendering/BallAndStickRender.cpp
-    rendering/ExportDepthBlur.cpp
     rendering/Geometry.cpp
     rendering/SceneExport.cpp
     rendering/WireframeRenderer.cpp
 )
 target_link_libraries(orbital_render PUBLIC orbital_core raylib)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS shiny.vs shiny.fs rendering/DepthBlur.fs)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS shiny.vs shiny.fs)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/shiny.vs" orbital_vertex_shader)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/shiny.fs" orbital_fragment_shader)
-file(READ "${CMAKE_CURRENT_SOURCE_DIR}/rendering/DepthBlur.fs" orbital_depth_blur_shader)
 configure_file(rendering/ShinyShaderSource.h.in generated/ShinyShaderSource.h @ONLY)
 target_include_directories(orbital_render PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/generated")
 

@@ -190,13 +190,32 @@ const std::vector<Bond>& OrbViewWindow::CurrentBonds() const {
     return edited == editedBonds.end() ? inferredBonds : edited->second;
 }
 
-void OrbViewWindow::SetupFromXYZ(const std::string& path) {
-    trajectory = loadXYZTrajectory(path);
-    if (trajectory.frames.empty()) {
-        std::cerr << "Failed to load any atoms from " << path << '\n';
-        return;
-    }
+bool OrbViewWindow::OpenXYZ(const std::string& path) {
+    std::error_code error;
+    if (!std::filesystem::is_regular_file(path, error)) return false;
+    auto loaded = loadXYZTrajectory(path);
+    if (loaded.frames.empty()) return false;
+
+    xyzPath = path;
+    currentFrame = -1;
+    trajectory = std::move(loaded);
+    editedBonds.clear();
+    editHistory.clear();
+    historyPosition = 0;
+    ResetMeasurement();
+    rotation = QuaternionIdentity();
+    targetRotation = rotation;
+    isDragging = false;
+    isPanning = false;
+    lastRotationPosition.reset();
     SetFrame(0);
+
+    float radius = 0.0f;
+    for (const auto& atom : CurrentAtoms())
+        radius = std::max(radius, Vector3Distance({atom.x, atom.y, atom.z}, com));
+    Camera.target = com;
+    Camera.position = Vector3Add(com, {0.0f, 0.0f, std::max(6.0f, (radius + 0.8f) * 3.0f)});
+    return true;
 }
 
 void OrbViewWindow::SetFrame(int frame) {
@@ -294,14 +313,13 @@ void OrbViewWindow::Setup() {
     savedViewSettings.view = this;
     Camera = Camera3D{{0.0f, 0.0f, 20.0f}, {}, {0.0f, 1.0f, 0.0f}, 45.0f, CAMERA_PERSPECTIVE};
     assets.LoadShaders();
-    SetupFromXYZ(xyzPath);
+    if (!OpenXYZ(xyzPath)) std::cerr << "Failed to load XYZ file: " << xyzPath << '\n';
 }
 
 void OrbViewWindow::Shutdown() {
     if (ImGui::GetIO().IniFilename) ImGui::SaveIniSettingsToDisk(ImGui::GetIO().IniFilename);
     savedViewSettings.view = nullptr;
     if (font.texture.id && font.texture.id != GetFontDefault().texture.id) UnloadFont(font);
-    depthBlur.Unload();
     assets.Unload();
     UnloadRenderTexture(ViewTexture);
 }
@@ -653,13 +671,10 @@ void OrbViewWindow::SetExportPreview(std::optional<SceneExportSettings> settings
         pendingMeasurementClick.reset();
         pendingMeasurementDoubleClick = false;
     }
-    if (settings && exportPreview && settings->depthBlur != exportPreview->depthBlur)
-        exportBoundsDirty = true;
-    if (!settings || settings->depthBlur <= 0.0f) depthBlur.ReleaseSource();
     if (!exportPreview || !settings || settings->shininess != exportPreview->shininess ||
         settings->brightness != exportPreview->brightness || settings->contrast != exportPreview->contrast ||
         settings->fillLight != exportPreview->fillLight || settings->lightAngle != exportPreview->lightAngle ||
-        settings->depthBlur != exportPreview->depthBlur)
+        settings->depthFade != exportPreview->depthFade)
         sceneDirty = true;
     exportPreview = settings;
 }
@@ -688,14 +703,9 @@ bool OrbViewWindow::ExportScene(const std::string& path, SceneExportFormat forma
     for (const int samples : {2, 1}) {
         const auto target = LoadRenderTexture(width * samples, height * samples);
         if (IsRenderTextureValid(target) && rlFramebufferComplete(target.id)) {
-            if (settings.depthBlur > 0.0f && !depthBlur.Prepare(target.texture.width, target.texture.height)) {
-                UnloadRenderTexture(target);
-                continue;
-            }
             RenderScene(target, false, &settings, true);
             const Image capture = LoadImageFromTexture(target.texture);
             UnloadRenderTexture(target);
-            depthBlur.ReleaseSource();
             if (capture.data) {
                 const bool written = WriteSceneExport(capture, samples, path, format, settings.paddingPercent);
                 UnloadImage(capture);
@@ -722,12 +732,11 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
     const int width = target.texture.width;
     const int height = target.texture.height;
     const auto& atoms = CurrentAtoms();
-    const bool blur = forExport && exportSettings->depthBlur > 0.0f && depthBlur.Prepare(width, height);
-    const bool captureAlpha = transparentExport || blur;
-    BeginTextureMode(blur ? depthBlur.Source() : target);
+    BeginTextureMode(target);
     const Color canvas = background == Background::White ? WHITE : Color{15, 20, 30, 255};
-    ClearBackground(captureAlpha ? BLANK : forExport ? WHITE : canvas);
+    ClearBackground(transparentExport ? BLANK : forExport ? WHITE : canvas);
     const auto forward = Vector3Normalize(Vector3Subtract(Camera.target, Camera.position));
+    const Vector3 localForward = Vector3RotateByQuaternion(forward, QuaternionInvert(rotation));
     const bool shadedExport = forExport && displayType == DisplayType::BallAndStick;
     Vector3 lightOffset{0.0f, -0.9f, 0.0f};
     if (shadedExport) {
@@ -735,6 +744,25 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
         lightOffset = {offset.x, offset.y, 0.0f};
         assets.SetExportLighting({exportSettings->shininess, exportSettings->brightness,
                                   exportSettings->contrast, exportSettings->fillLight});
+        float nearDepth = 0.0f;
+        float farDepth = 1.0f;
+        float strength = 0.0f;
+        if (exportSettings->depthFade > 0.0f && !atoms.empty()) {
+            nearDepth = std::numeric_limits<float>::infinity();
+            farDepth = -nearDepth;
+            const float centerDepth = Vector3DotProduct(Vector3Subtract(com, Camera.position), forward);
+            for (const Atom& atom : atoms) {
+                const auto offset = Vector3Subtract({atom.x, atom.y, atom.z}, com);
+                const float depth = centerDepth + Vector3DotProduct(offset, localForward);
+                nearDepth = std::min(nearDepth, depth);
+                farDepth = std::max(farDepth, depth);
+            }
+            const float span = farDepth - nearDepth;
+            strength = exportSettings->depthFade * std::min(span, 1.0f);
+            nearDepth += 0.12f * span;
+            farDepth = std::max(farDepth, nearDepth + 0.5f);
+        }
+        assets.SetExportDepth(forward, nearDepth, farDepth, strength);
     }
     const auto lightDir = Vector3Normalize(Vector3Add(forward, lightOffset));
     assets.SetViewPos(Camera.position);
@@ -758,8 +786,8 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
     if (translucent || forExport) {
         // Exports accumulate coverage in alpha. The viewport keeps its existing opaque alpha.
         rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA,
-                                  captureAlpha ? RL_ONE : RL_ZERO,
-                                  captureAlpha ? RL_ONE_MINUS_SRC_ALPHA : RL_ONE,
+                                  transparentExport ? RL_ONE : RL_ZERO,
+                                  transparentExport ? RL_ONE_MINUS_SRC_ALPHA : RL_ONE,
                                   RL_FUNC_ADD, RL_FUNC_ADD);
         BeginBlendMode(BLEND_CUSTOM_SEPARATE);
     }
@@ -768,15 +796,7 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
             : (forExport || background == Background::White) ? assets.DetailedSphere() : assets.atomModel;
         const BallAndStickRender renderer(sphere, assets.bondModel, assets.shinyShader,
                                           assets.locBaseColor, moleculeStyle, moleculeRadii);
-        const Vector3 localForward = Vector3RotateByQuaternion(forward, QuaternionInvert(rotation));
         renderer.Draw(atoms, CurrentBonds(), visibleSelection, measuredAtoms, atomOpacity, localForward);
-        if (blur && translucent) {
-            // Transparent spheres are drawn without depth writes. Capture their front surfaces for blur.
-            rlDrawRenderBatchActive();
-            rlColorMask(false, false, false, false);
-            renderer.Draw(atoms, {}, visibleSelection, measuredAtoms, 1.0f, localForward);
-            rlColorMask(true, true, true, true);
-        }
     } else {
         WireframeRenderer{}.Draw(atoms, CurrentBonds(), visibleSelection, measuredAtoms, moleculeStyle,
                                  moleculeRadii, atomOpacity);
@@ -788,25 +808,6 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
 
     if (!forExport) DrawCoordinateAxes(assets, rotation, static_cast<float>(width) / height);
     const float labelScale = static_cast<float>(height) / viewHeight;
-    if (blur) {
-        EndBlendMode();
-        EndTextureMode();
-        BeginTextureMode(target);
-        ClearBackground(transparentExport ? BLANK : WHITE);
-        const Vector3 localForward = Vector3RotateByQuaternion(forward, QuaternionInvert(rotation));
-        float halfDepth = 0.5f;
-        for (const Atom& atom : atoms) {
-            const auto offset = Vector3Subtract({atom.x, atom.y, atom.z}, com);
-            halfDepth = std::max(halfDepth, std::abs(Vector3DotProduct(offset, localForward)));
-        }
-        const float centerDepth = Vector3DotProduct(Vector3Subtract(com, Camera.position), forward);
-        depthBlur.Draw(centerDepth - 0.25f * halfDepth, halfDepth, exportSettings->depthBlur, transparentExport);
-        rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA,
-                                  transparentExport ? RL_ONE : RL_ZERO,
-                                  transparentExport ? RL_ONE_MINUS_SRC_ALPHA : RL_ONE,
-                                  RL_FUNC_ADD, RL_FUNC_ADD);
-        BeginBlendMode(BLEND_CUSTOM_SEPARATE);
-    }
     DrawLabels(width, height, labelScale, forExport || background == Background::White ? BLACK : WHITE);
     if (translucent || forExport) EndBlendMode();
     EndTextureMode();

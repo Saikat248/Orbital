@@ -13,7 +13,7 @@ struct SceneExportSettings {
     float contrast = 1.0f;
     float fillLight = 1.0f;
     float lightAngle = 0.0f;
-    float depthBlur = 0.0f;
+    float depthFade = 0.65f;
     int paddingPercent = 5;
 
     bool operator==(const SceneExportSettings&) const = default;

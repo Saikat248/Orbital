@@ -1,5 +1,5 @@
 #include "gui/ui.h"
-#include "windows/OrbViewWindow.h"
+#include "viewport/OrbViewWindow.h"
 
 #include "imgui.h"
 #include "implot.h"

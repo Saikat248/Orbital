@@ -3,21 +3,31 @@ project(Orbital LANGUAGES C CXX)
 
 add_subdirectory(thirdparty/rayliv_v6.0)
 
-add_library(orbital_core STATIC loader.cpp MoleculeSelection.cpp Measurement.cpp)
-target_include_directories(orbital_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
+add_library(orbital_core STATIC
+    src/core/MoleculeGeometry.cpp
+    src/core/MoleculeSelection.cpp
+    src/core/Measurement.cpp
+    src/core/VibrationPlayback.cpp
+    src/parser/MoleculeParser.cpp
+    src/parser/OrcaOutputParser.cpp
+    src/parser/XyzParser.cpp
+)
+target_include_directories(orbital_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_compile_features(orbital_core PUBLIC cxx_std_20)
 
 add_library(orbital_render STATIC
-    rendering/BallAndStickRender.cpp
-    rendering/Geometry.cpp
-    rendering/SceneExport.cpp
-    rendering/WireframeRenderer.cpp
+    src/rendering/BallAndStickRender.cpp
+    src/rendering/Geometry.cpp
+    src/rendering/SceneExport.cpp
+    src/rendering/WireframeRenderer.cpp
 )
 target_link_libraries(orbital_render PUBLIC orbital_core raylib)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS shiny.vs shiny.fs)
-file(READ "${CMAKE_CURRENT_SOURCE_DIR}/shiny.vs" orbital_vertex_shader)
-file(READ "${CMAKE_CURRENT_SOURCE_DIR}/shiny.fs" orbital_fragment_shader)
-configure_file(rendering/ShinyShaderSource.h.in generated/ShinyShaderSource.h @ONLY)
+set(orbital_shader_dir "${CMAKE_CURRENT_SOURCE_DIR}/assets/shaders")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+    "${orbital_shader_dir}/shiny.vs" "${orbital_shader_dir}/shiny.fs")
+file(READ "${orbital_shader_dir}/shiny.vs" orbital_vertex_shader)
+file(READ "${orbital_shader_dir}/shiny.fs" orbital_fragment_shader)
+configure_file("${orbital_shader_dir}/ShinyShaderSource.h.in" generated/ShinyShaderSource.h @ONLY)
 target_include_directories(orbital_render PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
 add_library(orbital_imgui STATIC
@@ -26,7 +36,6 @@ add_library(orbital_imgui STATIC
     thirdparty/imgui_draw.cpp
     thirdparty/imgui_tables.cpp
     thirdparty/imgui_widgets.cpp
-    thirdparty/imgui_demo.cpp
     thirdparty/implot.cpp
     thirdparty/implot_items.cpp
 )
@@ -36,17 +45,22 @@ target_compile_features(orbital_imgui PRIVATE cxx_std_11)
 
 add_library(orbital_file_dialog STATIC thirdparty/ImGuiFileDialog/ImGuiFileDialog.cpp)
 target_link_libraries(orbital_file_dialog PUBLIC orbital_imgui)
-target_include_directories(orbital_file_dialog PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+target_include_directories(orbital_file_dialog PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_compile_definitions(orbital_file_dialog PUBLIC CUSTOM_IMGUIFILEDIALOG_CONFIG="gui/OrbitalFileDialogConfig.h")
 target_compile_features(orbital_file_dialog PRIVATE cxx_std_17)
 set_target_properties(orbital_file_dialog PROPERTIES CXX_EXTENSIONS OFF)
 
 add_executable(Orbital
     main.cpp
-    gui/ui.cpp
-    windows/OrbViewWindow.cpp
-    MouseControl.cpp
-    main_menu.cpp
+    src/gui/ui.cpp
+    src/gui/main_menu.cpp
+    src/gui/analysis/EnergyConvergencePanel.cpp
+    src/gui/analysis/FrequencyPanel.cpp
+    src/gui/analysis/IrSpectrumPanel.cpp
+    src/gui/analysis/OccupationPanel.cpp
+    src/gui/analysis/VibrationControls.cpp
+    src/viewport/OrbViewWindow.cpp
+    src/viewport/MouseControl.cpp
 )
 target_link_libraries(Orbital PRIVATE orbital_render orbital_file_dialog)
 file(GENERATE OUTPUT "$<TARGET_FILE_DIR:Orbital>/trj.xyz" INPUT "${CMAKE_CURRENT_SOURCE_DIR}/trj.xyz")
@@ -57,7 +71,7 @@ add_custom_command(TARGET Orbital POST_BUILD
     VERBATIM
 )
 
-add_executable(editing_mode EXCLUDE_FROM_ALL testing/editing_mode.cpp)
+add_executable(editing_mode EXCLUDE_FROM_ALL examples/editing_mode.cpp)
 target_link_libraries(editing_mode PRIVATE raylib)
 target_compile_features(editing_mode PRIVATE cxx_std_20)
 
@@ -67,3 +81,17 @@ foreach(target IN ITEMS orbital_core orbital_render Orbital editing_mode)
         $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-Wall;-Wextra;-Wno-missing-field-initializers>
     )
 endforeach()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(molecule_parser_test tests/molecule_parser.cpp)
+    target_link_libraries(molecule_parser_test PRIVATE orbital_core)
+    set_target_properties(molecule_parser_test PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME molecule_parser COMMAND molecule_parser_test
+        "${CMAKE_CURRENT_SOURCE_DIR}/trj.xyz"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/trajectory.xyz")
+    add_executable(vibration_playback_test tests/vibration_playback.cpp)
+    target_link_libraries(vibration_playback_test PRIVATE orbital_core)
+    set_target_properties(vibration_playback_test PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME vibration_playback COMMAND vibration_playback_test)
+endif()

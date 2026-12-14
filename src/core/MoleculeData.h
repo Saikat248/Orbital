@@ -29,7 +29,7 @@ struct MoleculeTrajectory {
     std::vector<MoleculeFrame> frames;
 };
 
-enum class MoleculeFileType { Unknown, Xyz, OrcaOutput };
+enum class MoleculeFileType { Unknown, Xyz, OrcaOutput, Cube };
 
 struct VibrationalMode {
     int number;
@@ -56,9 +56,18 @@ struct MoleculeAnalysis {
     std::vector<MolecularOrbital> orbitals;
 };
 
+struct CubeGrid {
+    std::array<int, 3> dimensions{};
+    Position3 origin{};
+    std::array<Position3, 3> axes{};
+    std::vector<float> values;
+    std::string orbitalLabel;
+};
+
 struct ParsedMolecule {
     MoleculeFileType type;
     MoleculeTrajectory trajectory;
     std::string version;
     MoleculeAnalysis analysis;
+    std::optional<CubeGrid> cube;
 };

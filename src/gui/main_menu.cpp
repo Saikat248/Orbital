@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <array>
 #include <cfloat>
+#include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -24,6 +25,30 @@ public:
             IGFD::FileStyle homeStyle;
             homeStyle.icon = ICON_FA_HOUSE;
             GetPlacesGroupPtr("Locations")->AddPlace("Home", home, false, homeStyle);
+        }
+    }
+};
+
+class OpenFileDialog : public OrbitalFileDialog {
+protected:
+    void m_SelectableItem(int, std::shared_ptr<IGFD::FileInfos> file, bool selected,
+                          const char* format, ...) override {
+        if (!file) return;
+
+        auto& dialog = m_FileDialogInternal;
+        auto& files = dialog.fileManager;
+        std::va_list args;
+        va_start(args, format);
+        std::vsnprintf(files.variadicBuffer, sizeof(files.variadicBuffer), format, args);
+        va_end(args);
+
+        if (!ImGui::Selectable(files.variadicBuffer, selected, ImGuiSelectableFlags_SpanAllColumns,
+                               {-1.0f, 0.0f})) return;
+        if (file->fileType.isDir()) {
+            files.puPathClicked = files.SelectDirectory(file);
+        } else {
+            files.SelectFileName(dialog, file);
+            dialog.isOk = true;
         }
     }
 };
@@ -50,7 +75,7 @@ struct OpenMoleculeDialog {
     static constexpr const char* PickerKey = "orbital_open_molecule";
     static constexpr const char* OpenTitle = "Open Molecule";
     static constexpr const char* ErrorTitle = "Could not open molecule";
-    OrbitalFileDialog picker;
+    OpenFileDialog picker;
     std::string pendingPath;
     std::string failedPath;
     bool opening = false;
@@ -66,7 +91,7 @@ struct OpenMoleculeDialog {
         config.path = !error && std::filesystem::is_directory(folder, error) ? folder.string() : ".";
         config.flags = ImGuiFileDialogFlags_NoDialog | ImGuiFileDialogFlags_DontShowHiddenFiles |
                        ImGuiFileDialogFlags_CaseInsensitiveExtention | ImGuiFileDialogFlags_ReadOnlyFileNameField;
-        picker.OpenDialog(PickerKey, OpenTitle, "Molecule files{.xyz,.out},.*", config);
+        picker.OpenDialog(PickerKey, OpenTitle, "Molecule files{.xyz,.out,.cube},.*", config);
         opening = true;
     }
 
@@ -116,7 +141,7 @@ struct OpenMoleculeDialog {
             ImGui::OpenPopup(ErrorTitle);
             if (ImGui::BeginPopupModal(ErrorTitle, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
                 ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 360.0f);
-                ImGui::TextWrapped("Choose a readable XYZ file or ORCA output with Cartesian coordinates in angstroms.");
+                ImGui::TextWrapped("Choose a readable XYZ, ORCA output, or Gaussian cube file.");
                 ImGui::TextWrapped("%s", failedPath.c_str());
                 ImGui::PopTextWrapPos();
                 if (ImGui::Button("Close")) {
@@ -228,17 +253,18 @@ struct ExportDialog {
         auto& settings = pymol ? pymolSettings : standardSettings;
         if (ImGui::CollapsingHeader("Appearance", ImGuiTreeNodeFlags_DefaultOpen)) {
             ImGui::PushItemWidth(sliderWidth);
-            const bool wireframe = view.displayType == OrbViewWindow::DisplayType::Wireframe;
-            ImGui::BeginDisabled(wireframe);
+            const bool hasLighting = view.displayType == OrbViewWindow::DisplayType::BallAndStick ||
+                view.HasVisibleIsosurface();
+            ImGui::BeginDisabled(!hasLighting);
             ImGui::SliderFloat("Shininess", &settings.shininess, 0.0f, 2.0f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SliderFloat("Brightness", &settings.brightness, 0.5f, 1.5f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SliderFloat("Contrast", &settings.contrast, 0.5f, 1.5f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SliderFloat("Fill light", &settings.fillLight, 0.0f, 2.0f, "%.2fx", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SliderAngle("Light angle", &settings.lightAngle, -180.0f, 180.0f, "%.0f deg", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SliderFloat("Depth fade", &settings.depthFade, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-            ImGui::SetItemTooltip("Fades distant atoms and bonds toward white while keeping their edges sharp.");
+            ImGui::SetItemTooltip("Fades distant geometry toward white.");
             ImGui::EndDisabled();
-            if (wireframe) ImGui::TextDisabled("Lighting and depth fade apply to Ball and Stick.");
+            if (!hasLighting) ImGui::TextDisabled("Lighting and depth fade apply to Ball and Stick and isosurfaces.");
             ImGui::SliderInt("Padding", &settings.paddingPercent, 0, 25, "%d%%", ImGuiSliderFlags_AlwaysClamp);
             ImGui::SetItemTooltip("The outline in the viewport marks the export crop.");
             ImGui::PopItemWidth();
@@ -314,6 +340,39 @@ void DrawRadiusMenu(OrbViewWindow& view) {
     if (opacityChanged) view.SetAtomOpacity(opacityPercent / 100.0f);
     ImGui::EndMenu();
 }
+
+void DrawIsosurfaceMenu(OrbViewWindow& view) {
+    const float maximum = view.IsosurfaceMaximum();
+    if (!ImGui::BeginMenu("Isosurface", maximum > 0.0f)) return;
+
+    auto appearance = view.GetIsosurfaceAppearance();
+    const auto pickColor = [](const char* label, Color& color) {
+        const Vector4 normalized = ColorNormalize(color);
+        float rgb[] = {normalized.x, normalized.y, normalized.z};
+        if (!ImGui::ColorEdit3(label, rgb, ImGuiColorEditFlags_NoInputs)) return false;
+        color = ColorFromNormalized({rgb[0], rgb[1], rgb[2], 1.0f});
+        return true;
+    };
+    const bool positiveChanged = pickColor("Positive phase", appearance.positive);
+    const bool negativeChanged = pickColor("Negative phase", appearance.negative);
+
+    ImGui::PushItemWidth(196.0f);
+    float opacityPercent = appearance.opacity * 100.0f;
+    const bool opacityChanged = ImGui::SliderFloat("Opacity", &opacityPercent, 0.0f, 100.0f,
+        "%.0f%%", ImGuiSliderFlags_AlwaysClamp);
+    if (positiveChanged || negativeChanged || opacityChanged) {
+        appearance.opacity = opacityPercent / 100.0f;
+        view.SetIsosurfaceAppearance(appearance);
+    }
+
+    float cutoff = view.IsosurfaceCutoff();
+    if (ImGui::SliderFloat("Cutoff", &cutoff, maximum * 0.001f, maximum, "%.6g",
+                          ImGuiSliderFlags_AlwaysClamp | ImGuiSliderFlags_NoRoundToFormat))
+        view.SetIsosurfaceCutoff(cutoff);
+    ImGui::SetItemTooltip("Surface levels are +cutoff and -cutoff in the cube's field units.");
+    ImGui::PopItemWidth();
+    ImGui::EndMenu();
+}
 }
 
 bool DrawMenus(OrbViewWindow& view) {
@@ -376,6 +435,7 @@ bool DrawMenus(OrbViewWindow& view) {
             ImGui::EndMenu();
         }
         DrawRadiusMenu(view);
+        DrawIsosurfaceMenu(view);
         if (ImGui::BeginMenu("Background")) {
             using Background = OrbViewWindow::Background;
             if (ImGui::MenuItem("White", nullptr, view.background == Background::White))

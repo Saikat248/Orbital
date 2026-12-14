@@ -1,6 +1,14 @@
 cmake_minimum_required(VERSION 3.25)
 project(Orbital LANGUAGES C CXX)
 
+option(ORBITAL_BUILD_TESTS "Build native tests" ON)
+if(EMSCRIPTEN)
+    set(PLATFORM Web CACHE STRING "raylib platform" FORCE)
+    set(BUILD_EXAMPLES OFF CACHE BOOL "Disable raylib examples" FORCE)
+    set(BUILD_TESTING OFF CACHE BOOL "Disable native tests" FORCE)
+    set(CMAKE_EXECUTABLE_SUFFIX ".html")
+endif()
+
 add_subdirectory(thirdparty/rayliv_v6.0)
 
 add_library(orbital_core STATIC
@@ -9,6 +17,7 @@ add_library(orbital_core STATIC
     src/core/Measurement.cpp
     src/core/VibrationPlayback.cpp
     src/parser/MoleculeParser.cpp
+    src/parser/CubeParser.cpp
     src/parser/OrcaOutputParser.cpp
     src/parser/XyzParser.cpp
 )
@@ -17,6 +26,7 @@ target_compile_features(orbital_core PUBLIC cxx_std_20)
 
 add_library(orbital_render STATIC
     src/rendering/BallAndStickRender.cpp
+    src/rendering/CubeOrbitalSurface.cpp
     src/rendering/Geometry.cpp
     src/rendering/SceneExport.cpp
     src/rendering/WireframeRenderer.cpp
@@ -63,13 +73,21 @@ add_executable(Orbital
     src/viewport/MouseControl.cpp
 )
 target_link_libraries(Orbital PRIVATE orbital_render orbital_file_dialog)
-file(GENERATE OUTPUT "$<TARGET_FILE_DIR:Orbital>/trj.xyz" INPUT "${CMAKE_CURRENT_SOURCE_DIR}/trj.xyz")
-add_custom_command(TARGET Orbital POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/font/Inter-Regular.ttf"
-        "$<TARGET_FILE_DIR:Orbital>/Inter-Regular.ttf"
-    VERBATIM
-)
+if(EMSCRIPTEN)
+    target_link_options(Orbital PRIVATE
+        "--preload-file=${CMAKE_CURRENT_SOURCE_DIR}/trj.xyz@/trj.xyz"
+        "--preload-file=${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/font/Inter-Regular.ttf@/Inter-Regular.ttf"
+        "-sALLOW_MEMORY_GROWTH=1" "-sMIN_WEBGL_VERSION=2" "-sMAX_WEBGL_VERSION=2" "-sMINIFY_HTML=0"
+    )
+else()
+    file(GENERATE OUTPUT "$<TARGET_FILE_DIR:Orbital>/trj.xyz" INPUT "${CMAKE_CURRENT_SOURCE_DIR}/trj.xyz")
+    add_custom_command(TARGET Orbital POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/font/Inter-Regular.ttf"
+            "$<TARGET_FILE_DIR:Orbital>/Inter-Regular.ttf"
+        VERBATIM
+    )
+endif()
 
 add_executable(editing_mode EXCLUDE_FROM_ALL examples/editing_mode.cpp)
 target_link_libraries(editing_mode PRIVATE raylib)

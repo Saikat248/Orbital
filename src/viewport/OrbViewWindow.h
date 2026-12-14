@@ -7,6 +7,7 @@
 #include "core/MoleculeData.h"
 #include "rendering/ShaderAssets.h"
 #include "rendering/SceneExport.h"
+#include "rendering/CubeOrbitalSurface.h"
 #include "rendering/MoleculeStyles.h"
 #include "rendering/WireframeRenderer.h"
 
@@ -60,6 +61,12 @@ public:
     void SetMoleculeRadii(MoleculeRadii radii);
     float GetAtomOpacity() const { return atomOpacity; }
     void SetAtomOpacity(float opacity);
+    float IsosurfaceMaximum() const { return isosurfaceMaximum; }
+    bool HasVisibleIsosurface() const { return cubeSurface.IsLoaded() && isosurfaceAppearance.opacity > 0.0f; }
+    float IsosurfaceCutoff() const { return isosurfaceCutoff; }
+    void SetIsosurfaceCutoff(float cutoff);
+    IsosurfaceAppearance GetIsosurfaceAppearance() const { return isosurfaceAppearance; }
+    void SetIsosurfaceAppearance(const IsosurfaceAppearance& appearance);
     bool CanExportScene() const;
     const std::string& LastExportDirectory() const;
     bool IsExportPreviewActive() const { return exportPreview.has_value(); }
@@ -150,5 +157,10 @@ private:
     std::optional<Vector2> pendingMeasurementClick;
     bool pendingMeasurementDoubleClick = false;
     ShaderAssets assets;
+    CubeOrbitalSurface cubeSurface;
+    std::optional<CubeGrid> cubeGrid;
+    float isosurfaceMaximum = 0.0f;
+    float isosurfaceCutoff = 0.0f;
+    IsosurfaceAppearance isosurfaceAppearance;
     Measurement measurement;
 };

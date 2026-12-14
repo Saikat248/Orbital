@@ -11,6 +11,9 @@
 #include <filesystem>
 #include <iostream>
 #include <string>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 #if defined(__linux__)
 #include <unistd.h>
@@ -18,6 +21,20 @@
 
 namespace {
 FILE* raylibLogFile = nullptr;
+OrbViewWindow* webView = nullptr;
+
+void DrawFrame() {
+	BeginDrawing();
+	ClearBackground({15, 20, 30, 255});
+	rlImGuiBegin();
+	const bool exitRequested = DrawMenuBar(*webView);
+	DrawMainWindow(*webView);
+	rlImGuiEnd();
+	EndDrawing();
+	#ifdef __EMSCRIPTEN__
+	if (exitRequested) emscripten_cancel_main_loop();
+	#endif
+}
 
 void WriteRaylibLog(int, const char* text, va_list args) {
 	if (!raylibLogFile || !text) return;
@@ -98,8 +115,11 @@ int main(int argc, char* argv[]) {
 	MolView.Setup();
 	MolView.Open = true;
 
+	#ifdef __EMSCRIPTEN__
+	webView = &MolView;
+	emscripten_set_main_loop(DrawFrame, 0, 1);
+	#else
 	bool exitRequested = false;
-
 	while (!exitRequested && !WindowShouldClose()) {
 		BeginDrawing();
 		ClearBackground({15, 20, 30, 255});
@@ -110,6 +130,7 @@ int main(int argc, char* argv[]) {
 		rlImGuiEnd();
 		EndDrawing();
 	}
+	#endif
 
 	ShutDownOrb(MolView);
 

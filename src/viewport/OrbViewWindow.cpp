@@ -197,11 +197,36 @@ const std::vector<Bond>& OrbViewWindow::CurrentBonds() const {
     return edited == editedBonds.end() ? inferredBonds : edited->second;
 }
 
+void OrbViewWindow::SetIsosurfaceCutoff(float cutoff) {
+    if (!cubeGrid || isosurfaceMaximum <= 0.0f || !std::isfinite(cutoff)) return;
+    cutoff = std::clamp(cutoff, isosurfaceMaximum * 0.001f, isosurfaceMaximum);
+    if (cutoff == isosurfaceCutoff) return;
+    isosurfaceCutoff = cutoff;
+    cubeSurface.Load(*cubeGrid, cutoff, assets.shinyShader);
+    sceneDirty = true;
+    exportBoundsDirty = true;
+}
+
+void OrbViewWindow::SetIsosurfaceAppearance(const IsosurfaceAppearance& appearance) {
+    isosurfaceAppearance = appearance;
+    sceneDirty = true;
+    exportBoundsDirty = true;
+}
+
 bool OrbViewWindow::OpenMolecule(const std::string& path) {
     auto loaded = ParseMoleculeFile(path);
     if (!loaded) return false;
 
     selectedVibrationalMode.reset();
+    cubeSurface.Unload();
+    cubeGrid = std::move(loaded->cube);
+    isosurfaceMaximum = 0.0f;
+    isosurfaceCutoff = 0.0f;
+    if (cubeGrid) {
+        for (const float value : cubeGrid->values)
+            isosurfaceMaximum = std::max(isosurfaceMaximum, std::abs(value));
+        SetIsosurfaceCutoff(isosurfaceMaximum * 0.025f);
+    }
     vibrationPlayback.SetDisplacements({});
     filePath = path;
     fileType = loaded->type;
@@ -216,7 +241,9 @@ bool OrbViewWindow::OpenMolecule(const std::string& path) {
     editHistory.clear();
     historyPosition = 0;
     ResetMeasurement();
-    rotation = QuaternionIdentity();
+    rotation = cubeSurface.IsLoaded()
+        ? QuaternionFromEuler(30.0f * DEG2RAD, -20.0f * DEG2RAD, 0.0f)
+        : QuaternionIdentity();
     targetRotation = rotation;
     isDragging = false;
     isPanning = false;
@@ -374,6 +401,7 @@ void OrbViewWindow::Shutdown() {
     if (ImGui::GetIO().IniFilename) ImGui::SaveIniSettingsToDisk(ImGui::GetIO().IniFilename);
     savedViewSettings.view = nullptr;
     if (font.texture.id && font.texture.id != GetFontDefault().texture.id) UnloadFont(font);
+    cubeSurface.Unload();
     assets.Unload();
     UnloadRenderTexture(ViewTexture);
 }
@@ -734,7 +762,8 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
     ClearBackground(transparentExport ? BLANK : forExport ? WHITE : canvas);
     const auto forward = Vector3Normalize(Vector3Subtract(Camera.target, Camera.position));
     const Vector3 localForward = Vector3RotateByQuaternion(forward, QuaternionInvert(rotation));
-    const bool shadedExport = forExport && displayType == DisplayType::BallAndStick;
+    const bool hasSurface = HasVisibleIsosurface();
+    const bool shadedExport = forExport && (displayType == DisplayType::BallAndStick || hasSurface);
     Vector3 lightOffset{0.0f, -0.9f, 0.0f};
     if (shadedExport) {
         const Vector2 offset = Vector2Rotate({0.45f, -0.55f}, exportSettings->lightAngle);
@@ -744,7 +773,7 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
         float nearDepth = 0.0f;
         float farDepth = 1.0f;
         float strength = 0.0f;
-        if (exportSettings->depthFade > 0.0f && !atoms.empty()) {
+        if (exportSettings->depthFade > 0.0f && (hasSurface || !atoms.empty())) {
             nearDepth = std::numeric_limits<float>::infinity();
             farDepth = -nearDepth;
             const float centerDepth = Vector3DotProduct(Vector3Subtract(com, Camera.position), forward);
@@ -753,6 +782,10 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
                 const float depth = centerDepth + Vector3DotProduct(offset, localForward);
                 nearDepth = std::min(nearDepth, depth);
                 farDepth = std::max(farDepth, depth);
+            }
+            if (hasSurface) {
+                const float originDepth = centerDepth - Vector3DotProduct(com, localForward);
+                cubeSurface.ExpandDepthRange(localForward, originDepth, nearDepth, farDepth);
             }
             const float span = farDepth - nearDepth;
             strength = exportSettings->depthFade * std::min(span, 1.0f);
@@ -764,10 +797,10 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
     const auto lightDir = Vector3Normalize(Vector3Add(forward, lightOffset));
     assets.SetViewPos(Camera.position);
     assets.SetLightDir(lightDir);
-    if (shadedExport) {
-        using Lighting = ShaderAssets::LightingMode;
-        assets.SetLightingMode(moleculeStyle == MoleculeStyle::PyMol ? Lighting::Illustration : Lighting::Publication);
-    }
+    using Lighting = ShaderAssets::LightingMode;
+    const auto moleculeLighting = moleculeStyle == MoleculeStyle::PyMol
+        ? Lighting::Illustration : Lighting::Publication;
+    if (shadedExport) assets.SetLightingMode(moleculeLighting);
     BeginMode3D(Camera);
 
     const Matrix transform = QuaternionToMatrix(rotation);
@@ -780,7 +813,9 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
     const auto& visibleSelection = forExport ? emptySelection : selection;
     const auto measuredAtoms = forExport ? std::span<const std::size_t>{} : measurement.SelectedAtoms();
     const bool translucent = atomOpacity > 0.0f && atomOpacity < 1.0f;
-    if (translucent || forExport) {
+    const bool translucentSurface = hasSurface && isosurfaceAppearance.opacity < 1.0f;
+    const bool blend = translucent || forExport || translucentSurface;
+    if (blend) {
         // Exports accumulate coverage in alpha. The viewport keeps its existing opaque alpha.
         rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA,
                                   transparentExport ? RL_ONE : RL_ZERO,
@@ -788,6 +823,13 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
                                   RL_FUNC_ADD, RL_FUNC_ADD);
         BeginBlendMode(BLEND_CUSTOM_SEPARATE);
     }
+    const auto drawSurface = [&] {
+        // The molecule's illustration style adds ink contours that obscure smooth orbital shading.
+        if (shadedExport) assets.SetLightingMode(Lighting::Publication);
+        cubeSurface.Draw(assets, isosurfaceAppearance);
+        if (shadedExport) assets.SetLightingMode(moleculeLighting);
+    };
+    if (hasSurface && !translucentSurface) drawSurface();
     if (displayType == DisplayType::BallAndStick) {
         const Model& sphere = motionDetail ? assets.motionAtomModel
             : (forExport || background == Background::White) ? assets.DetailedSphere() : assets.atomModel;
@@ -798,14 +840,15 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
         WireframeRenderer{}.Draw(atoms, CurrentBonds(), visibleSelection, measuredAtoms, moleculeStyle,
                                  moleculeRadii, atomOpacity);
     }
+    if (translucentSurface) drawSurface();
     if (!forExport) DrawMeasurementGuides(atoms, measuredAtoms);
     rlPopMatrix();
     EndMode3D();
-    if (shadedExport) assets.SetLightingMode(ShaderAssets::LightingMode::Viewport);
+    if (shadedExport) assets.SetLightingMode(Lighting::Viewport);
 
     if (!forExport) DrawCoordinateAxes(assets, rotation, static_cast<float>(width) / height);
     const float labelScale = static_cast<float>(height) / viewHeight;
     DrawLabels(atoms, width, height, labelScale, forExport || background == Background::White ? BLACK : WHITE);
-    if (translucent || forExport) EndBlendMode();
+    if (blend) EndBlendMode();
     EndTextureMode();
 }

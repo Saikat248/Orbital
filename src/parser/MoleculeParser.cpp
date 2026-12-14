@@ -1,9 +1,12 @@
 #include "MoleculeParser.h"
 #include "OrcaOutputParser.h"
+#include "CubeParser.h"
 #include "XyzParser.h"
 
 #include <filesystem>
 #include <fstream>
+#include <algorithm>
+#include <cctype>
 
 std::optional<ParsedMolecule> ParseMoleculeFile(const std::string& path) {
     std::error_code error;
@@ -11,6 +14,14 @@ std::optional<ParsedMolecule> ParseMoleculeFile(const std::string& path) {
 
     std::ifstream file(path);
     if (!file) return std::nullopt;
+    auto extension = std::filesystem::path(path).extension().string();
+    std::ranges::transform(extension, extension.begin(), [](unsigned char ch) {
+        return static_cast<char>(std::tolower(ch));
+    });
+    if (extension == ".cube" || extension == ".cub") {
+        if (auto cube = ParseCube(file)) return cube;
+        return std::nullopt;
+    }
     if (auto molecule = ParseXyz(file)) return molecule;
 
     file.clear();
@@ -22,6 +33,7 @@ const char* MoleculeFileTypeName(MoleculeFileType type) {
     switch (type) {
         case MoleculeFileType::Xyz: return "XYZ";
         case MoleculeFileType::OrcaOutput: return "ORCA output";
+        case MoleculeFileType::Cube: return "Gaussian cube";
         case MoleculeFileType::Unknown: return "Unavailable";
     }
     return "Unavailable";

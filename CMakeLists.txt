@@ -16,6 +16,7 @@ add_library(orbital_core STATIC
     src/core/MoleculeGeometry.cpp
     src/core/MoleculeSelection.cpp
     src/core/Measurement.cpp
+    src/core/OrbitalGrid.cpp
     src/core/VibrationPlayback.cpp
     src/parser/MoleculeParser.cpp
     src/parser/CubeParser.cpp
@@ -75,6 +76,7 @@ add_executable(Orbital
     src/gui/analysis/EnergyConvergencePanel.cpp
     src/gui/analysis/FrequencyPanel.cpp
     src/gui/analysis/IrSpectrumPanel.cpp
+    src/gui/analysis/MolecularOrbitalsPanel.cpp
     src/gui/analysis/OccupationPanel.cpp
     src/gui/analysis/VibrationControls.cpp
     src/viewport/OrbViewWindow.cpp

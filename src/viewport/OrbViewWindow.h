@@ -3,6 +3,7 @@
 #include "DefaultViewWindow.h"
 #include "core/Measurement.h"
 #include "core/MoleculeSelection.h"
+#include "core/OrbitalGrid.h"
 #include "core/VibrationPlayback.h"
 #include "core/MoleculeData.h"
 #include "rendering/ShaderAssets.h"
@@ -11,8 +12,11 @@
 #include "rendering/MoleculeStyles.h"
 #include "rendering/WireframeRenderer.h"
 
+#include <compare>
 #include <cstddef>
+#include <map>
 #include <optional>
+#include <span>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -21,7 +25,7 @@ class OrbViewWindow : public DefaultViewWindow {
 public:
     enum class DisplayType { BallAndStick, Wireframe };
     enum class Background { Dark, White };
-    enum class AnalysisPanel { None, EnergyConvergence, Frequency, Occupation, IrSpectrum };
+    enum class AnalysisPanel { None, EnergyConvergence, Frequency, Occupation, IrSpectrum, MolecularOrbitals };
 
     explicit OrbViewWindow(ShaderAssets& sharedAssets);
     static void RegisterSettings();
@@ -43,6 +47,21 @@ public:
     const std::string& CurrentFileVersion() const { return fileVersion; }
     const std::vector<VibrationalMode>& VibrationalModes() const { return analysis.vibrationalModes; }
     const std::vector<MolecularOrbital>& Orbitals() const { return analysis.orbitals; }
+    std::span<const OrbitalWavefunction> OrbitalWavefunctions() const;
+    std::optional<std::size_t> SelectedOrbital() const { return selectedOrbital; }
+    void SelectOrbital(std::size_t index);
+    OrbitalGridQuality OrbitalQuality() const { return orbitalQuality; }
+    void SetOrbitalQuality(OrbitalGridQuality quality);
+    float OrbitalCutoff() const;
+    void SetOrbitalCutoff(float cutoff);
+    bool RenderSelectedOrbital();
+    struct RenderedOrbital {
+        std::size_t index;
+        OrbitalGridQuality quality;
+        auto operator<=>(const RenderedOrbital&) const = default;
+    };
+    std::optional<RenderedOrbital> CurrentOrbitalSurface() const { return renderedOrbital; }
+    bool IsOrbitalCached(std::size_t index, OrbitalGridQuality quality) const;
     std::optional<std::size_t> SelectedVibrationalMode() const { return selectedVibrationalMode; }
     void SelectVibrationalMode(std::size_t index);
     bool CanAnimateVibration() const;
@@ -63,9 +82,9 @@ public:
     void SetMoleculeRadii(MoleculeRadii radii);
     float GetAtomOpacity() const { return atomOpacity; }
     void SetAtomOpacity(float opacity);
-    float IsosurfaceMaximum() const { return isosurfaceMaximum; }
-    bool HasVisibleIsosurface() const { return cubeSurface.IsLoaded() && isosurfaceAppearance.opacity > 0.0f; }
-    float IsosurfaceCutoff() const { return isosurfaceCutoff; }
+    float IsosurfaceMaximum() const { return CurrentIsosurface().maximum; }
+    bool HasVisibleIsosurface() const { return CurrentIsosurface().mesh.IsLoaded() && isosurfaceAppearance.opacity > 0.0f; }
+    float IsosurfaceCutoff() const { return CurrentIsosurface().cutoff; }
     void SetIsosurfaceCutoff(float cutoff);
     IsosurfaceAppearance GetIsosurfaceAppearance() const { return isosurfaceAppearance; }
     void SetIsosurfaceAppearance(const IsosurfaceAppearance& appearance);
@@ -86,6 +105,14 @@ public:
     Background background = Background::Dark;
 
 private:
+    struct Isosurface {
+        CubeOrbitalSurface mesh;
+        float maximum = 0.0f;
+        float cutoff = 0.0f;
+
+        void Load(const CubeGrid& grid, float preferredCutoff, Shader shader);
+    };
+
     struct FrameEdit {
         int frame;
         std::vector<Atom> atoms;
@@ -100,6 +127,9 @@ private:
     };
 
     void ShowAnalysisGeometry();
+    void ShowCachedSelectedOrbital();
+    const Isosurface& CurrentIsosurface() const;
+    void HideOrbitalSurface();
     void RefreshGeometry(bool resetMeasurement);
     void ResetMeasurement();
     void DeleteSelection();
@@ -124,6 +154,10 @@ private:
     bool showingAnalysisGeometry = false;
     std::vector<Bond> analysisBonds;
     std::optional<std::size_t> selectedVibrationalMode;
+    std::optional<std::size_t> selectedOrbital;
+    OrbitalGridQuality orbitalQuality = OrbitalGridQuality::Medium;
+    float newOrbitalCutoff = 0.035f;
+    std::optional<RenderedOrbital> renderedOrbital;
     VibrationPlayback vibrationPlayback;
     int currentFrame = -1;
     std::vector<Bond> inferredBonds;
@@ -159,10 +193,11 @@ private:
     std::optional<Vector2> pendingMeasurementClick;
     bool pendingMeasurementDoubleClick = false;
     ShaderAssets& assets;
-    CubeOrbitalSurface cubeSurface;
+    Isosurface cubeSurface;
     std::optional<CubeGrid> cubeGrid;
-    float isosurfaceMaximum = 0.0f;
-    float isosurfaceCutoff = 0.0f;
+    std::map<RenderedOrbital, Isosurface> orbitalSurfaces;
+    // Only the current orbital needs a grid for editing its cutoff. Cached meshes draw without one.
+    std::optional<CubeGrid> activeOrbitalGrid;
     IsosurfaceAppearance isosurfaceAppearance;
     Measurement measurement;
 };

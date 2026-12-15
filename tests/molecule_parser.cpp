@@ -1,8 +1,12 @@
+#include "core/LengthUnits.h"
+#include "core/OrbitalGrid.h"
 #include "parser/MoleculeParser.h"
 #include "parser/OrcaOutputParser.h"
 #include "parser/XyzParser.h"
 
+#include <cmath>
 #include <iostream>
+#include <numbers>
 #include <sstream>
 #include <string>
 
@@ -121,6 +125,71 @@ NO OCC E(Eh) E(eV)
            fractional && fractional->occupation == 0.25 && fractional->energyHartree == 0.2;
 }
 
+bool CheckPrintedOrbitals() {
+    const std::string output = R"(* O   R   C   A *
+CARTESIAN COORDINATES (ANGSTROEM)
+-----
+H 0 0 0
+
+BASIS SET IN INPUT FORMAT
+-----
+NewGTO H
+S 1
+ 1 1.0D+00 0.5
+P 1
+ 1 1.0 1.0
+D 1
+ 1 1.0 1.0
+end;
+MOLECULAR ORBITALS
+-----
+0 1
+-0.5 0.5
+2.0 0.0
+--------  --------
+0H 1s 1.0 0.0
+0H 1pz 0.0 0.0
+0H 1px 0.0 0.0
+0H 1py 0.0 0.0
+0H 1dz2 0.0 0.0
+  0H   1dxz       0.000000-12.000000
+0H 1dyz 0.0 0.0
+0H 1dx2y2 0.0 0.0
+0H 1dxy 0.0 0.0
+)";
+    std::istringstream file(output);
+    const auto result = ParseOrcaOutput(file);
+    if (!result || !result->analysis.geometry || !result->analysis.wavefunction) return false;
+    const auto& wf = *result->analysis.wavefunction;
+    if (wf.orbitals.size() != 2 || wf.orbitals[0].occupation != 2.0 || wf.orbitals[1].energyHartree != 0.5 ||
+        wf.orbitals[1].coefficients.size() != 9 || wf.orbitals[1].coefficients[5] != -12.0f) return false;
+    const auto& atoms = result->analysis.geometry->atoms;
+    const auto s = SampleMolecularOrbital(atoms, wf, 0);
+    const auto dxz = SampleMolecularOrbital(atoms, wf, 1);
+    if (!s || !dxz) return false;
+    const auto low = SampleMolecularOrbital(atoms, wf, 0, OrbitalGridQuality::Low);
+    const auto high = SampleMolecularOrbital(atoms, wf, 0, OrbitalGridQuality::High);
+    if (!low || !high || !(low->values.size() < s->values.size() && s->values.size() < high->values.size()) ||
+        low->origin.x != high->origin.x || low->origin.y != high->origin.y || low->origin.z != high->origin.z)
+        return false;
+
+    const auto [nx, ny, nz] = s->dimensions;
+    const int ix = 3 * nx / 5, iy = ny / 2, iz = 2 * nz / 5;
+    const std::size_t index = (static_cast<std::size_t>(ix) * ny + iy) * nz + iz;
+    const double x = (s->origin.x + ix * s->axes[0].x) / BohrToAngstrom;
+    const double y = (s->origin.y + iy * s->axes[1].y) / BohrToAngstrom;
+    const double z = (s->origin.z + iz * s->axes[2].z) / BohrToAngstrom;
+    const double reference = std::pow(2.0 / std::numbers::pi, 0.75) * std::exp(-(x*x + y*y + z*z));
+    const double referenceDxz = -12.0 * 4.0 * x * z * reference;
+
+    auto incomplete = output;
+    incomplete.erase(incomplete.find("0H 1dxy"));
+    std::istringstream badFile(incomplete);
+    const auto bad = ParseOrcaOutput(badFile);
+    return bad && !bad->analysis.wavefunction && std::abs(s->values[index] - reference) < 1e-6 &&
+           std::abs(dxz->values[index] - referenceDxz) < 1e-5;
+}
+
 bool CheckXyzStream() {
     std::istringstream file("\n1\nEnergy E -1.50\nH 0 0 0\n1\nNo energy\nH 1 0 0\n");
     const auto result = ParseXyz(file);
@@ -162,6 +231,10 @@ int main(int argc, char** argv) {
     }
     if (!CheckSpinOccupations()) {
         std::cerr << "ORCA spin occupations or energies were paired incorrectly\n";
+        return 1;
+    }
+    if (!CheckPrintedOrbitals()) {
+        std::cerr << "ORCA coefficients or normalized basis evaluation did not match the orbital reference\n";
         return 1;
     }
     if (!CheckXyzStream() || argc != 3 || !CheckXyz(argv[1]) || !CheckXyzFixture(argv[2])) {

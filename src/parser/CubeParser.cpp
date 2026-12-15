@@ -1,4 +1,5 @@
 #include "CubeParser.h"
+#include "core/LengthUnits.h"
 
 #include <array>
 #include <cmath>
@@ -8,8 +9,6 @@
 #include <utility>
 
 namespace {
-constexpr float BohrToAngstrom = 0.529177210903f;
-
 std::string ElementSymbol(int atomicNumber) {
     static constexpr std::array<const char*, 37> symbols{
         "", "H", "He", "Li", "Be", "B", "C", "N", "O", "F", "Ne", "Na", "Mg", "Al",

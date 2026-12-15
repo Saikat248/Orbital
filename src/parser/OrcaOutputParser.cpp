@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <limits>
 #include <map>
+#include <span>
 #include <sstream>
 #include <string_view>
 #include <unordered_map>
@@ -260,6 +262,214 @@ private:
     Channel channel = Channel::Shared;
     std::map<int, MolecularOrbital> orbitals;
 };
+
+bool ReadReal(std::istream& fields, double& value) {
+    std::string token;
+    if (!(fields >> token)) return false;
+    std::ranges::replace(token, 'D', 'E');
+    std::ranges::replace(token, 'd', 'e');
+    std::istringstream number{std::move(token)};
+    return (number >> value) && number.eof() && std::isfinite(value);
+}
+
+class PrintedOrbitals {
+public:
+    void ResetOrbitals() {
+        result = {};
+        stage = Stage::None;
+    }
+
+    void ReadLine(std::string_view line, std::span<const Atom> atoms) {
+        const auto text = Trim(line);
+        if (text == "BASIS SET INFORMATION" || text == "BASIS SET IN INPUT FORMAT") {
+            basis.clear();
+            elementShells = nullptr;
+            remainingPrimitives = 0;
+            readingBasis = text == "BASIS SET IN INPUT FORMAT";
+            return;
+        }
+        if (text.empty() || (IsDivider(text) && stage != Stage::Separator)) return;
+        if (text == "MOLECULAR ORBITALS") {
+            readingBasis = false;
+            ResetOrbitals();
+            if (!atoms.empty() && PrepareBasis(atoms)) {
+                spin = OrbitalSpin::Shared;
+                stage = Stage::Numbers;
+            }
+        } else if (readingBasis) {
+            if (!ReadBasisLine(text)) {
+                if (elementShells) basis.clear();
+                readingBasis = false;
+                elementShells = nullptr;
+            }
+        } else if (stage != Stage::None) {
+            ReadOrbitalLine(text, line);
+        }
+    }
+
+    std::optional<MolecularWavefunction> TakeWavefunction() {
+        if (result.orbitals.empty() || (stage != Stage::None && stage != Stage::Numbers)) return std::nullopt;
+        return std::move(result);
+    }
+
+private:
+    enum class Stage { None, Numbers, Energies, Occupations, Separator, Rows };
+
+    bool ReadBasisLine(std::string_view text) {
+        if (text.starts_with('#')) return true;
+        std::istringstream fields{std::string(text)};
+        if (!elementShells) {
+            std::string keyword, element;
+            if (!(fields >> keyword >> element) || keyword != "NewGTO" || !(fields >> std::ws).eof()) return false;
+            const auto [entry, inserted] = basis.try_emplace(element);
+            if (!inserted) {
+                basis.clear();
+                return false;
+            }
+            elementShells = &entry->second;
+            return true;
+        }
+        if (remainingPrimitives > 0) {
+            auto& shell = elementShells->back();
+            std::size_t index;
+            GaussianPrimitive primitive{};
+            if (!(fields >> index) || index != shell.primitives.size() + 1 ||
+                !ReadReal(fields, primitive.exponent) || primitive.exponent <= 0.0 ||
+                !ReadReal(fields, primitive.contraction) || !(fields >> std::ws).eof()) return false;
+            shell.primitives.push_back(primitive);
+            --remainingPrimitives;
+            return true;
+        }
+        if (text == "end;") {
+            if (elementShells->empty()) return false;
+            elementShells = nullptr;
+            return true;
+        }
+        char symbol;
+        int count;
+        constexpr std::string_view supportedShells = "SPD";
+        if (!(fields >> symbol >> count) || count <= 0 || !(fields >> std::ws).eof()) return false;
+        const auto angularMomentum = supportedShells.find(symbol);
+        if (angularMomentum == std::string_view::npos) return false;
+        elementShells->push_back({0, static_cast<int>(angularMomentum), {}});
+        remainingPrimitives = count;
+        return true;
+    }
+
+    bool PrepareBasis(std::span<const Atom> atoms) {
+        if (elementShells) return false;
+        static constexpr std::array<std::string_view, 9> components{
+            "s", "pz", "px", "py", "dz2", "dxz", "dyz", "dx2y2", "dxy"};
+        rows.clear();
+        for (std::size_t i = 0; i < atoms.size(); ++i) {
+            const auto entry = basis.find(atoms[i].type);
+            if (entry == basis.end()) return false;
+            std::array<int, 3> shellNumbers{};
+            const std::string atomLabel = std::to_string(i) + atoms[i].type;
+            for (auto shell : entry->second) {
+                shell.atomIndex = i;
+                const int l = shell.angularMomentum;
+                const std::string number = std::to_string(++shellNumbers[l]);
+                for (int m = 0; m < 2 * l + 1; ++m)
+                    rows.emplace_back(atomLabel, number + std::string(components[l * l + m]));
+                result.shells.push_back(std::move(shell));
+            }
+        }
+        return !rows.empty();
+    }
+
+    bool ReadValues(std::istream& fields, std::string_view line) {
+        const auto parse = [](std::istream& input, double& value) {
+            return ReadReal(input, value) && std::abs(value) <= std::numeric_limits<float>::max();
+        };
+        values.resize(block.size());
+        if (std::ranges::all_of(values, [&](double& value) { return parse(fields, value); }) &&
+            (fields >> std::ws).eof()) return true;
+
+        // In ORCA's ten-character columns a negative coefficient can occupy the whole field.
+        constexpr std::size_t columnWidth = 10;
+        line = line.substr(0, line.find_last_not_of(" \t\r") + 1);
+        const std::size_t width = columnWidth * values.size();
+        if (line.size() < width) return false;
+        const auto prefix = Trim(line.substr(0, line.size() - width));
+        if (stage == Stage::Rows) {
+            std::istringstream labels{std::string(prefix)};
+            std::string atom, component;
+            if (!(labels >> atom >> component) || rows[row] != std::pair{atom, component} ||
+                !(labels >> std::ws).eof()) return false;
+        } else if (!prefix.empty()) return false;
+        const auto columns = line.substr(line.size() - width);
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            std::istringstream column{std::string(columns.substr(i * columnWidth, columnWidth))};
+            if (!parse(column, values[i]) || !(column >> std::ws).eof()) return false;
+        }
+        return true;
+    }
+
+    void ReadOrbitalLine(std::string_view text, std::string_view line) {
+        std::istringstream fields{std::string(text)};
+        if (stage == Stage::Numbers) {
+            if (text == "SPIN UP ORBITALS" || text == "SPIN UP") { spin = OrbitalSpin::Alpha; return; }
+            if (text == "SPIN DOWN ORBITALS" || text == "SPIN DOWN") { spin = OrbitalSpin::Beta; return; }
+            block.clear();
+            int number;
+            while (fields >> number) {
+                if (number < 0 || (!block.empty() && number <= block.back().number) ||
+                    (!result.orbitals.empty() && result.orbitals.back().spin == spin &&
+                     number <= result.orbitals.back().number)) {
+                    ResetOrbitals();
+                    return;
+                }
+                block.push_back({number, spin, 0.0, 0.0, {}});
+            }
+            stage = !block.empty() && (fields >> std::ws).eof() ? Stage::Energies : Stage::None;
+            return;
+        }
+        if (stage == Stage::Separator && text.find_first_not_of("- \t") == std::string_view::npos) {
+            row = 0;
+            stage = Stage::Rows;
+            return;
+        }
+        if (stage == Stage::Rows) {
+            std::string atom, component;
+            if (!(fields >> atom >> component) || rows[row].first != atom || rows[row].second != component) {
+                ResetOrbitals();
+                return;
+            }
+        }
+        if (stage == Stage::Separator || !ReadValues(fields, line)) {
+            ResetOrbitals();
+            return;
+        }
+        for (std::size_t i = 0; i < block.size(); ++i) {
+            auto& orbital = block[i];
+            const double value = values[i];
+            if (stage == Stage::Energies) orbital.energyHartree = value;
+            else if (stage == Stage::Occupations) orbital.occupation = value;
+            else orbital.coefficients.push_back(static_cast<float>(value));
+        }
+        if (stage == Stage::Energies) {
+            stage = Stage::Occupations;
+        } else if (stage == Stage::Occupations) {
+            stage = Stage::Separator;
+        } else if (++row == rows.size()) {
+            for (auto& orbital : block) result.orbitals.push_back(std::move(orbital));
+            stage = Stage::Numbers;
+        }
+    }
+
+    std::map<std::string, std::vector<GaussianShell>> basis;
+    std::vector<GaussianShell>* elementShells = nullptr;
+    int remainingPrimitives = 0;
+    bool readingBasis = false;
+    Stage stage = Stage::None;
+    OrbitalSpin spin = OrbitalSpin::Shared;
+    MolecularWavefunction result;
+    std::vector<OrbitalWavefunction> block;
+    std::vector<double> values;
+    std::vector<std::pair<std::string, std::string>> rows;
+    std::size_t row = 0;
+};
 }
 
 std::optional<ParsedMolecule> ParseOrcaOutput(std::istream& file) {
@@ -273,6 +483,7 @@ std::optional<ParsedMolecule> ParseOrcaOutput(std::istream& file) {
     ParsedMolecule result{MoleculeFileType::OrcaOutput, {}, {}, {}};
     VibrationalSpectrum spectrum;
     OrbitalEnergies orbitals;
+    PrintedOrbitals printedOrbitals;
     std::string line;
     while (std::getline(file, line)) {
         const auto text = Trim(line);
@@ -289,6 +500,7 @@ std::optional<ParsedMolecule> ParseOrcaOutput(std::istream& file) {
             referenceGeometry = nullptr;
             spectrum.Reset();
             orbitals.Reset();
+            printedOrbitals.ResetOrbitals();
             if (!hasOptimizationCycles) result.trajectory = {};
             hasOptimizationCycles = true;
             stationaryPoint = false;
@@ -298,6 +510,7 @@ std::optional<ParsedMolecule> ParseOrcaOutput(std::istream& file) {
             referenceGeometry = nullptr;
             spectrum.Reset();
             orbitals.Reset();
+            printedOrbitals.ResetOrbitals();
             stationaryPoint = true;
             awaitingCoordinates = true;
             result.analysis.geometry.reset();
@@ -307,6 +520,7 @@ std::optional<ParsedMolecule> ParseOrcaOutput(std::istream& file) {
             referenceGeometry = nullptr;
             spectrum.Reset();
             orbitals.Reset();
+            printedOrbitals.ResetOrbitals();
             auto atoms = ReadCoordinates(file);
             if (!atoms.empty()) {
                 MoleculeFrame frame{std::move(atoms), std::nullopt};
@@ -327,13 +541,17 @@ std::optional<ParsedMolecule> ParseOrcaOutput(std::istream& file) {
             spectrum.ReadLine(text, referenceGeometry->atoms.size());
         }
         orbitals.ReadLine(text);
+        printedOrbitals.ReadLine(line, referenceGeometry ? std::span<const Atom>(referenceGeometry->atoms) :
+                                                          std::span<const Atom>{});
     }
 
     if (result.trajectory.frames.empty()) return std::nullopt;
     if (referenceGeometry) {
         result.analysis.vibrationalModes = spectrum.TakeModes();
         result.analysis.orbitals = orbitals.TakeOrbitals();
-        if (!result.analysis.geometry && (!result.analysis.vibrationalModes.empty() || !result.analysis.orbitals.empty())) {
+        result.analysis.wavefunction = printedOrbitals.TakeWavefunction();
+        if (!result.analysis.geometry && (!result.analysis.vibrationalModes.empty() || !result.analysis.orbitals.empty() ||
+                                         result.analysis.wavefunction)) {
             result.analysis.geometry = *referenceGeometry;
         }
     }

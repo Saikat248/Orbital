@@ -184,12 +184,32 @@ const std::vector<Bond>& OrbViewWindow::CurrentBonds() const {
     return edited == editedBonds.end() ? inferredBonds : edited->second;
 }
 
+void OrbViewWindow::Isosurface::Load(const CubeGrid& grid, float preferredCutoff, Shader shader) {
+    maximum = 0.0f;
+    for (const float value : grid.values) maximum = std::max(maximum, std::abs(value));
+    cutoff = preferredCutoff > 0.0f ? std::clamp(preferredCutoff, maximum * 0.001f, maximum * 0.8f)
+                                    : maximum * 0.025f;
+    mesh.Load(grid, cutoff, shader);
+}
+
+const OrbViewWindow::Isosurface& OrbViewWindow::CurrentIsosurface() const {
+    return renderedOrbital ? orbitalSurfaces.at(*renderedOrbital) : cubeSurface;
+}
+
 void OrbViewWindow::SetIsosurfaceCutoff(float cutoff) {
-    if (!cubeGrid || isosurfaceMaximum <= 0.0f || !std::isfinite(cutoff)) return;
-    cutoff = std::clamp(cutoff, isosurfaceMaximum * 0.001f, isosurfaceMaximum);
-    if (cutoff == isosurfaceCutoff) return;
-    isosurfaceCutoff = cutoff;
-    cubeSurface.Load(*cubeGrid, cutoff, assets.shinyShader);
+    auto& surface = renderedOrbital ? orbitalSurfaces.at(*renderedOrbital) : cubeSurface;
+    if (surface.maximum <= 0.0f || !std::isfinite(cutoff)) return;
+    cutoff = std::clamp(cutoff, surface.maximum * 0.001f, surface.maximum);
+    if (cutoff == surface.cutoff) return;
+    if (renderedOrbital && !activeOrbitalGrid) {
+        activeOrbitalGrid = SampleMolecularOrbital(analysis.geometry->atoms, *analysis.wavefunction,
+                                                  renderedOrbital->index, renderedOrbital->quality);
+    }
+    const auto& grid = renderedOrbital ? activeOrbitalGrid : cubeGrid;
+    if (!grid) return;
+    surface.cutoff = cutoff;
+    surface.mesh.Load(*grid, cutoff, assets.shinyShader);
+    if (renderedOrbital) newOrbitalCutoff = cutoff;
     sceneDirty = true;
     exportBoundsDirty = true;
 }
@@ -200,20 +220,27 @@ void OrbViewWindow::SetIsosurfaceAppearance(const IsosurfaceAppearance& appearan
     exportBoundsDirty = true;
 }
 
+void OrbViewWindow::HideOrbitalSurface() {
+    renderedOrbital.reset();
+    activeOrbitalGrid.reset();
+    sceneDirty = true;
+    exportBoundsDirty = true;
+}
+
 bool OrbViewWindow::OpenMolecule(const std::string& path) {
     auto loaded = ParseMoleculeFile(path);
     if (!loaded) return false;
 
     selectedVibrationalMode.reset();
-    cubeSurface.Unload();
+    selectedOrbital.reset();
+    orbitalQuality = OrbitalGridQuality::Medium;
+    newOrbitalCutoff = 0.035f;
+    HideOrbitalSurface();
+    orbitalSurfaces.clear();
+    cubeSurface.mesh.Unload();
+    cubeSurface.maximum = cubeSurface.cutoff = 0.0f;
     cubeGrid = std::move(loaded->cube);
-    isosurfaceMaximum = 0.0f;
-    isosurfaceCutoff = 0.0f;
-    if (cubeGrid) {
-        for (const float value : cubeGrid->values)
-            isosurfaceMaximum = std::max(isosurfaceMaximum, std::abs(value));
-        SetIsosurfaceCutoff(isosurfaceMaximum * 0.025f);
-    }
+    if (cubeGrid) cubeSurface.Load(*cubeGrid, 0.0f, assets.shinyShader);
     vibrationPlayback.SetDisplacements({});
     filePath = path;
     fileType = loaded->type;
@@ -228,7 +255,7 @@ bool OrbViewWindow::OpenMolecule(const std::string& path) {
     editHistory.clear();
     historyPosition = 0;
     ResetMeasurement();
-    rotation = cubeSurface.IsLoaded()
+    rotation = cubeSurface.mesh.IsLoaded()
         ? QuaternionFromEuler(30.0f * DEG2RAD, -20.0f * DEG2RAD, 0.0f)
         : QuaternionIdentity();
     targetRotation = rotation;
@@ -250,6 +277,10 @@ void OrbViewWindow::SetFrame(int frame) {
         (frame == currentFrame && !showingAnalysisGeometry)) return;
 
     StopVibrationAnimation();
+    if (analysisPanel == AnalysisPanel::MolecularOrbitals) {
+        analysisPanel = AnalysisPanel::None;
+        if (renderedOrbital) HideOrbitalSurface();
+    }
     const bool resetMeasurement = showingAnalysisGeometry || CurrentAtoms().size() != trajectory.frames[frame].atoms.size();
     showingAnalysisGeometry = false;
     currentFrame = frame;
@@ -387,7 +418,9 @@ void OrbViewWindow::Setup() {
 
 void OrbViewWindow::Shutdown() {
     if (font.texture.id && font.texture.id != GetFontDefault().texture.id) UnloadFont(font);
-    cubeSurface.Unload();
+    HideOrbitalSurface();
+    orbitalSurfaces.clear();
+    cubeSurface.mesh.Unload();
     ReleaseViewport();
 }
 
@@ -496,11 +529,89 @@ void OrbViewWindow::ToggleEnergyPlot() {
         ? AnalysisPanel::None : AnalysisPanel::EnergyConvergence);
 }
 
+std::span<const OrbitalWavefunction> OrbViewWindow::OrbitalWavefunctions() const {
+    if (analysis.wavefunction) return analysis.wavefunction->orbitals;
+    return {};
+}
+
+void OrbViewWindow::SelectOrbital(std::size_t index) {
+    if (index >= OrbitalWavefunctions().size()) return;
+    selectedOrbital = index;
+    ShowCachedSelectedOrbital();
+}
+
+void OrbViewWindow::SetOrbitalQuality(OrbitalGridQuality quality) {
+    orbitalQuality = quality;
+    ShowCachedSelectedOrbital();
+}
+
+float OrbViewWindow::OrbitalCutoff() const {
+    if (selectedOrbital && renderedOrbital == RenderedOrbital{*selectedOrbital, orbitalQuality})
+        return IsosurfaceCutoff();
+    return newOrbitalCutoff;
+}
+
+void OrbViewWindow::SetOrbitalCutoff(float cutoff) {
+    if (!(cutoff > 0.0f) || !std::isfinite(cutoff)) return;
+    if (selectedOrbital && renderedOrbital == RenderedOrbital{*selectedOrbital, orbitalQuality}) {
+        SetIsosurfaceCutoff(cutoff);
+    } else {
+        newOrbitalCutoff = cutoff;
+    }
+}
+
+bool OrbViewWindow::IsOrbitalCached(std::size_t index, OrbitalGridQuality quality) const {
+    return orbitalSurfaces.contains({index, quality});
+}
+
+void OrbViewWindow::ShowCachedSelectedOrbital() {
+    if (selectedOrbital && IsOrbitalCached(*selectedOrbital, orbitalQuality)) RenderSelectedOrbital();
+}
+
+bool OrbViewWindow::RenderSelectedOrbital() {
+    if (analysisPanel != AnalysisPanel::MolecularOrbitals || !selectedOrbital ||
+        !analysis.wavefunction || !analysis.geometry) return false;
+    const RenderedOrbital selection{*selectedOrbital, orbitalQuality};
+    if (renderedOrbital == selection) return true;
+    if (IsOrbitalCached(selection.index, selection.quality)) {
+        activeOrbitalGrid.reset();
+    } else {
+        auto grid = SampleMolecularOrbital(analysis.geometry->atoms, *analysis.wavefunction, selection.index, selection.quality);
+        if (!grid) return false;
+        const auto entry = orbitalSurfaces.try_emplace(selection).first;
+        entry->second.Load(*grid, newOrbitalCutoff, assets.shinyShader);
+        if (!entry->second.mesh.IsLoaded()) {
+            orbitalSurfaces.erase(entry);
+            return false;
+        }
+        activeOrbitalGrid = std::move(grid);
+    }
+    ShowAnalysisGeometry();
+    renderedOrbital = selection;
+    sceneDirty = true;
+    exportBoundsDirty = true;
+    return true;
+}
+
 void OrbViewWindow::SetAnalysisPanel(AnalysisPanel panel) {
     if (panel == analysisPanel) return;
     StopVibrationAnimation();
+    if (analysisPanel == AnalysisPanel::MolecularOrbitals && renderedOrbital)
+        HideOrbitalSurface();
     analysisPanel = panel;
-    if (((panel == AnalysisPanel::Frequency || panel == AnalysisPanel::IrSpectrum) && !VibrationalModes().empty()) ||
+    if (panel == AnalysisPanel::MolecularOrbitals && !OrbitalWavefunctions().empty()) {
+        const auto orbitals = OrbitalWavefunctions();
+        auto preferred = selectedOrbital.value_or(0);
+        if (!selectedOrbital) {
+            for (std::size_t i = 0; i < orbitals.size(); ++i) {
+                if (orbitals[i].occupation > 0.0 &&
+                    (orbitals[preferred].occupation <= 0.0 || orbitals[i].energyHartree >= orbitals[preferred].energyHartree))
+                    preferred = i;
+            }
+        }
+        SelectOrbital(preferred);
+        ShowAnalysisGeometry();
+    } else if (((panel == AnalysisPanel::Frequency || panel == AnalysisPanel::IrSpectrum) && !VibrationalModes().empty()) ||
         (panel == AnalysisPanel::Occupation && !Orbitals().empty())) {
         ShowAnalysisGeometry();
     } else if (showingAnalysisGeometry) {
@@ -787,7 +898,7 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
             }
             if (hasSurface) {
                 const float originDepth = centerDepth - Vector3DotProduct(com, localForward);
-                cubeSurface.ExpandDepthRange(localForward, originDepth, nearDepth, farDepth);
+                CurrentIsosurface().mesh.ExpandDepthRange(localForward, originDepth, nearDepth, farDepth);
             }
             const float span = farDepth - nearDepth;
             strength = exportSettings->depthFade * std::min(span, 1.0f);
@@ -828,7 +939,7 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
     const auto drawSurface = [&] {
         // The molecule's illustration style adds ink contours that obscure smooth orbital shading.
         if (shadedExport) assets.SetLightingMode(Lighting::Publication);
-        cubeSurface.Draw(assets, isosurfaceAppearance);
+        CurrentIsosurface().mesh.Draw(assets, isosurfaceAppearance);
         if (shadedExport) assets.SetLightingMode(moleculeLighting);
     };
     if (hasSurface && !translucentSurface) drawSurface();

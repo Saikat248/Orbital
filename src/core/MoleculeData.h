@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <vector>
@@ -50,10 +51,37 @@ struct MolecularOrbital {
     std::optional<SpinOrbital> beta;
 };
 
+struct GaussianPrimitive {
+    double exponent;
+    double contraction;
+};
+
+struct GaussianShell {
+    std::size_t atomIndex;
+    int angularMomentum;
+    std::vector<GaussianPrimitive> primitives;
+};
+
+enum class OrbitalSpin { Shared, Alpha, Beta };
+
+struct OrbitalWavefunction {
+    int number;
+    OrbitalSpin spin;
+    double energyHartree;
+    double occupation;
+    std::vector<float> coefficients;
+};
+
+struct MolecularWavefunction {
+    std::vector<GaussianShell> shells;
+    std::vector<OrbitalWavefunction> orbitals;
+};
+
 struct MoleculeAnalysis {
     std::optional<MoleculeFrame> geometry;
     std::vector<VibrationalMode> vibrationalModes;
     std::vector<MolecularOrbital> orbitals;
+    std::optional<MolecularWavefunction> wavefunction;
 };
 
 struct CubeGrid {

@@ -4,6 +4,7 @@
 #include "analysis/EnergyConvergencePanel.h"
 #include "analysis/FrequencyPanel.h"
 #include "analysis/IrSpectrumPanel.h"
+#include "analysis/MolecularOrbitalsPanel.h"
 #include "analysis/OccupationPanel.h"
 #include "extras/IconsFontAwesome6.h"
 #include "imgui.h"
@@ -108,6 +109,10 @@ void DrawToolbar(OrbViewWindow* view) {
             const bool showingOccupation = view->CurrentAnalysisPanel() == AnalysisPanel::Occupation;
             if (ImGui::MenuItem("Occupation", nullptr, showingOccupation)) {
                 view->SetAnalysisPanel(showingOccupation ? AnalysisPanel::None : AnalysisPanel::Occupation);
+            }
+            const bool showingOrbitals = view->CurrentAnalysisPanel() == AnalysisPanel::MolecularOrbitals;
+            if (ImGui::MenuItem("MO", nullptr, showingOrbitals)) {
+                view->SetAnalysisPanel(showingOrbitals ? AnalysisPanel::None : AnalysisPanel::MolecularOrbitals);
             }
             const bool showingIrSpectrum = view->CurrentAnalysisPanel() == AnalysisPanel::IrSpectrum;
             if (ImGui::MenuItem("IR Spectrum", nullptr, showingIrSpectrum)) {
@@ -239,6 +244,8 @@ void DrawMoleculeWorkspace(OrbViewWindow& view) {
             } else if (analysisPanel == AnalysisPanel::Occupation) {
                 ImGui::SeparatorText("Orbital Occupation");
                 DrawOccupationPanel(view.Orbitals(), view.CurrentFilePath());
+            } else if (analysisPanel == AnalysisPanel::MolecularOrbitals) {
+                DrawMolecularOrbitalsPanel(view);
             } else {
                 ImGui::SeparatorText("Energy Convergence");
                 if (const auto frame = DrawEnergyConvergencePanel(view.TrajectoryFrames(), view.CurrentFrame())) {

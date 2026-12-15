@@ -12,6 +12,8 @@
 #include "rlImGui.h"
 
 #include <algorithm>
+#include <iomanip>
+#include <sstream>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -174,6 +176,23 @@ const std::vector<Atom>& OrbViewWindow::CurrentAtoms() const {
     return currentFrame < 0 ? empty : trajectory.frames[currentFrame].atoms;
 }
 
+std::string OrbViewWindow::DisplayedCoordinatesXyz() const {
+    const auto& atoms = DisplayedAtoms();
+    if (atoms.empty()) return {};
+
+    std::ostringstream xyz;
+    xyz << atoms.size() << '\n';
+    const auto filename = std::filesystem::path(filePath).filename().string();
+    xyz << (filename.empty() ? "Orbital coordinates" : filename);
+    if (currentFrame >= 0 && trajectory.frames.size() > 1)
+        xyz << " | frame " << currentFrame + 1;
+    xyz << '\n' << std::fixed << std::setprecision(5);
+    for (const Atom& atom : atoms)
+        xyz << atom.type << ' ' << std::setw(12) << atom.x << ' ' << std::setw(12) << atom.y
+            << ' ' << std::setw(12) << atom.z << '\n';
+    return xyz.str();
+}
+
 const std::vector<Atom>& OrbViewWindow::DisplayedAtoms() const {
     return IsVibrationAnimating() ? vibrationPlayback.AnimatedAtoms() : CurrentAtoms();
 }
@@ -248,6 +267,8 @@ bool OrbViewWindow::OpenMolecule(const std::string& path) {
     currentFrame = -1;
     trajectory = std::move(loaded->trajectory);
     analysis = std::move(loaded->analysis);
+    uvVisFwhmEv = 0.30f;
+    uvVisCurve = {};
     showingAnalysisGeometry = false;
     analysisBonds.clear();
     analysisPanel = AnalysisPanel::None;
@@ -593,6 +614,14 @@ bool OrbViewWindow::RenderSelectedOrbital() {
     return true;
 }
 
+const AbsorptionSpectrum& OrbViewWindow::UvVisCurve(float fwhmEv) {
+    if (uvVisCurve.wavelengthsNm.empty() || uvVisFwhmEv != fwhmEv) {
+        uvVisFwhmEv = fwhmEv;
+        uvVisCurve = BroadenAbsorptionSpectrum(AbsorptionTransitions(), fwhmEv);
+    }
+    return uvVisCurve;
+}
+
 void OrbViewWindow::SetAnalysisPanel(AnalysisPanel panel) {
     if (panel == analysisPanel) return;
     StopVibrationAnimation();
@@ -612,7 +641,8 @@ void OrbViewWindow::SetAnalysisPanel(AnalysisPanel panel) {
         SelectOrbital(preferred);
         ShowAnalysisGeometry();
     } else if (((panel == AnalysisPanel::Frequency || panel == AnalysisPanel::IrSpectrum) && !VibrationalModes().empty()) ||
-        (panel == AnalysisPanel::Occupation && !Orbitals().empty())) {
+        (panel == AnalysisPanel::Occupation && !Orbitals().empty()) ||
+        (panel == AnalysisPanel::UvVisSpectrum && !AbsorptionTransitions().empty())) {
         ShowAnalysisGeometry();
     } else if (showingAnalysisGeometry) {
         SetFrame(currentFrame);

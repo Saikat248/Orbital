@@ -39,6 +39,12 @@ struct VibrationalMode {
     std::vector<std::array<float, 3>> displacements;
 };
 
+struct AbsorptionTransition {
+    std::string label;
+    double energyEv;
+    double oscillatorStrength;
+};
+
 struct SpinOrbital {
     double energyHartree;
     double energyEv;
@@ -82,6 +88,7 @@ struct MoleculeAnalysis {
     std::vector<VibrationalMode> vibrationalModes;
     std::vector<MolecularOrbital> orbitals;
     std::optional<MolecularWavefunction> wavefunction;
+    std::vector<AbsorptionTransition> absorptionTransitions;
 };
 
 struct CubeGrid {

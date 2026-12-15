@@ -12,7 +12,12 @@ endif()
 
 add_subdirectory(thirdparty/rayliv_v6.0)
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_compile_definitions(raylib PRIVATE RAYLIB_DESKTOP_APP_ID="org.bitbucket.saikat248.Orbital")
+endif()
+
 add_library(orbital_core STATIC
+    src/core/AbsorptionSpectrum.cpp
     src/core/MoleculeGeometry.cpp
     src/core/MoleculeSelection.cpp
     src/core/Measurement.cpp
@@ -78,16 +83,56 @@ add_executable(Orbital
     src/gui/analysis/IrSpectrumPanel.cpp
     src/gui/analysis/MolecularOrbitalsPanel.cpp
     src/gui/analysis/OccupationPanel.cpp
+    src/gui/analysis/UvVisSpectrumPanel.cpp
     src/gui/analysis/VibrationControls.cpp
     src/viewport/OrbViewWindow.cpp
     src/viewport/MouseControl.cpp
 )
 target_link_libraries(Orbital PRIVATE orbital_render orbital_file_dialog)
+if(NOT EMSCRIPTEN)
+    find_package(libssh 0.9 CONFIG QUIET)
+    if(TARGET ssh)
+        find_package(Threads REQUIRED)
+        target_sources(Orbital PRIVATE src/gui/RemoteMoleculePanel.cpp src/platform/SftpSession.cpp)
+        target_link_libraries(Orbital PRIVATE ssh Threads::Threads)
+        target_compile_definitions(Orbital PRIVATE ORBITAL_HAS_SFTP)
+    else()
+        message(STATUS "Desktop SFTP is unavailable. Install the libssh development package to enable it.")
+    endif()
+endif()
 set(orbital_font_dir "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/font")
+set(orbital_toolbar_source_dir "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon")
+find_program(orbital_magick NAMES magick NO_CMAKE_FIND_ROOT_PATH)
+if(orbital_magick)
+    set(orbital_toolbar_dir "${CMAKE_CURRENT_BINARY_DIR}/generated/toolbar")
+else()
+    set(orbital_toolbar_dir "${orbital_toolbar_source_dir}")
+endif()
+set(orbital_toolbar_icons)
+foreach(icon IN ITEMS selection rotation label measurement trajectory analysis)
+    set(icon_output "${orbital_toolbar_dir}/${icon}.png")
+    if(orbital_magick)
+        set(icon_source "${orbital_toolbar_source_dir}/${icon}.png")
+        # Trim transparent margins before sizing the artwork for the toolbar.
+        add_custom_command(OUTPUT "${icon_output}"
+            COMMAND ${CMAKE_COMMAND} -E make_directory "${orbital_toolbar_dir}"
+            COMMAND "${orbital_magick}" "${icon_source}" -bordercolor none -border 1
+                "(" +clone -alpha extract -threshold 6% -set option:icon-bounds "%@" +delete ")"
+                -crop "%[option:icon-bounds]" +repage -colorspace RGB -filter Lanczos -resize 112x112
+                -colorspace sRGB -background none -gravity center -extent 128x128
+                -strip "PNG32:${icon_output}"
+            DEPENDS "${icon_source}"
+            VERBATIM
+        )
+    endif()
+    list(APPEND orbital_toolbar_icons "${icon_output}")
+endforeach()
 if(EMSCRIPTEN)
+    add_custom_target(orbital_toolbar_assets DEPENDS ${orbital_toolbar_icons})
     set(orbital_web_shell "${CMAKE_CURRENT_SOURCE_DIR}/assets/web/shell.html")
     set_property(TARGET Orbital APPEND PROPERTY LINK_DEPENDS
-        "${orbital_web_shell}" "${orbital_font_dir}/Inter-Regular.ttf" "${orbital_font_dir}/Inter-Bold.ttf")
+        "${orbital_web_shell}" "${orbital_font_dir}/Inter-Regular.ttf" "${orbital_font_dir}/Inter-Bold.ttf"
+        ${orbital_toolbar_icons})
     target_link_options(Orbital PRIVATE
         "--shell-file=${orbital_web_shell}"
         "--preload-file=${CMAKE_CURRENT_SOURCE_DIR}/trj.xyz@/trj.xyz"
@@ -95,7 +140,18 @@ if(EMSCRIPTEN)
         "--preload-file=${orbital_font_dir}/Inter-Bold.ttf@/Inter-Bold.ttf"
         "-sALLOW_MEMORY_GROWTH=1" "-sMIN_WEBGL_VERSION=2" "-sMAX_WEBGL_VERSION=2" "-sMINIFY_HTML=0"
     )
+    foreach(icon IN LISTS orbital_toolbar_icons)
+        get_filename_component(icon_name "${icon}" NAME)
+        target_link_options(Orbital PRIVATE "--preload-file=${icon}@/toolbar/${icon_name}")
+    endforeach()
 else()
+    add_custom_target(orbital_toolbar_assets
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Orbital>/toolbar"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${orbital_toolbar_icons} "$<TARGET_FILE_DIR:Orbital>/toolbar"
+        DEPENDS ${orbital_toolbar_icons}
+        VERBATIM
+    )
     file(GENERATE OUTPUT "$<TARGET_FILE_DIR:Orbital>/trj.xyz" INPUT "${CMAKE_CURRENT_SOURCE_DIR}/trj.xyz")
     add_custom_command(TARGET Orbital POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -105,6 +161,7 @@ else()
         VERBATIM
     )
 endif()
+add_dependencies(Orbital orbital_toolbar_assets)
 
 add_executable(editing_mode EXCLUDE_FROM_ALL examples/editing_mode.cpp)
 target_link_libraries(editing_mode PRIVATE raylib)

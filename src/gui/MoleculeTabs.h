@@ -5,23 +5,28 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 class MoleculeTabs {
 public:
     void Setup();
     void Shutdown();
-    bool Open(const std::string& path);
-    OrbViewWindow* Active() const { return activeView; }
+    bool Open(const std::string& path, std::string_view displayName = {});
+    OrbViewWindow* Active() const {
+        return activeView && activeView->CurrentFileType() != MoleculeFileType::Unknown ? activeView : nullptr;
+    }
     bool IsClosingTab() const { return pendingClose != nullptr; }
     void Draw();
 
 private:
     struct Tab {
         std::unique_ptr<OrbViewWindow> view;
+        std::size_t id;
         std::string label;
     };
 
+    void AddTab(std::unique_ptr<OrbViewWindow> view, std::string_view title);
     void Select(OrbViewWindow* view);
     void Close(OrbViewWindow* view);
 

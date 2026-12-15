@@ -1,3 +1,4 @@
+#include "core/AbsorptionSpectrum.h"
 #include "core/LengthUnits.h"
 #include "core/OrbitalGrid.h"
 #include "parser/MoleculeParser.h"
@@ -190,6 +191,54 @@ MOLECULAR ORBITALS
            std::abs(dxz->values[index] - referenceDxz) < 1e-5;
 }
 
+bool CheckAbsorptionSpectrum() {
+    const std::string header = R"(* O   R   C   A *
+CARTESIAN COORDINATES (ANGSTROEM)
+-----
+H 0 0 0
+
+ABSORPTION SPECTRUM VIA TRANSITION ELECTRIC DIPOLE MOMENTS
+-----
+)";
+    std::istringstream legacy(header + R"(State Energy Wavelength fosc T2 TX TY TZ
+      (cm-1) (nm)       (au**2) (au) (au) (au)
+-----
+   1  45989.1 217.4 0.000000000 0 0 0 0
+   6  65496.5 152.7 1.012908142 5.09129 2.25422 -0.09270 0.03421
+
+ABSORPTION SPECTRUM VIA TRANSITION VELOCITY DIPOLE MOMENTS
+-----
+State Energy Wavelength fosc P2 PX PY PZ
+   6  65496.5 152.7 0.45 0 0 0 0
+)");
+    const auto parsed = ParseOrcaOutput(legacy);
+    if (!parsed || !parsed->analysis.geometry) return false;
+    const auto& lines = parsed->analysis.absorptionTransitions;
+    if (lines.size() != 2 || lines[0].label != "1" || lines[0].oscillatorStrength != 0.0 ||
+        lines[1].label != "6" || lines[1].oscillatorStrength != 1.012908142 ||
+        std::abs(PhotonEvNanometers / lines[1].energyEv - 152.68) > 0.01) return false;
+
+    std::istringstream modern(header + R"(Transition Energy Energy Wavelength fosc(D2) D2 DX DY DZ
+           (eV)   (cm-1) (nm)                    (au**2) (au) (au) (au)
+-----
+  0-1A -> 2-1A 5.000000 40327.7 248.0 0.100000000 0 0 0 0
+  0-1A -> 3-1A 5.000000 40327.7 248.0 0.200000000 0 0 0 0
+)");
+    const auto modernParsed = ParseOrcaOutput(modern);
+    if (!modernParsed || modernParsed->analysis.absorptionTransitions.size() != 2) return false;
+    const auto& modernLines = modernParsed->analysis.absorptionTransitions;
+    if (modernLines[0].label != "0-1A -> 2-1A" || modernLines[0].energyEv != 5.0 ||
+        modernLines[0].oscillatorStrength != 0.1) return false;
+    const auto curve = BroadenAbsorptionSpectrum(modernLines, 0.32);
+    const auto midpoint = curve.intensities.size() / 2;
+    // The 512-interval sample spans six FWHM and contains both the peak and its near-half-maximum neighbors.
+    const auto nearHalfMaximum = midpoint + 43;
+    return curve.wavelengthsNm.front() < curve.wavelengthsNm.back() &&
+           std::abs(curve.wavelengthsNm[midpoint] - PhotonEvNanometers / 5.0) < 1e-9 &&
+           std::abs(curve.intensities[midpoint] - 0.3) < 1e-9 &&
+           std::abs(curve.intensities[nearHalfMaximum] - 0.15) < 0.002;
+}
+
 bool CheckXyzStream() {
     std::istringstream file("\n1\nEnergy E -1.50\nH 0 0 0\n1\nNo energy\nH 1 0 0\n");
     const auto result = ParseXyz(file);
@@ -235,6 +284,10 @@ int main(int argc, char** argv) {
     }
     if (!CheckPrintedOrbitals()) {
         std::cerr << "ORCA coefficients or normalized basis evaluation did not match the orbital reference\n";
+        return 1;
+    }
+    if (!CheckAbsorptionSpectrum()) {
+        std::cerr << "ORCA absorption transitions or Gaussian broadening did not match the spectrum reference\n";
         return 1;
     }
     if (!CheckXyzStream() || argc != 3 || !CheckXyz(argv[1]) || !CheckXyzFixture(argv[2])) {

@@ -1,12 +1,26 @@
 #include "MoleculeTabs.h"
 
 #include "imgui.h"
-#include "main_menu.h"
 
 #include <algorithm>
 #include <filesystem>
 #include <iterator>
 #include <utility>
+
+namespace {
+std::string TabLabel(std::string_view title, std::size_t id) {
+    std::string label;
+    // Keep literal hashes visible because ImGui treats consecutive hashes as a label delimiter.
+    constexpr auto zeroWidthSpace = "\xE2\x80\x8B";
+    for (const char ch : title) {
+        if (ch == '#' && label.ends_with('#')) label += zeroWidthSpace;
+        label += ch;
+    }
+    if (label.ends_with('#')) label += zeroWidthSpace;
+    label += "###MoleculeTab" + std::to_string(id);
+    return label;
+}
+}
 
 void MoleculeTabs::Setup() {
     assets.LoadShaders();
@@ -20,25 +34,30 @@ void MoleculeTabs::Shutdown() {
     assets.Unload();
 }
 
-bool MoleculeTabs::Open(const std::string& path) {
+bool MoleculeTabs::Open(const std::string& path, std::string_view displayName) {
+    const auto localName = std::filesystem::path(path).filename().u8string();
+    const auto filename = displayName.empty()
+        ? std::string_view(reinterpret_cast<const char*>(localName.data()), localName.size()) : displayName;
+
+    if (activeView && !Active()) {
+        if (!activeView->OpenMolecule(path)) return false;
+        const auto tab = std::ranges::find_if(tabs, [this](const Tab& entry) { return entry.view.get() == activeView; });
+        tab->label = TabLabel(filename, tab->id);
+        return true;
+    }
+
     auto view = std::make_unique<OrbViewWindow>(assets);
     view->Setup();
     if (!view->OpenMolecule(path)) return false;
+    AddTab(std::move(view), filename);
+    return true;
+}
 
-    const auto filename = std::filesystem::path(path).filename().u8string();
-    std::string label;
-    // Keep literal hashes visible because ImGui treats consecutive hashes as a label delimiter.
-    constexpr auto zeroWidthSpace = "\xE2\x80\x8B";
-    for (const char8_t ch : filename) {
-        if (ch == u8'#' && label.ends_with('#')) label += zeroWidthSpace;
-        label += static_cast<char>(ch);
-    }
-    if (label.ends_with('#')) label += zeroWidthSpace;
-    label += "###MoleculeTab" + std::to_string(nextTabId++);
-    tabs.push_back({std::move(view), std::move(label)});
+void MoleculeTabs::AddTab(std::unique_ptr<OrbViewWindow> view, std::string_view title) {
+    const auto id = nextTabId++;
+    tabs.push_back({std::move(view), id, TabLabel(title, id)});
     Select(tabs.back().view.get());
     selectActiveTab = true;
-    return true;
 }
 
 void MoleculeTabs::Select(OrbViewWindow* view) {
@@ -82,6 +101,7 @@ void MoleculeTabs::Draw() {
     ImGui::SetCursorScreenPos({stripStart.x + 12.0f, stripStart.y + topPadding});
 
     OrbViewWindow* closeRequested = nullptr;
+    bool newTabRequested = false;
     if (ImGui::BeginTabBar("Molecule tabs", ImGuiTabBarFlags_FittingPolicyScroll | ImGuiTabBarFlags_DrawSelectedOverline)) {
         for (const auto& tab : tabs) {
             auto* view = tab.view.get();
@@ -93,17 +113,15 @@ void MoleculeTabs::Draw() {
                 if (!selectActiveTab) Select(view);
                 ImGui::EndTabItem();
             }
-            ImGui::SetItemTooltip("%s", view->CurrentFilePath().c_str());
+            if (!view->CurrentFilePath().empty()) ImGui::SetItemTooltip("%s", view->CurrentFilePath().c_str());
             if (!open) closeRequested = view;
         }
         ImGui::PushStyleColor(ImGuiCol_Tab, ImVec4{0.11f, 0.24f, 0.27f, 1.0f});
         ImGui::PushStyleColor(ImGuiCol_TabHovered, ImVec4{0.15f, 0.34f, 0.36f, 1.0f});
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{0.67f, 0.97f, 0.91f, 1.0f});
-        const bool openPicker = ImGui::TabItemButton("+###OpenMoleculeTab", ImGuiTabItemFlags_Trailing);
+        newTabRequested = ImGui::TabItemButton("+###NewMoleculeTab", ImGuiTabItemFlags_Trailing);
         ImGui::PopStyleColor(3);
-        if (openPicker)
-            OpenMoleculePicker(activeView);
-        ImGui::SetItemTooltip("Open molecule in a new tab");
+        ImGui::SetItemTooltip("New blank tab");
         ImGui::EndTabBar();
         selectActiveTab = false;
     }
@@ -131,5 +149,10 @@ void MoleculeTabs::Draw() {
             ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
+    }
+    if (newTabRequested) {
+        auto view = std::make_unique<OrbViewWindow>(assets);
+        view->Setup();
+        AddTab(std::move(view), "Untitled");
     }
 }

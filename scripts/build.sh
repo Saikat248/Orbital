@@ -41,7 +41,7 @@ if [[ "$(uname -s)" == Linux ]]; then
         fi
     fi
 
-    packages=(build-essential cmake pkg-config libgl1-mesa-dev)
+    packages=(build-essential cmake pkg-config libgl1-mesa-dev libssh-dev)
     cmake_args+=(-DUSE_EXTERNAL_GLFW=OFF)
     if [[ "$backend" == wayland ]]; then
         packages+=(libwayland-dev libxkbcommon-dev)
@@ -73,11 +73,12 @@ build_dir="$project_dir/build"
 cmake -S "$project_dir" -B "$build_dir" "${cmake_args[@]}"
 cmake --build "$build_dir" --config Release --target "$target" --parallel "${CMAKE_BUILD_PARALLEL_LEVEL:-4}"
 
-if [[ "$target" == Orbital ]]; then
-    "$project_dir/scripts/setup.sh"
-fi
 if [[ -x "$build_dir/Release/$target" ]]; then
-    printf 'Built %s\n' "$build_dir/Release/$target"
+    executable="$build_dir/Release/$target"
 else
-    printf 'Built %s\n' "$build_dir/$target"
+    executable="$build_dir/$target"
 fi
+if [[ "$target" == Orbital ]]; then
+    "$project_dir/scripts/setup.sh" "$executable"
+fi
+printf 'Built %s\n' "$executable"

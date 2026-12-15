@@ -1,6 +1,7 @@
 #pragma once
 
 #include "DefaultViewWindow.h"
+#include "core/AbsorptionSpectrum.h"
 #include "core/Measurement.h"
 #include "core/MoleculeSelection.h"
 #include "core/OrbitalGrid.h"
@@ -25,7 +26,7 @@ class OrbViewWindow : public DefaultViewWindow {
 public:
     enum class DisplayType { BallAndStick, Wireframe };
     enum class Background { Dark, White };
-    enum class AnalysisPanel { None, EnergyConvergence, Frequency, Occupation, IrSpectrum, MolecularOrbitals };
+    enum class AnalysisPanel { None, EnergyConvergence, Frequency, Occupation, IrSpectrum, MolecularOrbitals, UvVisSpectrum };
 
     explicit OrbViewWindow(ShaderAssets& sharedAssets);
     static void RegisterSettings();
@@ -43,10 +44,15 @@ public:
     const std::vector<MoleculeFrame>& TrajectoryFrames() const { return trajectory.frames; }
     bool OpenMolecule(const std::string& path);
     const std::string& CurrentFilePath() const { return filePath; }
+    std::string DisplayedCoordinatesXyz() const;
+    std::span<const Atom> VisibleAtoms() const { return DisplayedAtoms(); }
     MoleculeFileType CurrentFileType() const { return fileType; }
     const std::string& CurrentFileVersion() const { return fileVersion; }
     const std::vector<VibrationalMode>& VibrationalModes() const { return analysis.vibrationalModes; }
     const std::vector<MolecularOrbital>& Orbitals() const { return analysis.orbitals; }
+    std::span<const AbsorptionTransition> AbsorptionTransitions() const { return analysis.absorptionTransitions; }
+    float UvVisFwhmEv() const { return uvVisFwhmEv; }
+    const AbsorptionSpectrum& UvVisCurve(float fwhmEv);
     std::span<const OrbitalWavefunction> OrbitalWavefunctions() const;
     std::optional<std::size_t> SelectedOrbital() const { return selectedOrbital; }
     void SelectOrbital(std::size_t index);
@@ -150,6 +156,8 @@ private:
     std::string fileVersion;
     MoleculeTrajectory trajectory;
     MoleculeAnalysis analysis;
+    float uvVisFwhmEv = 0.30f;
+    AbsorptionSpectrum uvVisCurve;
     AnalysisPanel analysisPanel = AnalysisPanel::None;
     bool showingAnalysisGeometry = false;
     std::vector<Bond> analysisBonds;

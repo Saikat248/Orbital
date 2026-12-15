@@ -84,7 +84,7 @@ static void ShutDownOrb(MoleculeTabs& tabs) {
 	if (ImGui::GetIO().IniFilename) ImGui::SaveIniSettingsToDisk(ImGui::GetIO().IniFilename);
 	tabs.Shutdown();
 	if (ImPlot::GetCurrentContext()) ImPlot::DestroyContext();
-	rlImGuiShutdown();
+	ShutdownOrbitalUi();
 	CloseWindow(); // Close window and OpenGL context
 	#ifndef __EMSCRIPTEN__
 	if (raylibLogFile) {

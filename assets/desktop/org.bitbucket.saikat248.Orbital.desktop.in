@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Orbital
+Comment=View molecular structures and quantum chemistry outputs
+Icon=org.bitbucket.saikat248.Orbital
+Terminal=false
+StartupWMClass=org.bitbucket.saikat248.Orbital
+Categories=Science;Chemistry;

@@ -6,11 +6,16 @@
 #include "analysis/IrSpectrumPanel.h"
 #include "analysis/MolecularOrbitalsPanel.h"
 #include "analysis/OccupationPanel.h"
+#include "analysis/UvVisSpectrumPanel.h"
 #include "extras/IconsFontAwesome6.h"
 #include "imgui.h"
 #include "main_menu.h"
 #include "rlImGui.h"
 #include "viewport/OrbViewWindow.h"
+
+#ifdef ORBITAL_HAS_SFTP
+#include "RemoteMoleculePanel.h"
+#endif
 
 #include <algorithm>
 #include <array>
@@ -27,17 +32,25 @@ using AnalysisPanel = OrbViewWindow::AnalysisPanel;
 constexpr ImVec4 selectedTool{0.12f, 0.29f, 0.30f, 1.0f};
 constexpr ImVec4 selectedToolHover{0.16f, 0.36f, 0.36f, 1.0f};
 constexpr ImVec4 selectedToolText{0.64f, 0.96f, 0.88f, 1.0f};
-constexpr float analysisGripWidth = 8.0f;
+constexpr ImVec4 selectedToolBorder{0.38f, 0.68f, 0.66f, 1.0f};
+constexpr float sidebarGripWidth = 8.0f;
 
-float DrawAnalysisResizeGrip(float height) {
-    ImGui::InvisibleButton("##Resize analysis panel", {analysisGripWidth, height});
+enum ToolbarIcon { Selection, Rotation, Label, Measurement, Trajectory, Analysis, IconCount };
+constexpr std::array<const char*, IconCount> toolbarIconFiles{
+    "selection.png", "rotation.png", "label.png",
+    "measurement.png", "trajectory.png", "analysis.png"
+};
+std::array<Texture2D, IconCount> toolbarIcons;
+
+float DrawSidebarResizeGrip(const char* id, const char* tooltip, float height) {
+    ImGui::InvisibleButton(id, {sidebarGripWidth, height});
     const bool active = ImGui::IsItemActive();
     const bool hovered = ImGui::IsItemHovered();
     if (hovered || active) ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeEW);
-    ImGui::SetItemTooltip("Drag left or right to resize the analysis panel");
+    ImGui::SetItemTooltip("%s", tooltip);
 
     const ImVec2 topLeft = ImGui::GetItemRectMin();
-    const float centerX = topLeft.x + analysisGripWidth * 0.5f;
+    const float centerX = topLeft.x + sidebarGripWidth * 0.5f;
     const float centerY = topLeft.y + height * 0.5f;
     const float halfGripHeight = std::min(16.0f, height * 0.4f);
     const ImU32 color = ImGui::GetColorU32(hovered || active ? ImGuiCol_Text : ImGuiCol_TextDisabled);
@@ -47,6 +60,7 @@ float DrawAnalysisResizeGrip(float height) {
 }
 
 struct Tool {
+    ToolbarIcon icon;
     const char* iconButton;
     const char* tooltip;
     bool selected;
@@ -58,11 +72,29 @@ void DrawToolButton(const Tool& tool, OrbViewWindow* view, float size) {
         ImGui::PushStyleColor(ImGuiCol_Button, selectedTool);
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, selectedToolHover);
         ImGui::PushStyleColor(ImGuiCol_Text, selectedToolText);
+        ImGui::PushStyleColor(ImGuiCol_Border, selectedToolBorder);
+        ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 1.0f);
     }
-    if (ImGui::Button(tool.iconButton, {size, size}) && view) {
+    const Texture2D& icon = toolbarIcons[tool.icon];
+    const bool hasIcon = IsTextureValid(icon);
+    ImGui::PushID(tool.iconButton);
+    const bool pressed = ImGui::Button(hasIcon ? "##icon" : tool.iconButton, {size, size});
+    if (hasIcon && ImGui::IsItemVisible()) {
+        constexpr float padding = 2.0f;
+        const ImVec2 min = ImGui::GetItemRectMin();
+        const ImVec2 max = ImGui::GetItemRectMax();
+        ImGui::GetWindowDrawList()->AddImage(ImTextureID(icon.id),
+            {min.x + padding, min.y + padding}, {max.x - padding, max.y - padding},
+            {0.0f, 0.0f}, {1.0f, 1.0f}, ImGui::GetColorU32(IM_COL32_WHITE));
+    }
+    ImGui::PopID();
+    if (tool.selected) {
+        ImGui::PopStyleVar();
+        ImGui::PopStyleColor(4);
+    }
+    if (pressed && view) {
         tool.activate(*view);
     }
-    if (tool.selected) ImGui::PopStyleColor(3);
     ImGui::SetItemTooltip("%s", tool.tooltip);
 }
 
@@ -71,12 +103,12 @@ void DrawToolbar(OrbViewWindow* view) {
         ? "Select atoms or bonds\nCommand-click to toggle items\nDrag a box to select, or Command-drag to add\nDelete removes selected items"
         : "Select atoms or bonds\nCtrl-click to toggle items\nDrag a box to select, or Ctrl-drag to add\nDelete removes selected items";
     const std::array tools{
-        Tool{ICON_FA_ARROW_POINTER "###selection", selectionTooltip, view && view->selectionMode, [](OrbViewWindow& v) { v.ToggleSelection(); }},
-        Tool{ICON_FA_ROTATE "###rotation", "Left-drag to rotate; right-drag to pan", view && view->rotationMode && !view->selectionMode, [](OrbViewWindow& v) { v.ToggleRotation(); }},
-        Tool{ICON_FA_TAG "###labels", "Atom labels", view && view->showLabels, [](OrbViewWindow& v) { v.showLabels = !v.showLabels; }},
-        Tool{ICON_FA_RULER "###measurement", "Measurement\nPick 2 atoms for distance, 3 for angle, or 4 for dihedral\nDouble-click an atom to start over", view && view->measurementMode, [](OrbViewWindow& v) { v.ToggleMeasurement(); }},
-        Tool{ICON_FA_CHART_LINE "###energy", "Toggle energy convergence sidebar\nClick the plot to jump to a frame", view && view->CurrentAnalysisPanel() == AnalysisPanel::EnergyConvergence, [](OrbViewWindow& v) { v.ToggleEnergyPlot(); }},
-        Tool{ICON_FA_MICROSCOPE "###analysis", "Analysis", false, [](OrbViewWindow&) { ImGui::OpenPopup("Analysis"); }},
+        Tool{Selection, ICON_FA_ARROW_POINTER "###selection", selectionTooltip, view && view->selectionMode, [](OrbViewWindow& v) { v.ToggleSelection(); }},
+        Tool{Rotation, ICON_FA_ROTATE "###rotation", "Left-drag to rotate; right-drag to pan", view && view->rotationMode && !view->selectionMode, [](OrbViewWindow& v) { v.ToggleRotation(); }},
+        Tool{Label, ICON_FA_TAG "###labels", "Atom labels", view && view->showLabels, [](OrbViewWindow& v) { v.showLabels = !v.showLabels; }},
+        Tool{Measurement, ICON_FA_RULER "###measurement", "Measurement\nPick 2 atoms for distance, 3 for angle, or 4 for dihedral\nDouble-click an atom to start over", view && view->measurementMode, [](OrbViewWindow& v) { v.ToggleMeasurement(); }},
+        Tool{Trajectory, ICON_FA_CHART_LINE "###energy", "Toggle energy convergence sidebar\nClick the plot to jump to a frame", view && view->CurrentAnalysisPanel() == AnalysisPanel::EnergyConvergence, [](OrbViewWindow& v) { v.ToggleEnergyPlot(); }},
+        Tool{Analysis, ICON_FA_MICROSCOPE "###analysis", "Analysis", false, [](OrbViewWindow&) { ImGui::OpenPopup("Analysis"); }},
     };
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, {10.0f, 6.0f});
@@ -118,6 +150,10 @@ void DrawToolbar(OrbViewWindow* view) {
             if (ImGui::MenuItem("IR Spectrum", nullptr, showingIrSpectrum)) {
                 view->SetAnalysisPanel(showingIrSpectrum ? AnalysisPanel::None : AnalysisPanel::IrSpectrum);
             }
+            const bool showingUvVis = view->CurrentAnalysisPanel() == AnalysisPanel::UvVisSpectrum;
+            if (ImGui::MenuItem("UV/Vis Spectrum", nullptr, showingUvVis)) {
+                view->SetAnalysisPanel(showingUvVis ? AnalysisPanel::None : AnalysisPanel::UvVisSpectrum);
+            }
             ImGui::EndPopup();
         }
     }
@@ -139,6 +175,18 @@ void InitOrbitalUi() {
         io.FontDefault = io.Fonts->AddFontFromFileTTF(fontPath.c_str(), 15.0f);
     }
     rlImGuiEndInitImGui();
+#ifdef ORBITAL_HAS_SFTP
+    RegisterRemoteMoleculeSettings();
+#endif
+
+    const std::string toolbarPath = std::string(GetApplicationDirectory()) + "toolbar/";
+    for (std::size_t i = 0; i < toolbarIcons.size(); ++i) {
+        toolbarIcons[i] = LoadTexture((toolbarPath + toolbarIconFiles[i]).c_str());
+        if (IsTextureValid(toolbarIcons[i])) {
+            GenTextureMipmaps(&toolbarIcons[i]);
+            SetTextureFilter(toolbarIcons[i], TEXTURE_FILTER_TRILINEAR);
+        }
+    }
 
     auto& style = ImGui::GetStyle();
     style.WindowPadding = {12.0f, 10.0f};
@@ -170,6 +218,14 @@ void InitOrbitalUi() {
     colors[ImGuiCol_TitleBgActive] = colors[ImGuiCol_MenuBarBg];
 }
 
+void ShutdownOrbitalUi() {
+    for (Texture2D& icon : toolbarIcons) {
+        if (IsTextureValid(icon)) UnloadTexture(icon);
+        icon = {};
+    }
+    rlImGuiShutdown();
+}
+
 bool DrawMenuBar(MoleculeTabs& tabs) {
     if (!ImGui::BeginMainMenuBar()) return false;
     auto* view = tabs.Active();
@@ -194,7 +250,7 @@ void DrawMoleculeWorkspace(OrbViewWindow& view) {
     const float fontSize = ImGui::GetFontSize();
     const float minimumSidebarWidth = fontSize * 16.0f;
     const float minimumViewWidth = fontSize * 18.0f;
-    const float availableSplitWidth = workspaceSize.x - analysisGripWidth;
+    const float availableSplitWidth = workspaceSize.x - sidebarGripWidth;
     const float maximumSidebarWidth = availableSplitWidth - minimumViewWidth;
     const bool stackAnalysisPanel = showAnalysisPanel && availableSplitWidth < 2.0f * minimumViewWidth;
     float sidebarWidth = 0.0f;
@@ -220,7 +276,8 @@ void DrawMoleculeWorkspace(OrbViewWindow& view) {
     if (showAnalysisPanel) {
         if (!stackAnalysisPanel) {
             ImGui::SameLine(0.0f, 0.0f);
-            const float widthDelta = DrawAnalysisResizeGrip(std::max(1.0f, workspaceSize.y));
+            const float widthDelta = DrawSidebarResizeGrip("##Resize analysis panel",
+                "Drag to resize the analysis panel", std::max(1.0f, workspaceSize.y));
             if (widthDelta != 0.0f) {
                 sidebarWidthFraction = std::clamp(sidebarWidth - widthDelta, minimumSidebarWidth,
                                                   maximumSidebarWidth) / availableSplitWidth;
@@ -246,6 +303,9 @@ void DrawMoleculeWorkspace(OrbViewWindow& view) {
                 DrawOccupationPanel(view.Orbitals(), view.CurrentFilePath());
             } else if (analysisPanel == AnalysisPanel::MolecularOrbitals) {
                 DrawMolecularOrbitalsPanel(view);
+            } else if (analysisPanel == AnalysisPanel::UvVisSpectrum) {
+                ImGui::SeparatorText("UV/Vis Spectrum");
+                DrawUvVisSpectrumPanel(view);
             } else {
                 ImGui::SeparatorText("Energy Convergence");
                 if (const auto frame = DrawEnergyConvergencePanel(view.TrajectoryFrames(), view.CurrentFrame())) {
@@ -257,6 +317,46 @@ void DrawMoleculeWorkspace(OrbViewWindow& view) {
         ImGui::PopStyleColor();
     }
 }
+
+void DrawMoleculeArea(MoleculeTabs& tabs) {
+    if (auto* view = tabs.Active()) {
+        ImGui::PushID(view);
+        DrawMoleculeWorkspace(*view);
+        ImGui::PopID();
+    } else {
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 12.0f);
+        ImGui::TextDisabled("Drop a molecule file here or use File > Open.");
+    }
+}
+
+#ifdef ORBITAL_HAS_SFTP
+void DrawWorkspaceWithRemotePanel(MoleculeTabs& tabs) {
+    static float preferredWidth = 0.0f;
+    const auto available = ImGui::GetContentRegionAvail();
+    const float fontSize = ImGui::GetFontSize();
+    const float maxWidth = std::max(1.0f, (available.x - sidebarGripWidth) * 0.55f);
+    const float minWidth = std::min(fontSize * 12.0f, maxWidth);
+    const float width = std::clamp(preferredWidth > 0.0f ? preferredWidth : fontSize * 18.0f, minWidth, maxWidth);
+
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, {0.08f, 0.10f, 0.14f, 1.0f});
+    if (ImGui::BeginChild("Remote explorer", {width, 0.0f},
+                          ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding)) {
+        DrawRemoteMoleculePanel();
+    }
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
+    ImGui::SameLine(0.0f, 0.0f);
+    const float delta = DrawSidebarResizeGrip("##Resize remote explorer",
+        "Drag to resize the remote file sidebar", std::max(1.0f, available.y));
+    if (delta != 0.0f) preferredWidth = std::clamp(width + delta, minWidth, maxWidth);
+    ImGui::SameLine(0.0f, 0.0f);
+    if (ImGui::BeginChild("Molecule area", {}, ImGuiChildFlags_None,
+                          ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse)) {
+        DrawMoleculeArea(tabs);
+    }
+    ImGui::EndChild();
+}
+#endif
 }
 
 void DrawMainWindow(MoleculeTabs& tabs) {
@@ -273,14 +373,11 @@ void DrawMainWindow(MoleculeTabs& tabs) {
     if (visible) {
         DrawToolbar(tabs.Active());
         tabs.Draw();
-        if (auto* view = tabs.Active()) {
-            ImGui::PushID(view);
-            DrawMoleculeWorkspace(*view);
-            ImGui::PopID();
-        } else {
-            ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 12.0f);
-            ImGui::TextDisabled("Drop molecule files here or use + to open a file.");
-        }
+#ifdef ORBITAL_HAS_SFTP
+        if (IsRemoteMoleculePanelOpen()) DrawWorkspaceWithRemotePanel(tabs);
+        else
+#endif
+            DrawMoleculeArea(tabs);
     }
     ImGui::End();
 }

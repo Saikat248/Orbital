@@ -6,6 +6,10 @@
 #include "raylib.h"
 #include "viewport/OrbViewWindow.h"
 
+#ifdef ORBITAL_HAS_SFTP
+#include "RemoteMoleculePanel.h"
+#endif
+
 #include <algorithm>
 #include <array>
 #include <cfloat>
@@ -554,6 +558,7 @@ bool DrawMenus(MoleculeTabs& tabs) {
     static ExportDialog exportDialog;
     auto& openDialog = MoleculePicker();
     static bool showDebugLog = false;
+    static bool showCoordinates = false;
     const auto& io = ImGui::GetIO();
     auto* view = tabs.Active();
     const bool exporting = view && view->IsExportPreviewActive();
@@ -591,6 +596,16 @@ bool DrawMenus(MoleculeTabs& tabs) {
     if (ImGui::BeginMenu("File")) {
         if (ImGui::MenuItem("Open...", io.ConfigMacOSXBehaviors ? "Cmd+O" : "Ctrl+O"))
             OpenMoleculePicker(view);
+#ifdef ORBITAL_HAS_SFTP
+        if (ImGui::MenuItem("Open Remote by SFTP...", nullptr, IsRemoteMoleculePanelOpen(), !modalActive)) {
+            ToggleRemoteMoleculePanel();
+        }
+#elif !defined(__EMSCRIPTEN__)
+        ImGui::MenuItem("Open Remote by SFTP...", nullptr, false, false);
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) {
+            ImGui::SetTooltip("Install the libssh development package and rebuild to enable SFTP.");
+        }
+#endif
         ImGui::Separator();
         if (ImGui::BeginMenu("Export", view && view->CanExportScene())) {
             if (ImGui::MenuItem("PNG")) exportDialog.Open(SceneExportFormat::Png, view->LastExportDirectory());
@@ -646,6 +661,8 @@ bool DrawMenus(MoleculeTabs& tabs) {
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Extension")) {
+        if (ImGui::MenuItem("Coordinates...", nullptr, false, view != nullptr && !view->DisplayedCoordinatesXyz().empty()))
+            showCoordinates = true;
         ImGui::MenuItem("Q-Chem", nullptr, false, false);
         ImGui::EndMenu();
     }
@@ -659,6 +676,10 @@ bool DrawMenus(MoleculeTabs& tabs) {
     }
     if (view) exportDialog.Draw(*view);
     openDialog.Draw(tabs);
+#ifdef ORBITAL_HAS_SFTP
+    UpdateRemoteMoleculePanel(tabs, !tabs.IsClosingTab() && !openDialog.IsActive() &&
+                              (!tabs.Active() || !tabs.Active()->IsExportPreviewActive()));
+#endif
     view = tabs.Active();
 #ifdef __EMSCRIPTEN__
     browserUndoAllowed = view && !io.WantTextInput && !view->IsExportPreviewActive() &&
@@ -675,6 +696,47 @@ bool DrawMenus(MoleculeTabs& tabs) {
                 const auto& version = view->CurrentFileVersion();
                 ImGui::Text("ORCA version: %s", version.empty() ? "Unavailable" : version.c_str());
             }
+        }
+        ImGui::End();
+    }
+    if (showCoordinates) {
+        ImGui::SetNextWindowSize({440.0f, 420.0f}, ImGuiCond_FirstUseEver);
+        if (ImGui::Begin("Molecular coordinates", &showCoordinates)) {
+            view = tabs.Active();
+            std::string xyz = view ? view->DisplayedCoordinatesXyz() : std::string{};
+            ImGui::TextDisabled("XYZ format · coordinates in ångströms");
+            if (ImGui::Button("Copy coordinates")) ImGui::SetClipboardText(xyz.c_str());
+            ImGui::SameLine();
+            const auto newlineCount = static_cast<std::size_t>(std::count(xyz.begin(), xyz.end(), '\n'));
+            ImGui::TextDisabled("%zu atoms", !xyz.empty() && newlineCount >= 2 ? newlineCount - 2 : 0);
+            ImGui::Separator();
+            if (ImGui::BeginChild("##xyz-coordinates", ImGui::GetContentRegionAvail(), ImGuiChildFlags_Borders)) {
+                if (view) {
+                    ImGui::Text("%zu", view->VisibleAtoms().size());
+                    const std::string filename = std::filesystem::path(view->CurrentFilePath()).filename().string();
+                    ImGui::TextUnformatted(filename.empty() ? "Orbital coordinates" : filename.c_str());
+                    const float rowHeight = ImGui::GetTextLineHeightWithSpacing();
+                    const float regionWidth = ImGui::GetContentRegionAvail().x;
+                    const float columnWidth = std::max(60.0f, (regionWidth - 130.0f) / 3.0f);
+                    const float rightEdge = ImGui::GetCursorPosX() + regionWidth;
+                    const float firstColumnX = rightEdge - columnWidth * 3.0f;
+                    for (std::size_t i = 0; i < view->VisibleAtoms().size(); ++i) {
+                        const Atom& atom = view->VisibleAtoms()[i];
+                        const float rowY = ImGui::GetCursorPosY();
+                        ImGui::TextUnformatted(atom.type.c_str());
+                        const float values[] = {atom.x, atom.y, atom.z};
+                        for (int column = 0; column < 3; ++column) {
+                            const std::string value = TextFormat("%.5f", values[column]);
+                            const float left = firstColumnX + columnWidth * column;
+                            ImGui::SetCursorPos({left + columnWidth - ImGui::CalcTextSize(value.c_str()).x, rowY});
+                            ImGui::TextUnformatted(value.c_str());
+                        }
+                        ImGui::SetCursorPosY(rowY + rowHeight);
+                    }
+                    ImGui::Dummy({regionWidth, 1.0f});
+                }
+            }
+            ImGui::EndChild();
         }
         ImGui::End();
     }

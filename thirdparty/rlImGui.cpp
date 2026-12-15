@@ -112,6 +112,8 @@ void ReloadFonts(void)
         UnloadTexture(platData->FontTexture);
     }
     platData->FontTexture = LoadTextureFromImage(image);
+    // ImGui and ImPlot use the atlas's baked line textures for anti-aliasing.
+    SetTextureFilter(platData->FontTexture, TEXTURE_FILTER_BILINEAR);
     UnloadImage(image);
     io.Fonts->TexID = static_cast<ImTextureID>(platData->FontTexture.id);
 }

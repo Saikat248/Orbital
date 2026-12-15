@@ -1459,6 +1459,16 @@ int InitPlatform(void)
     // Initialize graphic device: display/window and graphic context
     //----------------------------------------------------------------------------
     glfwDefaultWindowHints();                       // Set default windows hints
+#if defined(RAYLIB_DESKTOP_APP_ID)
+    // Match the desktop entry so Linux shells can group and identify the running window.
+    #if defined(GLFW_WAYLAND_APP_ID)
+    glfwWindowHintString(GLFW_WAYLAND_APP_ID, RAYLIB_DESKTOP_APP_ID);
+    #endif
+    #if defined(GLFW_X11_CLASS_NAME)
+    glfwWindowHintString(GLFW_X11_CLASS_NAME, RAYLIB_DESKTOP_APP_ID);
+    glfwWindowHintString(GLFW_X11_INSTANCE_NAME, RAYLIB_DESKTOP_APP_ID);
+    #endif
+#endif
     //glfwWindowHint(GLFW_RED_BITS, 8);             // Framebuffer red color component bits
     //glfwWindowHint(GLFW_GREEN_BITS, 8);           // Framebuffer green color component bits
     //glfwWindowHint(GLFW_BLUE_BITS, 8);            // Framebuffer blue color component bits

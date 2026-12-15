@@ -1,5 +1,7 @@
 #include "OrcaOutputParser.h"
 
+#include "core/AbsorptionSpectrum.h"
+
 #include <algorithm>
 #include <charconv>
 #include <cmath>
@@ -188,6 +190,71 @@ private:
     std::vector<VibrationalMode*> normalColumns;
     std::size_t normalAtomCount = 0;
     std::size_t normalRow = 0;
+};
+
+class ElectricDipoleSpectrum {
+public:
+    void Reset() {
+        transitions.clear();
+        section = Section::None;
+    }
+
+    void ReadLine(std::string_view text) {
+        if (text == "ABSORPTION SPECTRUM VIA TRANSITION ELECTRIC DIPOLE MOMENTS") {
+            section = Section::Header;
+            return;
+        }
+        if (section == Section::None || IsDivider(text) || text.starts_with('(')) return;
+        if (text.empty()) {
+            if (section != Section::Header && !transitions.empty()) section = Section::None;
+            return;
+        }
+
+        std::istringstream fields{std::string(text)};
+        if (section == Section::Header) {
+            std::string column;
+            fields >> column;
+            if (column == "State" || column == "Transition") {
+                transitions.clear();
+                section = column == "State" ? Section::StateRows : Section::TransitionRows;
+            } else {
+                section = Section::None;
+            }
+            return;
+        }
+
+        AbsorptionTransition transition{};
+        double wavenumber = 0.0;
+        double wavelength = 0.0;
+        if (section == Section::StateRows) {
+            int state = 0;
+            if (!(fields >> state >> wavenumber >> wavelength >> transition.oscillatorStrength) || state < 1) {
+                section = Section::None;
+                return;
+            }
+            transition.label = std::to_string(state);
+            transition.energyEv = wavenumber * (PhotonEvNanometers / 1.0e7);
+        } else {
+            std::string initial, arrow, final;
+            if (!(fields >> initial >> arrow >> final >> transition.energyEv >> wavenumber >> wavelength >>
+                  transition.oscillatorStrength) || arrow != "->") {
+                section = Section::None;
+                return;
+            }
+            transition.label = initial + " -> " + final;
+        }
+        if (std::isfinite(transition.energyEv) && transition.energyEv > 0.0 &&
+            std::isfinite(transition.oscillatorStrength) && transition.oscillatorStrength >= 0.0) {
+            transitions.push_back(std::move(transition));
+        }
+    }
+
+    std::vector<AbsorptionTransition> TakeTransitions() { return std::move(transitions); }
+
+private:
+    enum class Section { None, Header, StateRows, TransitionRows };
+    Section section = Section::None;
+    std::vector<AbsorptionTransition> transitions;
 };
 
 class OrbitalEnergies {
@@ -482,6 +549,7 @@ std::optional<ParsedMolecule> ParseOrcaOutput(std::istream& file) {
     MoleculeFrame* referenceGeometry = nullptr;
     ParsedMolecule result{MoleculeFileType::OrcaOutput, {}, {}, {}};
     VibrationalSpectrum spectrum;
+    ElectricDipoleSpectrum absorptionSpectrum;
     OrbitalEnergies orbitals;
     PrintedOrbitals printedOrbitals;
     std::string line;
@@ -499,6 +567,7 @@ std::optional<ParsedMolecule> ParseOrcaOutput(std::istream& file) {
         if (IsOptimizationCycle(heading)) {
             referenceGeometry = nullptr;
             spectrum.Reset();
+            absorptionSpectrum.Reset();
             orbitals.Reset();
             printedOrbitals.ResetOrbitals();
             if (!hasOptimizationCycles) result.trajectory = {};
@@ -509,6 +578,7 @@ std::optional<ParsedMolecule> ParseOrcaOutput(std::istream& file) {
         } else if (heading == "FINAL ENERGY EVALUATION AT THE STATIONARY POINT") {
             referenceGeometry = nullptr;
             spectrum.Reset();
+            absorptionSpectrum.Reset();
             orbitals.Reset();
             printedOrbitals.ResetOrbitals();
             stationaryPoint = true;
@@ -519,6 +589,7 @@ std::optional<ParsedMolecule> ParseOrcaOutput(std::istream& file) {
             awaitingCoordinates = false;
             referenceGeometry = nullptr;
             spectrum.Reset();
+            absorptionSpectrum.Reset();
             orbitals.Reset();
             printedOrbitals.ResetOrbitals();
             auto atoms = ReadCoordinates(file);
@@ -539,6 +610,7 @@ std::optional<ParsedMolecule> ParseOrcaOutput(std::istream& file) {
         }
         if (referenceGeometry) {
             spectrum.ReadLine(text, referenceGeometry->atoms.size());
+            absorptionSpectrum.ReadLine(text);
         }
         orbitals.ReadLine(text);
         printedOrbitals.ReadLine(line, referenceGeometry ? std::span<const Atom>(referenceGeometry->atoms) :
@@ -550,8 +622,9 @@ std::optional<ParsedMolecule> ParseOrcaOutput(std::istream& file) {
         result.analysis.vibrationalModes = spectrum.TakeModes();
         result.analysis.orbitals = orbitals.TakeOrbitals();
         result.analysis.wavefunction = printedOrbitals.TakeWavefunction();
+        result.analysis.absorptionTransitions = absorptionSpectrum.TakeTransitions();
         if (!result.analysis.geometry && (!result.analysis.vibrationalModes.empty() || !result.analysis.orbitals.empty() ||
-                                         result.analysis.wavefunction)) {
+                                         result.analysis.wavefunction || !result.analysis.absorptionTransitions.empty())) {
             result.analysis.geometry = *referenceGeometry;
         }
     }

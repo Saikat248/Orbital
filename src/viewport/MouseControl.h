@@ -11,7 +11,7 @@
 void MouseRotation(std::optional<Vector2>& lastPosition, Vector2 mousePosition, bool enabled,
                    bool canStartDrag, bool mouseInWindow, bool& dragging, Quaternion& target,
                    Quaternion& rotation);
-void MouseZoom(bool &mouseInWindow, bool &Focused, bool &windowHovered, Camera3D &Camera);
+void MouseZoom(bool &mouseInWindow, bool &Focused, bool &windowHovered, Camera3D &Camera, float maxZoom);
 void MousePan(Vector2 &lastMousePos, Vector2 &mousePos, bool &rotationMode, bool &isPanning,
               bool &Focused, bool &mouseInWindow, bool &windowHovered, Camera3D &Camera,
               float viewportHeight);

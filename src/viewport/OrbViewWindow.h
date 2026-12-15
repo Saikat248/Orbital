@@ -197,6 +197,7 @@ private:
     Background renderedBackground = Background::Dark;
     MoleculeRadii moleculeRadii;
     float atomOpacity = 1.0f;
+    float maxZoomDistance = 50.0f;
     std::optional<std::size_t> lastMeasuredAtom;
     std::optional<Vector2> pendingMeasurementClick;
     bool pendingMeasurementDoubleClick = false;

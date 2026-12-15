@@ -51,11 +51,10 @@ void MouseRotation(std::optional<Vector2>& lastPosition, Vector2 mousePosition, 
     }
 }
 
-void MouseZoom(bool &mouseInWindow, bool &Focused, bool &windowHovered, Camera3D &Camera) {
+void MouseZoom(bool &mouseInWindow, bool &Focused, bool &windowHovered, Camera3D &Camera, float maxZoom) {
     // Handle zoom - also check if mouse is in window and window is focused
     const float ZoomSpeed = 1.0f;
     float minZoom = 2.0f; // Minimum distance from target
-    float maxZoom = 50.0f; // Maximum distance from target
     float wheelMove = GetMouseWheelMove();
     if (wheelMove != 0.0f && mouseInWindow && (Focused || windowHovered)) {
         Vector3 direction = Vector3Subtract(Camera.position, Camera.target);

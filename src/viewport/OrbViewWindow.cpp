@@ -289,7 +289,9 @@ bool OrbViewWindow::OpenMolecule(const std::string& path) {
     for (const auto& atom : CurrentAtoms())
         radius = std::max(radius, Vector3Distance({atom.x, atom.y, atom.z}, com));
     Camera.target = com;
-    Camera.position = Vector3Add(com, {0.0f, 0.0f, std::max(6.0f, (radius + 0.8f) * 3.0f)});
+    const float initialDistance = std::max(6.0f, (radius + 0.8f) * 3.0f);
+    Camera.position = Vector3Add(com, {0.0f, 0.0f, initialDistance});
+    maxZoomDistance = std::max(50.0f, initialDistance * 3.0f);
     return true;
 }
 
@@ -750,7 +752,7 @@ void OrbViewWindow::Update() {
         MousePan(lastPanPosition, mousePos, rotationMode, isPanning, Focused, mouseInWindow, windowHovered,
                  Camera, static_cast<float>(height));
     }
-    MouseZoom(mouseInWindow, Focused, windowHovered, Camera);
+    MouseZoom(mouseInWindow, Focused, windowHovered, Camera, maxZoomDistance);
     const bool cameraMoved = Vector4DistanceSqr(previousRotation, rotation) > 0.0f ||
                              Vector3DistanceSqr(previousPosition, Camera.position) > 0.0f;
     if (cameraMoved) {

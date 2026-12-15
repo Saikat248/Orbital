@@ -14,9 +14,56 @@
 #include <cstdlib>
 #include <filesystem>
 #include <string>
+#include <utility>
 #include <vector>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 namespace {
+#ifdef __EMSCRIPTEN__
+struct BrowserMoleculeSelection {
+    std::string path;
+    bool staged;
+};
+
+std::vector<BrowserMoleculeSelection> browserMoleculeSelections;
+bool browserUndoAllowed = false;
+bool browserUndoRequested = false;
+
+EM_JS(void, OpenBrowserMoleculePicker, (), {
+    Module['openMoleculePicker'](async (file) => {
+        let directory;
+        let path;
+        let staged = false;
+        try {
+            const name = file.name.replaceAll('/', '_');
+            if (!name || name === '.' || name === '..') throw new Error('Invalid molecule filename');
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            const id = (Module['moleculeImportId'] || 0) + 1;
+            Module['moleculeImportId'] = id;
+            directory = '/tmp/orbital-molecule-' + id;
+            FS.mkdir(directory);
+            path = directory + '/' + name;
+            FS.writeFile(path, bytes, {canOwn: true});
+            staged = true;
+        } catch (error) {
+            console.error('Could not read molecule file:', error);
+            if (path && FS.analyzePath(path).exists) FS.unlink(path);
+            if (directory && FS.analyzePath(directory).exists) FS.rmdir(directory);
+        }
+
+        const result = stringToNewUTF8(staged ? path : file.name);
+        try {
+            _OrbitalBrowserMoleculeSelected(result, staged ? 1 : 0);
+        } finally {
+            _free(result);
+        }
+    });
+});
+#endif
+
 class OrbitalFileDialog : public IGFD::FileDialog {
 public:
     OrbitalFileDialog() {
@@ -31,6 +78,7 @@ public:
     }
 };
 
+#ifndef __EMSCRIPTEN__
 class OpenFileDialog : public OrbitalFileDialog {
 protected:
     void m_SelectableItem(int, std::shared_ptr<IGFD::FileInfos> file, bool selected,
@@ -48,6 +96,7 @@ protected:
         }
     }
 };
+#endif
 
 class ExportFolderDialog : public OrbitalFileDialog {
 public:
@@ -68,11 +117,31 @@ protected:
 };
 
 struct OpenMoleculeDialog {
+    static constexpr const char* ErrorTitle = "Could not open molecule";
+    std::vector<std::string> failedPaths;
+
+#ifdef __EMSCRIPTEN__
+    bool IsActive() const { return !failedPaths.empty(); }
+
+    void LoadBrowserSelections(MoleculeTabs& tabs) {
+        for (const auto& selection : browserMoleculeSelections) {
+            if (!selection.staged) {
+                failedPaths.push_back(selection.path);
+                continue;
+            }
+
+            const std::filesystem::path path(selection.path);
+            Load(tabs, selection.path, path.filename().string());
+            std::error_code error;
+            std::filesystem::remove(path, error);
+            std::filesystem::remove(path.parent_path(), error);
+        }
+        browserMoleculeSelections.clear();
+    }
+#else
     static constexpr const char* PickerKey = "orbital_open_molecule";
     static constexpr const char* OpenTitle = "Open Molecule";
-    static constexpr const char* ErrorTitle = "Could not open molecule";
     OpenFileDialog picker;
-    std::vector<std::string> failedPaths;
     bool opening = false;
 
     bool IsActive() const {
@@ -89,12 +158,14 @@ struct OpenMoleculeDialog {
         picker.OpenDialog(PickerKey, OpenTitle, "Molecule files{.xyz,.out,.cube,.cub},.*", config);
         opening = true;
     }
+#endif
 
-    void Load(MoleculeTabs& tabs, const std::string& path) {
-        if (!tabs.Open(path)) failedPaths.push_back(path);
+    void Load(MoleculeTabs& tabs, const std::string& path, const std::string& displayName = {}) {
+        if (!tabs.Open(path)) failedPaths.push_back(displayName.empty() ? path : displayName);
     }
 
-    void Draw(MoleculeTabs& tabs) {
+    void Draw([[maybe_unused]] MoleculeTabs& tabs) {
+#ifndef __EMSCRIPTEN__
         if (opening) {
             ImGui::OpenPopup(OpenTitle);
             opening = false;
@@ -112,6 +183,7 @@ struct OpenMoleculeDialog {
                 ImGui::EndPopup();
             }
         }
+#endif
         if (!failedPaths.empty()) {
             ImGui::OpenPopup(ErrorTitle);
             if (ImGui::BeginPopupModal(ErrorTitle, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
@@ -355,9 +427,26 @@ void DrawIsosurfaceMenu(OrbViewWindow& view) {
 }
 }
 
-void OpenMoleculePicker(const OrbViewWindow* view) {
+#ifdef __EMSCRIPTEN__
+extern "C" EMSCRIPTEN_KEEPALIVE void OrbitalBrowserMoleculeSelected(const char* path, int staged) {
+    if (path) browserMoleculeSelections.push_back({path, staged != 0});
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE int OrbitalBrowserRequestUndo() {
+    if (!browserUndoAllowed) return 0;
+    browserUndoRequested = true;
+    return 1;
+}
+#endif
+
+void OpenMoleculePicker([[maybe_unused]] const OrbViewWindow* view) {
     auto& picker = MoleculePicker();
-    if (!picker.IsActive()) picker.Open(view ? view->CurrentFilePath() : "");
+    if (picker.IsActive()) return;
+#ifdef __EMSCRIPTEN__
+    OpenBrowserMoleculePicker();
+#else
+    picker.Open(view ? view->CurrentFilePath() : "");
+#endif
 }
 
 bool DrawMenus(MoleculeTabs& tabs) {
@@ -368,9 +457,17 @@ bool DrawMenus(MoleculeTabs& tabs) {
     auto* view = tabs.Active();
     const bool exporting = view && view->IsExportPreviewActive();
     const bool modalActive = exporting || tabs.IsClosingTab() || openDialog.IsActive();
+#ifdef __EMSCRIPTEN__
+    if (std::exchange(browserUndoRequested, false) && view && !io.WantTextInput && !modalActive)
+        view->Undo();
+    if (!modalActive) {
+        openDialog.LoadBrowserSelections(tabs);
+        view = tabs.Active();
+    }
+#endif
     if (IsFileDropped()) {
         const FilePathList files = LoadDroppedFiles();
-        if (!modalActive) {
+        if (!modalActive && !openDialog.IsActive()) {
             for (unsigned int i = 0; i < files.count; ++i)
                 openDialog.Load(tabs, files.paths[i]);
         }
@@ -382,7 +479,9 @@ bool DrawMenus(MoleculeTabs& tabs) {
         if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_O, ImGuiInputFlags_RouteGlobal))
             OpenMoleculePicker(view);
         if (view) {
+#ifndef __EMSCRIPTEN__
             if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z, ImGuiInputFlags_RouteGlobal)) view->Undo();
+#endif
             if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_R, ImGuiInputFlags_RouteGlobal)) view->Redo();
         }
     }
@@ -460,6 +559,10 @@ bool DrawMenus(MoleculeTabs& tabs) {
     if (view) exportDialog.Draw(*view);
     openDialog.Draw(tabs);
     view = tabs.Active();
+#ifdef __EMSCRIPTEN__
+    browserUndoAllowed = view && !io.WantTextInput && !view->IsExportPreviewActive() &&
+                         !tabs.IsClosingTab() && !openDialog.IsActive();
+#endif
     if (showDebugLog) {
         ImGui::SetNextWindowSize({360.0f, 140.0f}, ImGuiCond_FirstUseEver);
         if (ImGui::Begin("Debug Log", &showDebugLog)) {

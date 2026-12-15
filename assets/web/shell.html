@@ -40,15 +40,81 @@
         [hidden] {
             display: none !important;
         }
+        #file-picker {
+            color: inherit;
+            background: #19212e;
+            border: 1px solid #334052;
+            border-radius: 8px;
+            padding: 16px;
+        }
+        #file-picker button {
+            margin: 2px;
+            padding: 8px 12px;
+            font: inherit;
+        }
     </style>
 </head>
 <body>
     <canvas id="canvas" aria-label="Orbital molecular workspace" oncontextmenu="event.preventDefault()"></canvas>
     <div id="status" role="status">Loading Orbital…</div>
+    <input id="molecule-file" type="file" accept=".xyz,.out,.cube,.cub" hidden>
+    <dialog id="file-picker" aria-label="Open molecule">
+        <form method="dialog">
+            <button id="choose-molecule" type="button">Choose file…</button>
+            <button>Cancel</button>
+        </form>
+    </dialog>
     <script>
         const loadingStatus = document.getElementById('status');
+        const moleculeFile = document.getElementById('molecule-file');
+        const filePicker = document.getElementById('file-picker');
+        const macKeyboard = /^mac/i.test(navigator.userAgentData?.platform || navigator.platform);
+
+        document.getElementById('choose-molecule').onclick = () => moleculeFile.click();
+        moleculeFile.addEventListener('cancel', () => filePicker.close());
+        window.addEventListener('keydown', event => {
+            if (filePicker.open) {
+                event.stopImmediatePropagation();
+                return;
+            }
+
+            const primaryModifier = macKeyboard ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+            if (!primaryModifier || event.altKey || event.shiftKey || event.isComposing ||
+                event.repeat || event.defaultPrevented || event.key.toLowerCase() !== 'z') return;
+            if (event.target instanceof HTMLElement &&
+                (event.target.isContentEditable || event.target.matches('input, textarea'))) return;
+
+            if (Module['_OrbitalBrowserRequestUndo']?.()) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        }, true);
+
         var Module = {
             canvas: document.getElementById('canvas'),
+            macKeyboard,
+            openMoleculePicker(importFile) {
+                if (filePicker.open) return;
+
+                moleculeFile.value = '';
+                moleculeFile.onchange = () => {
+                    const file = moleculeFile.files[0];
+                    moleculeFile.value = '';
+                    filePicker.close();
+                    if (file) importFile(file);
+                };
+
+                if (typeof moleculeFile.showPicker === 'function') {
+                    try {
+                        moleculeFile.showPicker();
+                        return;
+                    } catch (error) {
+                        if (error.name !== 'NotAllowedError') console.error(error);
+                    }
+                }
+                // A browser can require a direct DOM click to grant picker activation.
+                filePicker.showModal();
+            },
             setStatus(message) {
                 loadingStatus.textContent = message ? 'Loading Orbital…' : '';
                 loadingStatus.hidden = !message;

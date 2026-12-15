@@ -16,6 +16,10 @@
 #include <optional>
 #include <string>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 namespace {
 using AnalysisPanel = OrbViewWindow::AnalysisPanel;
 
@@ -120,6 +124,9 @@ void DrawToolbar(OrbViewWindow* view) {
 
 void InitOrbitalUi() {
     rlImGuiBeginInitImGui();
+#ifdef __EMSCRIPTEN__
+    ImGui::GetIO().ConfigMacOSXBehaviors = EM_ASM_INT({ return Module['macKeyboard'] ? 1 : 0; }) != 0;
+#endif
     ImGui::StyleColorsDark();
     const std::string fontPath = std::string(GetApplicationDirectory()) + "Inter-Regular.ttf";
     if (FileExists(fontPath.c_str())) {

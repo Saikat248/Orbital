@@ -467,6 +467,10 @@ void OrbViewWindow::DrawLabels(const std::vector<Atom>& atoms, int width, int he
         if (font.texture.id == 0) {
             if (const char* home = std::getenv("HOME")) {
                 const std::string path = std::string(home) + "/.orbital/font/Inter-Bold.ttf";
+                if (FileExists(path.c_str())) font = LoadFont(path.c_str());
+            }
+            if (font.texture.id == 0 || font.texture.id == GetFontDefault().texture.id) {
+                const std::string path = std::string(GetApplicationDirectory()) + "Inter-Bold.ttf";
                 font = LoadFont(path.c_str());
             }
             if (font.texture.id == 0) font = GetFontDefault();

@@ -81,21 +81,25 @@ add_executable(Orbital
     src/viewport/MouseControl.cpp
 )
 target_link_libraries(Orbital PRIVATE orbital_render orbital_file_dialog)
+set(orbital_font_dir "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/font")
 if(EMSCRIPTEN)
     set(orbital_web_shell "${CMAKE_CURRENT_SOURCE_DIR}/assets/web/shell.html")
-    set_property(TARGET Orbital APPEND PROPERTY LINK_DEPENDS "${orbital_web_shell}")
+    set_property(TARGET Orbital APPEND PROPERTY LINK_DEPENDS
+        "${orbital_web_shell}" "${orbital_font_dir}/Inter-Regular.ttf" "${orbital_font_dir}/Inter-Bold.ttf")
     target_link_options(Orbital PRIVATE
         "--shell-file=${orbital_web_shell}"
         "--preload-file=${CMAKE_CURRENT_SOURCE_DIR}/trj.xyz@/trj.xyz"
-        "--preload-file=${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/font/Inter-Regular.ttf@/Inter-Regular.ttf"
+        "--preload-file=${orbital_font_dir}/Inter-Regular.ttf@/Inter-Regular.ttf"
+        "--preload-file=${orbital_font_dir}/Inter-Bold.ttf@/Inter-Bold.ttf"
         "-sALLOW_MEMORY_GROWTH=1" "-sMIN_WEBGL_VERSION=2" "-sMAX_WEBGL_VERSION=2" "-sMINIFY_HTML=0"
     )
 else()
     file(GENERATE OUTPUT "$<TARGET_FILE_DIR:Orbital>/trj.xyz" INPUT "${CMAKE_CURRENT_SOURCE_DIR}/trj.xyz")
     add_custom_command(TARGET Orbital POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/font/Inter-Regular.ttf"
-            "$<TARGET_FILE_DIR:Orbital>/Inter-Regular.ttf"
+            "${orbital_font_dir}/Inter-Regular.ttf"
+            "${orbital_font_dir}/Inter-Bold.ttf"
+            "$<TARGET_FILE_DIR:Orbital>"
         VERBATIM
     )
 endif()

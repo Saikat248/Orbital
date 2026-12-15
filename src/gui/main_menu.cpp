@@ -1,18 +1,20 @@
 #include "main_menu.h"
 
+#include "MoleculeTabs.h"
 #include "imgui.h"
 #include "ImGuiFileDialog/ImGuiFileDialog.h"
 #include "parser/MoleculeParser.h"
+#include "raylib.h"
 #include "viewport/OrbViewWindow.h"
 
 #include <algorithm>
 #include <array>
 #include <cfloat>
-#include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace {
 class OrbitalFileDialog : public IGFD::FileDialog {
@@ -32,18 +34,12 @@ public:
 class OpenFileDialog : public OrbitalFileDialog {
 protected:
     void m_SelectableItem(int, std::shared_ptr<IGFD::FileInfos> file, bool selected,
-                          const char* format, ...) override {
+                          const char* label, ...) override {
         if (!file) return;
 
         auto& dialog = m_FileDialogInternal;
         auto& files = dialog.fileManager;
-        std::va_list args;
-        va_start(args, format);
-        std::vsnprintf(files.variadicBuffer, sizeof(files.variadicBuffer), format, args);
-        va_end(args);
-
-        if (!ImGui::Selectable(files.variadicBuffer, selected, ImGuiSelectableFlags_SpanAllColumns,
-                               {-1.0f, 0.0f})) return;
+        if (!ImGui::Selectable(label, selected, ImGuiSelectableFlags_SpanAllColumns)) return;
         if (file->fileType.isDir()) {
             files.puPathClicked = files.SelectDirectory(file);
         } else {
@@ -76,12 +72,11 @@ struct OpenMoleculeDialog {
     static constexpr const char* OpenTitle = "Open Molecule";
     static constexpr const char* ErrorTitle = "Could not open molecule";
     OpenFileDialog picker;
-    std::string pendingPath;
-    std::string failedPath;
+    std::vector<std::string> failedPaths;
     bool opening = false;
 
     bool IsActive() const {
-        return opening || picker.IsOpened(PickerKey) || !pendingPath.empty() || !failedPath.empty();
+        return opening || picker.IsOpened(PickerKey) || !failedPaths.empty();
     }
 
     void Open(const std::string& currentPath) {
@@ -91,15 +86,15 @@ struct OpenMoleculeDialog {
         config.path = !error && std::filesystem::is_directory(folder, error) ? folder.string() : ".";
         config.flags = ImGuiFileDialogFlags_NoDialog | ImGuiFileDialogFlags_DontShowHiddenFiles |
                        ImGuiFileDialogFlags_CaseInsensitiveExtention | ImGuiFileDialogFlags_ReadOnlyFileNameField;
-        picker.OpenDialog(PickerKey, OpenTitle, "Molecule files{.xyz,.out,.cube},.*", config);
+        picker.OpenDialog(PickerKey, OpenTitle, "Molecule files{.xyz,.out,.cube,.cub},.*", config);
         opening = true;
     }
 
-    void Load(OrbViewWindow& view, const std::string& path) {
-        if (!view.OpenMolecule(path)) failedPath = path;
+    void Load(MoleculeTabs& tabs, const std::string& path) {
+        if (!tabs.Open(path)) failedPaths.push_back(path);
     }
 
-    void Draw(OrbViewWindow& view) {
+    void Draw(MoleculeTabs& tabs) {
         if (opening) {
             ImGui::OpenPopup(OpenTitle);
             opening = false;
@@ -109,43 +104,23 @@ struct OpenMoleculeDialog {
             ImGui::SetNextWindowSizeConstraints({380.0f, 260.0f}, {FLT_MAX, FLT_MAX});
             if (ImGui::BeginPopupModal(OpenTitle)) {
                 if (picker.Display(PickerKey, ImGuiWindowFlags_None, {}, ImGui::GetContentRegionAvail())) {
-                    if (picker.IsOk()) {
-                        const auto file = picker.GetFilePathName(IGFD_ResultMode_KeepInputFile);
-                        if (view.CanUndo()) pendingPath = file;
-                        else Load(view, file);
-                    }
+                    if (picker.IsOk())
+                        Load(tabs, picker.GetFilePathName(IGFD_ResultMode_KeepInputFile));
                     picker.Close();
                     ImGui::CloseCurrentPopup();
                 }
                 ImGui::EndPopup();
             }
         }
-        if (!pendingPath.empty()) {
-            ImGui::OpenPopup("Discard molecule edits?");
-            if (ImGui::BeginPopupModal("Discard molecule edits?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
-                ImGui::TextUnformatted("Opening another file will discard edits to the current molecule.");
-                if (ImGui::Button("Open file")) {
-                    Load(view, pendingPath);
-                    pendingPath.clear();
-                    ImGui::CloseCurrentPopup();
-                }
-                ImGui::SameLine();
-                if (ImGui::Button("Cancel")) {
-                    pendingPath.clear();
-                    ImGui::CloseCurrentPopup();
-                }
-                ImGui::EndPopup();
-            }
-        }
-        if (!failedPath.empty()) {
+        if (!failedPaths.empty()) {
             ImGui::OpenPopup(ErrorTitle);
             if (ImGui::BeginPopupModal(ErrorTitle, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
                 ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 360.0f);
                 ImGui::TextWrapped("Choose a readable XYZ, ORCA output, or Gaussian cube file.");
-                ImGui::TextWrapped("%s", failedPath.c_str());
+                for (const auto& path : failedPaths) ImGui::TextWrapped("%s", path.c_str());
                 ImGui::PopTextWrapPos();
                 if (ImGui::Button("Close")) {
-                    failedPath.clear();
+                    failedPaths.clear();
                     ImGui::CloseCurrentPopup();
                 }
                 ImGui::EndPopup();
@@ -153,6 +128,11 @@ struct OpenMoleculeDialog {
         }
     }
 };
+
+OpenMoleculeDialog& MoleculePicker() {
+    static OpenMoleculeDialog picker;
+    return picker;
+}
 
 struct ExportDialog {
     static constexpr const char* PickerKey = "orbital_export_folder";
@@ -375,73 +355,92 @@ void DrawIsosurfaceMenu(OrbViewWindow& view) {
 }
 }
 
-bool DrawMenus(OrbViewWindow& view) {
+void OpenMoleculePicker(const OrbViewWindow* view) {
+    auto& picker = MoleculePicker();
+    if (!picker.IsActive()) picker.Open(view ? view->CurrentFilePath() : "");
+}
+
+bool DrawMenus(MoleculeTabs& tabs) {
     static ExportDialog exportDialog;
-    static OpenMoleculeDialog openDialog;
+    auto& openDialog = MoleculePicker();
     static bool showDebugLog = false;
     const auto& io = ImGui::GetIO();
-    if (!io.WantTextInput && !view.IsExportPreviewActive() && !openDialog.IsActive()) {
+    auto* view = tabs.Active();
+    const bool exporting = view && view->IsExportPreviewActive();
+    const bool modalActive = exporting || tabs.IsClosingTab() || openDialog.IsActive();
+    if (IsFileDropped()) {
+        const FilePathList files = LoadDroppedFiles();
+        if (!modalActive) {
+            for (unsigned int i = 0; i < files.count; ++i)
+                openDialog.Load(tabs, files.paths[i]);
+        }
+        UnloadDroppedFiles(files);
+        view = tabs.Active();
+    }
+    if (!io.WantTextInput && !modalActive && !openDialog.IsActive()) {
         // ImGui maps the physical Command key to ImGuiMod_Ctrl on macOS.
         if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_O, ImGuiInputFlags_RouteGlobal))
-            openDialog.Open(view.CurrentFilePath());
-        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z, ImGuiInputFlags_RouteGlobal)) view.Undo();
-        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_R, ImGuiInputFlags_RouteGlobal)) view.Redo();
+            OpenMoleculePicker(view);
+        if (view) {
+            if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z, ImGuiInputFlags_RouteGlobal)) view->Undo();
+            if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_R, ImGuiInputFlags_RouteGlobal)) view->Redo();
+        }
     }
 
     bool exitRequested = false;
     if (ImGui::BeginMenu("File")) {
         if (ImGui::MenuItem("Open...", io.ConfigMacOSXBehaviors ? "Cmd+O" : "Ctrl+O"))
-            openDialog.Open(view.CurrentFilePath());
+            OpenMoleculePicker(view);
         ImGui::Separator();
-        if (ImGui::BeginMenu("Export", view.CanExportScene())) {
-            if (ImGui::MenuItem("PNG")) exportDialog.Open(SceneExportFormat::Png, view.LastExportDirectory());
-            if (ImGui::MenuItem("PDF")) exportDialog.Open(SceneExportFormat::Pdf, view.LastExportDirectory());
+        if (ImGui::BeginMenu("Export", view && view->CanExportScene())) {
+            if (ImGui::MenuItem("PNG")) exportDialog.Open(SceneExportFormat::Png, view->LastExportDirectory());
+            if (ImGui::MenuItem("PDF")) exportDialog.Open(SceneExportFormat::Pdf, view->LastExportDirectory());
             ImGui::EndMenu();
         }
         exitRequested = ImGui::MenuItem("Exit");
         ImGui::EndMenu();
     }
-    if (ImGui::BeginMenu("Edit")) {
+    if (ImGui::BeginMenu("Edit", view != nullptr)) {
         const char* undoShortcut = io.ConfigMacOSXBehaviors ? "Cmd+Z" : "Ctrl+Z";
         const char* redoShortcut = io.ConfigMacOSXBehaviors ? "Cmd+R" : "Ctrl+R";
-        if (ImGui::MenuItem("Undo", undoShortcut, false, view.CanUndo())) view.Undo();
-        if (ImGui::MenuItem("Redo", redoShortcut, false, view.CanRedo())) view.Redo();
+        if (ImGui::MenuItem("Undo", undoShortcut, false, view->CanUndo())) view->Undo();
+        if (ImGui::MenuItem("Redo", redoShortcut, false, view->CanRedo())) view->Redo();
         ImGui::Separator();
         ImGui::MenuItem("Cut", nullptr, false, false);
         ImGui::MenuItem("Copy", nullptr, false, false);
         ImGui::MenuItem("Paste", nullptr, false, false);
         ImGui::EndMenu();
     }
-    if (ImGui::BeginMenu("View")) {
-        ImGui::MenuItem("Atom labels", nullptr, &view.showLabels);
+    if (ImGui::BeginMenu("View", view != nullptr)) {
+        ImGui::MenuItem("Atom labels", nullptr, &view->showLabels);
         if (ImGui::MenuItem("Energy plot", nullptr,
-                            view.CurrentAnalysisPanel() == OrbViewWindow::AnalysisPanel::EnergyConvergence)) {
-            view.ToggleEnergyPlot();
+                            view->CurrentAnalysisPanel() == OrbViewWindow::AnalysisPanel::EnergyConvergence)) {
+            view->ToggleEnergyPlot();
         }
         if (ImGui::BeginMenu("Style")) {
             for (const auto style : {MoleculeStyle::Default, MoleculeStyle::VmdCpk, MoleculeStyle::PyMol}) {
-                if (ImGui::MenuItem(MoleculeStyleName(style).data(), nullptr, view.moleculeStyle == style))
-                    view.SetMoleculeStyle(style);
+                if (ImGui::MenuItem(MoleculeStyleName(style).data(), nullptr, view->moleculeStyle == style))
+                    view->SetMoleculeStyle(style);
             }
             ImGui::EndMenu();
         }
         if (ImGui::BeginMenu("Display")) {
             if (ImGui::MenuItem("Ball and Stick", nullptr,
-                                view.displayType == OrbViewWindow::DisplayType::BallAndStick))
-                view.SetDisplayType(OrbViewWindow::DisplayType::BallAndStick);
+                                view->displayType == OrbViewWindow::DisplayType::BallAndStick))
+                view->SetDisplayType(OrbViewWindow::DisplayType::BallAndStick);
             if (ImGui::MenuItem("Wireframe", nullptr,
-                                view.displayType == OrbViewWindow::DisplayType::Wireframe))
-                view.SetDisplayType(OrbViewWindow::DisplayType::Wireframe);
+                                view->displayType == OrbViewWindow::DisplayType::Wireframe))
+                view->SetDisplayType(OrbViewWindow::DisplayType::Wireframe);
             ImGui::EndMenu();
         }
-        DrawRadiusMenu(view);
-        DrawIsosurfaceMenu(view);
+        DrawRadiusMenu(*view);
+        DrawIsosurfaceMenu(*view);
         if (ImGui::BeginMenu("Background")) {
             using Background = OrbViewWindow::Background;
-            if (ImGui::MenuItem("White", nullptr, view.background == Background::White))
-                view.SetBackground(Background::White);
-            if (ImGui::MenuItem("Dark", nullptr, view.background == Background::Dark))
-                view.SetBackground(Background::Dark);
+            if (ImGui::MenuItem("White", nullptr, view->background == Background::White))
+                view->SetBackground(Background::White);
+            if (ImGui::MenuItem("Dark", nullptr, view->background == Background::Dark))
+                view->SetBackground(Background::Dark);
             ImGui::EndMenu();
         }
         ImGui::EndMenu();
@@ -458,17 +457,18 @@ bool DrawMenus(OrbViewWindow& view) {
         ImGui::MenuItem("Debug Log", nullptr, &showDebugLog);
         ImGui::EndMenu();
     }
-    openDialog.Draw(view);
-    exportDialog.Draw(view);
+    if (view) exportDialog.Draw(*view);
+    openDialog.Draw(tabs);
+    view = tabs.Active();
     if (showDebugLog) {
         ImGui::SetNextWindowSize({360.0f, 140.0f}, ImGuiCond_FirstUseEver);
         if (ImGui::Begin("Debug Log", &showDebugLog)) {
-            const auto filename = std::filesystem::path(view.CurrentFilePath()).filename().u8string();
+            const auto filename = view ? std::filesystem::path(view->CurrentFilePath()).filename().u8string() : std::u8string{};
             ImGui::TextWrapped("Filename: %s", filename.empty() ? "No file" :
                 reinterpret_cast<const char*>(filename.c_str()));
-            ImGui::Text("File type: %s", MoleculeFileTypeName(view.CurrentFileType()));
-            if (view.CurrentFileType() == MoleculeFileType::OrcaOutput) {
-                const auto& version = view.CurrentFileVersion();
+            ImGui::Text("File type: %s", MoleculeFileTypeName(view ? view->CurrentFileType() : MoleculeFileType::Unknown));
+            if (view && view->CurrentFileType() == MoleculeFileType::OrcaOutput) {
+                const auto& version = view->CurrentFileVersion();
                 ImGui::Text("ORCA version: %s", version.empty() ? "Unavailable" : version.c_str());
             }
         }

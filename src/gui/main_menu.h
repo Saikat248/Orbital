@@ -1,5 +1,7 @@
 #pragma once
 
 class OrbViewWindow;
+class MoleculeTabs;
 
-bool DrawMenus(OrbViewWindow& view);
+void OpenMoleculePicker(const OrbViewWindow* view);
+bool DrawMenus(MoleculeTabs& tabs);

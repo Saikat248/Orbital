@@ -23,9 +23,11 @@ public:
     enum class Background { Dark, White };
     enum class AnalysisPanel { None, EnergyConvergence, Frequency, Occupation, IrSpectrum };
 
-    explicit OrbViewWindow(std::string filepath);
+    explicit OrbViewWindow(ShaderAssets& sharedAssets);
+    static void RegisterSettings();
     void Setup() override;
     void Shutdown() override;
+    void ReleaseViewport();
     void Show() override;
     void Update() override;
     void ToggleEnergyPlot();
@@ -156,7 +158,7 @@ private:
     std::optional<std::size_t> lastMeasuredAtom;
     std::optional<Vector2> pendingMeasurementClick;
     bool pendingMeasurementDoubleClick = false;
-    ShaderAssets assets;
+    ShaderAssets& assets;
     CubeOrbitalSurface cubeSurface;
     std::optional<CubeGrid> cubeGrid;
     float isosurfaceMaximum = 0.0f;

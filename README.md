@@ -23,6 +23,10 @@ Run from the repository root. CMake 3.25 or newer is required.
 - **macOS:** Install the Xcode Command Line Tools before building.
 - **Editing demo:** Run `./scripts/build.sh --demo`.
 
+Drop XYZ, ORCA output, or Gaussian cube files onto the Orbital window to open each
+one in its own tab below the toolbar. Use **+** or **File → Open** to add tabs.
+Click a tab's close button to remove it. Orbital asks before discarding edits.
+
 ## Project layout
 
 The app uses C++20. Its molecular data and geometry library has no graphics

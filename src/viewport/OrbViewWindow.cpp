@@ -17,15 +17,13 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
-#include <iostream>
 #include <limits>
 #include <utility>
 
-OrbViewWindow::OrbViewWindow(std::string filepath) : filePath(std::move(filepath)) {}
+OrbViewWindow::OrbViewWindow(ShaderAssets& sharedAssets) : assets(sharedAssets) {}
 
 namespace {
 struct SavedViewSettings {
-    OrbViewWindow* view = nullptr;
     MoleculeStyle moleculeStyle = MoleculeStyle::Default;
     int displayType = 0;
     OrbViewWindow::Background background = OrbViewWindow::Background::Dark;
@@ -105,17 +103,6 @@ void ReadViewSettingsLine(ImGuiContext*, ImGuiSettingsHandler*, void* entry, con
     }
 }
 
-void ApplyViewSettings(ImGuiContext*, ImGuiSettingsHandler* handler) {
-    auto& settings = *static_cast<SavedViewSettings*>(handler->UserData);
-    if (!settings.view) return;
-    settings.view->moleculeStyle = settings.moleculeStyle;
-    settings.view->background = settings.background;
-    settings.view->SetMoleculeRadii(settings.radii);
-    settings.view->SetAtomOpacity(settings.atomOpacity);
-    settings.view->displayType = settings.displayType == 1 ? OrbViewWindow::DisplayType::Wireframe
-                                                           : OrbViewWindow::DisplayType::BallAndStick;
-}
-
 void WriteViewSettings(ImGuiContext*, ImGuiSettingsHandler* handler, ImGuiTextBuffer* output) {
     const auto& settings = *static_cast<SavedViewSettings*>(handler->UserData);
     const char* style = settings.moleculeStyle == MoleculeStyle::VmdCpk
@@ -128,7 +115,9 @@ void WriteViewSettings(ImGuiContext*, ImGuiSettingsHandler* handler, ImGuiTextBu
         EncodeExportDirectory(settings.exportDirectory).c_str());
 }
 
-void RegisterViewSettingsHandler() {
+}
+
+void OrbViewWindow::RegisterSettings() {
     if (ImGui::FindSettingsHandler("Orbital")) return;
     ImGuiSettingsHandler handler;
     handler.TypeName = "Orbital";
@@ -136,11 +125,9 @@ void RegisterViewSettingsHandler() {
     handler.ReadInitFn = ReadViewSettingsInit;
     handler.ReadOpenFn = ReadViewSettingsOpen;
     handler.ReadLineFn = ReadViewSettingsLine;
-    handler.ApplyAllFn = ApplyViewSettings;
     handler.WriteAllFn = WriteViewSettings;
     handler.UserData = &savedViewSettings;
     ImGui::AddSettingsHandler(&handler);
-}
 }
 
 void OrbViewWindow::SetMoleculeStyle(MoleculeStyle style) {
@@ -390,20 +377,31 @@ void OrbViewWindow::ToggleMeasurement() {
 }
 
 void OrbViewWindow::Setup() {
-    RegisterViewSettingsHandler();
-    savedViewSettings.view = this;
     Camera = Camera3D{{0.0f, 0.0f, 20.0f}, {}, {0.0f, 1.0f, 0.0f}, 45.0f, CAMERA_PERSPECTIVE};
-    assets.LoadShaders();
-    if (!OpenMolecule(filePath)) std::cerr << "Failed to load molecule file: " << filePath << '\n';
+    moleculeStyle = savedViewSettings.moleculeStyle;
+    background = savedViewSettings.background;
+    moleculeRadii = savedViewSettings.radii;
+    atomOpacity = savedViewSettings.atomOpacity;
+    displayType = savedViewSettings.displayType == 1 ? DisplayType::Wireframe : DisplayType::BallAndStick;
 }
 
 void OrbViewWindow::Shutdown() {
-    if (ImGui::GetIO().IniFilename) ImGui::SaveIniSettingsToDisk(ImGui::GetIO().IniFilename);
-    savedViewSettings.view = nullptr;
     if (font.texture.id && font.texture.id != GetFontDefault().texture.id) UnloadFont(font);
     cubeSurface.Unload();
-    assets.Unload();
-    UnloadRenderTexture(ViewTexture);
+    ReleaseViewport();
+}
+
+void OrbViewWindow::ReleaseViewport() {
+    if (ViewTexture.id) UnloadRenderTexture(ViewTexture);
+    ViewTexture = {};
+    Focused = false;
+    isDragging = false;
+    isPanning = false;
+    targetRotation = rotation;
+    lastRotationPosition.reset();
+    selectionGesture.reset();
+    pendingMeasurementClick.reset();
+    pendingMeasurementDoubleClick = false;
 }
 
 void OrbViewWindow::Show() {

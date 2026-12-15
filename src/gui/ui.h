@@ -1,7 +1,7 @@
 #pragma once
 
-class OrbViewWindow;
+class MoleculeTabs;
 
 void InitOrbitalUi();
-bool DrawMenuBar(OrbViewWindow& view);
-void DrawMainWindow(OrbViewWindow& view);
+bool DrawMenuBar(MoleculeTabs& tabs);
+void DrawMainWindow(MoleculeTabs& tabs);

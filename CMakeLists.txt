@@ -4,6 +4,7 @@ project(Orbital LANGUAGES C CXX)
 option(ORBITAL_BUILD_TESTS "Build native tests" ON)
 if(EMSCRIPTEN)
     set(PLATFORM Web CACHE STRING "raylib platform" FORCE)
+    set(GRAPHICS GRAPHICS_API_OPENGL_ES3)
     set(BUILD_EXAMPLES OFF CACHE BOOL "Disable raylib examples" FORCE)
     set(BUILD_TESTING OFF CACHE BOOL "Disable native tests" FORCE)
     set(CMAKE_EXECUTABLE_SUFFIX ".html")
@@ -37,6 +38,12 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${orbital_shader_dir}/shiny.vs" "${orbital_shader_dir}/shiny.fs")
 file(READ "${orbital_shader_dir}/shiny.vs" orbital_vertex_shader)
 file(READ "${orbital_shader_dir}/shiny.fs" orbital_fragment_shader)
+if(EMSCRIPTEN)
+    foreach(shader IN ITEMS orbital_vertex_shader orbital_fragment_shader)
+        string(REGEX REPLACE "^#version 330" "#version 300 es\nprecision highp float;\nprecision highp int;"
+            ${shader} "${${shader}}")
+    endforeach()
+endif()
 configure_file("${orbital_shader_dir}/ShinyShaderSource.h.in" generated/ShinyShaderSource.h @ONLY)
 target_include_directories(orbital_render PUBLIC "${CMAKE_CURRENT_BINARY_DIR}/generated")
 
@@ -62,6 +69,7 @@ set_target_properties(orbital_file_dialog PROPERTIES CXX_EXTENSIONS OFF)
 
 add_executable(Orbital
     main.cpp
+    src/gui/MoleculeTabs.cpp
     src/gui/ui.cpp
     src/gui/main_menu.cpp
     src/gui/analysis/EnergyConvergencePanel.cpp

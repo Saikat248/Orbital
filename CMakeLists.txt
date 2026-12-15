@@ -82,7 +82,10 @@ add_executable(Orbital
 )
 target_link_libraries(Orbital PRIVATE orbital_render orbital_file_dialog)
 if(EMSCRIPTEN)
+    set(orbital_web_shell "${CMAKE_CURRENT_SOURCE_DIR}/assets/web/shell.html")
+    set_property(TARGET Orbital APPEND PROPERTY LINK_DEPENDS "${orbital_web_shell}")
     target_link_options(Orbital PRIVATE
+        "--shell-file=${orbital_web_shell}"
         "--preload-file=${CMAKE_CURRENT_SOURCE_DIR}/trj.xyz@/trj.xyz"
         "--preload-file=${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/font/Inter-Regular.ttf@/Inter-Regular.ttf"
         "-sALLOW_MEMORY_GROWTH=1" "-sMIN_WEBGL_VERSION=2" "-sMAX_WEBGL_VERSION=2" "-sMINIFY_HTML=0"

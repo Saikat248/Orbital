@@ -13,6 +13,7 @@
 
 #include <algorithm>
 #include <array>
+#include <optional>
 #include <string>
 
 namespace {
@@ -173,22 +174,28 @@ bool DrawMenuBar(MoleculeTabs& tabs) {
 
 namespace {
 void DrawMoleculeWorkspace(OrbViewWindow& view) {
-    static float sidebarWidthFraction = 0.4f;
+    static std::optional<float> sidebarWidthFraction;
     const auto analysisPanel = view.CurrentAnalysisPanel();
     const bool showAnalysisPanel = analysisPanel != AnalysisPanel::None;
     const ImVec2 workspaceSize = ImGui::GetContentRegionAvail();
-    const float minimumSidebarWidth = ImGui::GetFontSize() * 18.0f;
+    if (workspaceSize.x <= 0.0f || workspaceSize.y <= 0.0f) return;
+    const float fontSize = ImGui::GetFontSize();
+    const float minimumSidebarWidth = fontSize * 16.0f;
+    const float minimumViewWidth = fontSize * 18.0f;
     const float availableSplitWidth = workspaceSize.x - analysisGripWidth;
-    const float maximumSidebarWidth = availableSplitWidth - minimumSidebarWidth;
-    const bool stackAnalysisPanel = showAnalysisPanel && maximumSidebarWidth < minimumSidebarWidth;
+    const float maximumSidebarWidth = availableSplitWidth - minimumViewWidth;
+    const bool stackAnalysisPanel = showAnalysisPanel && availableSplitWidth < 2.0f * minimumViewWidth;
     float sidebarWidth = 0.0f;
     ImVec2 viewSize{};
     if (stackAnalysisPanel) {
         const float availableHeight = workspaceSize.y - ImGui::GetStyle().ItemSpacing.y;
-        viewSize.y = std::max(1.0f, availableHeight * 0.55f);
+        const float panelHeight = std::min(availableHeight * 0.38f, fontSize * 21.0f);
+        viewSize.y = std::max(1.0f, availableHeight - panelHeight);
     } else if (showAnalysisPanel) {
-        sidebarWidth = std::clamp(availableSplitWidth * sidebarWidthFraction,
-                                  minimumSidebarWidth, maximumSidebarWidth);
+        const float preferredWidth = sidebarWidthFraction
+            ? availableSplitWidth * *sidebarWidthFraction
+            : std::min(availableSplitWidth * 0.28f, fontSize * 25.0f);
+        sidebarWidth = std::clamp(preferredWidth, minimumSidebarWidth, maximumSidebarWidth);
         viewSize.x = availableSplitWidth - sidebarWidth;
     }
     const bool viewVisible = ImGui::BeginChild("3D View", viewSize, ImGuiChildFlags_None,
@@ -247,7 +254,7 @@ void DrawMainWindow(MoleculeTabs& tabs) {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
     const bool visible = ImGui::Begin("Orbital workspace", nullptr,
         ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
-        ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollWithMouse);
+        ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
     ImGui::PopStyleVar(3);
     if (visible) {
         DrawToolbar(tabs.Active());

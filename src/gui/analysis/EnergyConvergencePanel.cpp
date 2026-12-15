@@ -21,7 +21,7 @@ std::optional<int> DrawEnergyConvergencePanel(std::span<const MoleculeFrame> fra
         }
     }
     if (!std::isfinite(minimum)) {
-        ImGui::TextUnformatted("No energies in this trajectory.");
+        ImGui::TextWrapped("No energies in this trajectory.");
     } else {
         const double padding = std::max(0.1 * (maximum - minimum), 1e-6);
         const int count = static_cast<int>(frames.size());
@@ -34,8 +34,10 @@ std::optional<int> DrawEnergyConvergencePanel(std::span<const MoleculeFrame> fra
         const ImVec2 available = ImGui::GetContentRegionAvail();
         const float lineHeight = ImGui::GetTextLineHeightWithSpacing();
         const float readoutHeight = 2.0f * lineHeight + ImGui::GetStyle().ItemSpacing.y;
+        const float plotHeight = std::clamp(available.y - readoutHeight, 3.0f * lineHeight,
+                                            22.0f * ImGui::GetFontSize());
         const ImVec2 plotSize{std::max(1.0f, available.x),
-                              std::max(3.0f * lineHeight, available.y - readoutHeight)};
+                              plotHeight};
         if (ImPlot::BeginPlot("##Energy vs Frame", plotSize, flags)) {
             ImPlot::SetupAxes("Frame", "Energy (Ha)");
             ImPlot::SetupAxisLimits(ImAxis_X1, 0.5, count + 0.5, ImPlotCond_Always);

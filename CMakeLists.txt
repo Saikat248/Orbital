@@ -130,9 +130,10 @@ endforeach()
 if(EMSCRIPTEN)
     add_custom_target(orbital_toolbar_assets DEPENDS ${orbital_toolbar_icons})
     set(orbital_web_shell "${CMAKE_CURRENT_SOURCE_DIR}/assets/web/shell.html")
+    set(orbital_web_favicon "${CMAKE_CURRENT_SOURCE_DIR}/assets/desktop/orbital.png")
     set_property(TARGET Orbital APPEND PROPERTY LINK_DEPENDS
         "${orbital_web_shell}" "${orbital_font_dir}/Inter-Regular.ttf" "${orbital_font_dir}/Inter-Bold.ttf"
-        ${orbital_toolbar_icons})
+        "${orbital_web_favicon}" ${orbital_toolbar_icons})
     target_link_options(Orbital PRIVATE
         "--shell-file=${orbital_web_shell}"
         "--preload-file=${CMAKE_CURRENT_SOURCE_DIR}/trj.xyz@/trj.xyz"
@@ -144,6 +145,11 @@ if(EMSCRIPTEN)
         get_filename_component(icon_name "${icon}" NAME)
         target_link_options(Orbital PRIVATE "--preload-file=${icon}@/toolbar/${icon_name}")
     endforeach()
+    add_custom_command(TARGET Orbital POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${orbital_web_favicon}" "$<TARGET_FILE_DIR:Orbital>/orbital.png"
+        VERBATIM
+    )
 else()
     add_custom_target(orbital_toolbar_assets
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:Orbital>/toolbar"

@@ -134,12 +134,14 @@ void OrbViewWindow::RegisterSettings() {
 
 void OrbViewWindow::SetMoleculeStyle(MoleculeStyle style) {
     moleculeStyle = style;
+    batchedMoleculeRenderer.Invalidate();
     savedViewSettings.moleculeStyle = style;
     ImGui::MarkIniSettingsDirty();
 }
 
 void OrbViewWindow::SetDisplayType(DisplayType type) {
     displayType = type;
+    batchedMoleculeRenderer.Invalidate();
     savedViewSettings.displayType = type == DisplayType::Wireframe ? 1 : 0;
     ImGui::MarkIniSettingsDirty();
 }
@@ -154,6 +156,7 @@ void OrbViewWindow::SetMoleculeRadii(MoleculeRadii radii) {
     const bool changed = savedViewSettings.radii.atomScale != radii.atomScale ||
                          savedViewSettings.radii.bondScale != radii.bondScale;
     moleculeRadii = radii;
+    batchedMoleculeRenderer.Invalidate();
     sceneDirty = true;
     if (changed) {
         savedViewSettings.radii = radii;
@@ -163,6 +166,7 @@ void OrbViewWindow::SetMoleculeRadii(MoleculeRadii radii) {
 
 void OrbViewWindow::SetAtomOpacity(float opacity) {
     atomOpacity = opacity;
+    batchedMoleculeRenderer.Invalidate();
     sceneDirty = true;
     if (savedViewSettings.atomOpacity != opacity) {
         savedViewSettings.atomOpacity = opacity;
@@ -250,6 +254,7 @@ bool OrbViewWindow::OpenMolecule(const std::string& path) {
     auto loaded = ParseMoleculeFile(path);
     if (!loaded) return false;
 
+    batchedMoleculeRenderer.Invalidate();
     selectedVibrationalMode.reset();
     selectedOrbital.reset();
     orbitalQuality = OrbitalGridQuality::Medium;
@@ -311,6 +316,7 @@ void OrbViewWindow::SetFrame(int frame) {
 }
 
 void OrbViewWindow::RefreshGeometry(bool resetMeasurement) {
+    batchedMoleculeRenderer.Invalidate();
     sceneDirty = true;
     exportBoundsDirty = true;
     const auto& atoms = CurrentAtoms();
@@ -325,6 +331,7 @@ void OrbViewWindow::RefreshGeometry(bool resetMeasurement) {
 }
 
 void OrbViewWindow::ResetMeasurement() {
+    batchedMoleculeRenderer.Invalidate();
     sceneDirty = true;
     measurement.Reset();
     lastMeasuredAtom.reset();
@@ -444,6 +451,7 @@ void OrbViewWindow::Shutdown() {
     HideOrbitalSurface();
     orbitalSurfaces.clear();
     cubeSurface.mesh.Unload();
+    batchedMoleculeRenderer.Unload();
     ReleaseViewport();
 }
 
@@ -708,6 +716,7 @@ void OrbViewWindow::UpdateSelection(const BallAndStickRender& renderer, Vector2 
     }
     if (released) {
         selectionGesture.reset();
+        batchedMoleculeRenderer.Invalidate();
         sceneDirty = true;
     }
 }
@@ -775,6 +784,7 @@ void OrbViewWindow::Update() {
         if (item) {
             const bool restart = doubleClick && lastMeasuredAtom == item->index;
             measurement.AddAtom(item->index, restart);
+            batchedMoleculeRenderer.Invalidate();
             sceneDirty = true;
             lastMeasuredAtom = item->index;
         } else {
@@ -978,13 +988,13 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
     if (displayType == DisplayType::BallAndStick) {
         const Model& sphere = motionDetail ? assets.motionAtomModel
             : (forExport || background == Background::White) ? assets.DetailedSphere() : assets.atomModel;
-        const BallAndStickRender renderer(sphere, assets.bondModel, assets.shinyShader,
-                                          assets.locBaseColor, moleculeStyle, moleculeRadii);
-        if (motionDetail) {
-            renderer.DrawInstanced(atoms, CurrentBonds(), visibleSelection, measuredAtoms, atomOpacity,
-                rotation, com, Camera, static_cast<float>(width) / height, assets.instancedShader,
-                assets.locInstancedViewPos, assets.locInstancedLightDir, assets.locInstancedBaseColor);
-        } else {
+        const bool canUseBatchedMotionView = motionDetail && !forExport && !IsVibrationAnimating() &&
+            atomOpacity >= 1.0f && atoms.size() >= 5000;
+        if (!canUseBatchedMotionView || !batchedMoleculeRenderer.Draw(
+                atoms, CurrentBonds(), visibleSelection, measuredAtoms, moleculeStyle, moleculeRadii,
+                Camera, Vector3Normalize(Vector3Add(forward, lightOffset)))) {
+            const BallAndStickRender renderer(sphere, assets.bondModel, assets.shinyShader,
+                                              assets.locBaseColor, moleculeStyle, moleculeRadii);
             renderer.Draw(atoms, CurrentBonds(), visibleSelection, measuredAtoms, atomOpacity, localForward);
         }
     } else {

@@ -33,6 +33,7 @@ target_compile_features(orbital_core PUBLIC cxx_std_20)
 
 add_library(orbital_render STATIC
     src/rendering/BallAndStickRender.cpp
+    src/rendering/BatchedMoleculeRenderer.cpp
     src/rendering/CubeOrbitalSurface.cpp
     src/rendering/Geometry.cpp
     src/rendering/SceneExport.cpp
@@ -41,12 +42,11 @@ add_library(orbital_render STATIC
 target_link_libraries(orbital_render PUBLIC orbital_core raylib)
 set(orbital_shader_dir "${CMAKE_CURRENT_SOURCE_DIR}/assets/shaders")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    "${orbital_shader_dir}/shiny.vs" "${orbital_shader_dir}/shiny.fs" "${orbital_shader_dir}/instanced.vs")
+    "${orbital_shader_dir}/shiny.vs" "${orbital_shader_dir}/shiny.fs")
 file(READ "${orbital_shader_dir}/shiny.vs" orbital_vertex_shader)
 file(READ "${orbital_shader_dir}/shiny.fs" orbital_fragment_shader)
-file(READ "${orbital_shader_dir}/instanced.vs" orbital_instanced_vertex_shader)
 if(EMSCRIPTEN)
-    foreach(shader IN ITEMS orbital_vertex_shader orbital_fragment_shader orbital_instanced_vertex_shader)
+    foreach(shader IN ITEMS orbital_vertex_shader orbital_fragment_shader)
         string(REGEX REPLACE "^#version 330" "#version 300 es\nprecision highp float;\nprecision highp int;"
             ${shader} "${${shader}}")
     endforeach()

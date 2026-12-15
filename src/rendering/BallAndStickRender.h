@@ -15,11 +15,6 @@ public:
     void Draw(std::span<const Atom> atoms, std::span<const Bond> bonds, const MoleculeSelection& selection,
               std::span<const std::size_t> measuredAtoms, float atomOpacity,
               Vector3 viewDirection) const;
-    void DrawInstanced(std::span<const Atom> atoms, std::span<const Bond> bonds,
-                       const MoleculeSelection& selection, std::span<const std::size_t> measuredAtoms,
-                       float atomOpacity, Quaternion rotation, Vector3 center, const Camera3D& camera,
-                       float aspect, Shader instancedShader, int locViewPos, int locLightDir,
-                       int locBaseColor) const;
     std::optional<MoleculeItem> Pick(Ray ray, std::span<const Atom> atoms, std::span<const Bond> bonds) const;
     std::vector<MoleculeItem> PickArea(Rectangle area, const Camera3D& camera, int width, int height,
                                        Matrix transform, std::span<const Atom> atoms,

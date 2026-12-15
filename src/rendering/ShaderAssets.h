@@ -16,7 +16,6 @@ public:
     static constexpr float AxisArrowheadLength = 0.10f;
 
     Shader shinyShader;
-    Shader instancedShader;
     Model atomModel;
     Model motionAtomModel;
     Model detailedAtomModel{};
@@ -30,20 +29,11 @@ public:
     int locExportLighting;
     int locExportDepth;
     int locExportForward;
-    int locInstancedViewPos;
-    int locInstancedLightDir;
-    int locInstancedBaseColor;
 
     ShaderAssets() {}
 
     void LoadShaders() {
         shinyShader = LoadShaderFromMemory(OrbitalVertexShader, OrbitalFragmentShader);
-        instancedShader = LoadShaderFromMemory(OrbitalInstancedVertexShader, OrbitalFragmentShader);
-        instancedShader.locs[SHADER_LOC_VERTEX_INSTANCETRANSFORM] =
-            GetShaderLocationAttrib(instancedShader, "instanceTransform");
-        locInstancedViewPos = GetShaderLocation(instancedShader, "viewPos");
-        locInstancedLightDir = GetShaderLocation(instancedShader, "lightDir");
-        locInstancedBaseColor = GetShaderLocation(instancedShader, "baseColor");
 
         // Get shader locations
         locViewPos   = GetShaderLocation(shinyShader, "viewPos");
@@ -84,7 +74,6 @@ public:
         UnloadModel(bondModel);
         UnloadModel(axisArrowhead);
         UnloadShader(shinyShader);
-        UnloadShader(instancedShader);
     }
 
     const Model& DetailedSphere() {

@@ -10,8 +10,6 @@
 #include <cmath>
 #include <functional>
 #include <limits>
-#include <map>
-#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -29,39 +27,6 @@ std::optional<Matrix> BondTransform(Vector3 start, Vector3 end, float radiusScal
                                          std::atan2(axisLength, delta.y));
     return MatrixMultiply(MatrixMultiply(scale, rotation), MatrixTranslate(start.x, start.y, start.z));
 }
-
-Vector3 RotateAbout(Vector3 point, Vector3 center, Quaternion rotation) {
-    return Vector3Add(center, Vector3RotateByQuaternion(Vector3Subtract(point, center), rotation));
-}
-
-struct ViewFrustum {
-    Vector3 position;
-    Vector3 forward;
-    Vector3 right;
-    Vector3 up;
-    float nearClip;
-    float farClip;
-    float tangentHalfHeight;
-    float aspect;
-
-    ViewFrustum(const Camera3D& camera, float viewportAspect)
-        : position(camera.position),
-          forward(Vector3Normalize(Vector3Subtract(camera.target, camera.position))),
-          right(Vector3Normalize(Vector3CrossProduct(forward, camera.up))),
-          up(Vector3Normalize(Vector3CrossProduct(right, forward))),
-          nearClip(rlGetCullDistanceNear()), farClip(rlGetCullDistanceFar()),
-          tangentHalfHeight(std::tan(camera.fovy * DEG2RAD * 0.5f)), aspect(viewportAspect) {}
-
-    bool ContainsSphere(Vector3 center, float radius) const {
-        const Vector3 offset = Vector3Subtract(center, position);
-        const float depth = Vector3DotProduct(offset, forward);
-        if (depth + radius < nearClip || depth - radius > farClip) return false;
-        const float halfHeight = std::max(nearClip, depth) * tangentHalfHeight;
-        const float halfWidth = halfHeight * aspect;
-        return std::abs(Vector3DotProduct(offset, right)) <= halfWidth + radius &&
-               std::abs(Vector3DotProduct(offset, up)) <= halfHeight + radius;
-    }
-};
 }
 
 BallAndStickRender::BallAndStickRender(Model atomM, Model bondM, Shader shader, int locBase,
@@ -132,99 +97,6 @@ void BallAndStickRender::Draw(std::span<const Atom> atoms, std::span<const Bond>
         for (const auto& entry : byDepth) drawAtom(entry.second);
         rlEnableDepthMask();
     }
-}
-
-void BallAndStickRender::DrawInstanced(std::span<const Atom> atoms, std::span<const Bond> bonds,
-                                       const MoleculeSelection& selection,
-                                       std::span<const std::size_t> measuredAtoms, float atomOpacity,
-                                       Quaternion rotation, Vector3 center, const Camera3D& camera,
-                                       float aspect, Shader instancedShader, int locViewPos, int locLightDir,
-                                       int locBaseColor) const {
-    if (atomOpacity < 1.0f || atoms.empty()) {
-        Draw(atoms, bonds, selection, measuredAtoms, atomOpacity,
-             Vector3Normalize(Vector3Subtract(camera.target, camera.position)));
-        return;
-    }
-
-    using ColorKey = std::tuple<int, int, int, int>;
-    using AtomKey = std::tuple<int, int, int, int, float>;
-    std::map<AtomKey, std::vector<Matrix>> atomBatches;
-    std::map<ColorKey, std::vector<Matrix>> bondBatches;
-    const float unitRadius = BallAndStickRender::AtomMeshRadius;
-    const ViewFrustum frustum(camera, aspect);
-
-    for (std::size_t i = 0; i < atoms.size(); ++i) {
-        const Atom& atom = atoms[i];
-        const float scale = getAtomicRadius(atom.type) * radii.atomScale;
-        const Vector3 position = RotateAbout(AtomPosition(atom), center, rotation);
-        const float worldRadius = unitRadius * scale;
-        if (!frustum.ContainsSphere(position, worldRadius)) continue;
-        const Color color = DisplayAtomColor(style, atom.type,
-            selection.IsHighlighted(MoleculeItemKind::Atom, i),
-            std::ranges::find(measuredAtoms, i) != measuredAtoms.end());
-        auto& batch = atomBatches[{color.r, color.g, color.b, color.a, scale}];
-        batch.push_back(MatrixMultiply(MatrixMultiply(atomModel.transform,
-            MatrixScale(scale, scale, scale)), MatrixTranslate(position.x, position.y, position.z)));
-    }
-
-    const auto addBond = [&](Vector3 start, Vector3 end, Color color) {
-        const float length = Vector3Distance(start, end);
-        if (length < 0.0001f || !frustum.ContainsSphere(Vector3Lerp(start, end, 0.5f), length * 0.5f +
-                MoleculeRadii::BaseBondRadius * radii.bondScale)) return;
-        if (const auto transform = BondTransform(start, end, radii.bondScale)) {
-            bondBatches[{color.r, color.g, color.b, color.a}].push_back(
-                MatrixMultiply(bondModel.transform, *transform));
-        }
-    };
-    for (std::size_t i = 0; i < bonds.size(); ++i) {
-        const Bond& bond = bonds[i];
-        const Vector3 start = RotateAbout(AtomPosition(atoms[bond.atom1]), center, rotation);
-        const Vector3 end = RotateAbout(AtomPosition(atoms[bond.atom2]), center, rotation);
-        const bool selected = selection.IsHighlighted(MoleculeItemKind::Bond, i);
-        const Color startColor = selected ? SelectionColor : BondColor(style, atoms[bond.atom1].type);
-        const Color endColor = selected || style == MoleculeStyle::Default
-            ? startColor : BondColor(style, atoms[bond.atom2].type);
-        if (ColorIsEqual(startColor, endColor)) {
-            addBond(start, end, startColor);
-        } else {
-            const Vector3 midpoint = Vector3Lerp(start, end, 0.5f);
-            addBond(start, midpoint, startColor);
-            addBond(midpoint, end, endColor);
-        }
-    }
-
-    SetShaderValue(instancedShader, locViewPos, &camera.position, SHADER_UNIFORM_VEC3);
-    const Vector3 lightDir = Vector3Normalize(Vector3Subtract(camera.position, camera.target));
-    SetShaderValue(instancedShader, locLightDir, &lightDir, SHADER_UNIFORM_VEC3);
-
-    // The instance transforms already include the molecule rotation, so draw from world space.
-    rlPushMatrix();
-    rlLoadIdentity();
-    Material atomMaterial = atomModel.materials[0];
-    atomMaterial.shader = instancedShader;
-    for (auto& [key, transforms] : atomBatches) {
-        const auto [r, g, b, a, atomScale] = key;
-        (void)atomScale;
-        const Color color{static_cast<unsigned char>(r), static_cast<unsigned char>(g),
-                          static_cast<unsigned char>(b), static_cast<unsigned char>(a)};
-        const Vector3 baseColor{r / 255.0f, g / 255.0f, b / 255.0f};
-        SetShaderValue(instancedShader, locBaseColor, &baseColor, SHADER_UNIFORM_VEC3);
-        atomMaterial.maps[MATERIAL_MAP_DIFFUSE].color = color;
-        DrawMeshInstanced(atomModel.meshes[0], atomMaterial, transforms.data(), static_cast<int>(transforms.size()));
-    }
-
-    Material bondMaterial = bondModel.materials[0];
-    bondMaterial.shader = instancedShader;
-    for (auto& [key, transforms] : bondBatches) {
-        const auto [r, g, b, a] = key;
-        const Color color{static_cast<unsigned char>(r), static_cast<unsigned char>(g),
-                          static_cast<unsigned char>(b), static_cast<unsigned char>(a)};
-        const Vector3 baseColor{r / 255.0f, g / 255.0f, b / 255.0f};
-        SetShaderValue(instancedShader, locBaseColor, &baseColor, SHADER_UNIFORM_VEC3);
-        bondMaterial.maps[MATERIAL_MAP_DIFFUSE].color = color;
-        DrawMeshInstanced(bondModel.meshes[0], bondMaterial, transforms.data(), static_cast<int>(transforms.size()));
-    }
-    rlPopMatrix();
 }
 
 std::optional<MoleculeItem> BallAndStickRender::Pick(Ray ray, std::span<const Atom> atoms,

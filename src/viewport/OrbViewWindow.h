@@ -9,6 +9,7 @@
 #include "core/MoleculeData.h"
 #include "rendering/ShaderAssets.h"
 #include "rendering/SceneExport.h"
+#include "rendering/BatchedMoleculeRenderer.h"
 #include "rendering/CubeOrbitalSurface.h"
 #include "rendering/MoleculeStyles.h"
 #include "rendering/WireframeRenderer.h"
@@ -196,6 +197,7 @@ private:
     DisplayType renderedDisplayType = DisplayType::BallAndStick;
     Background renderedBackground = Background::Dark;
     MoleculeRadii moleculeRadii;
+    BatchedMoleculeRenderer batchedMoleculeRenderer;
     float atomOpacity = 1.0f;
     float maxZoomDistance = 50.0f;
     std::optional<std::size_t> lastMeasuredAtom;

@@ -2,7 +2,6 @@
 
 #include "MoleculeTabs.h"
 #include "imgui.h"
-#include "ImGuiFileDialog/ImGuiFileDialog.h"
 #include "parser/MoleculeParser.h"
 #include "raylib.h"
 #include "viewport/OrbViewWindow.h"
@@ -19,6 +18,8 @@
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
+#else
+#include "ImGuiFileDialog/ImGuiFileDialog.h"
 #endif
 
 namespace {
@@ -31,6 +32,34 @@ struct BrowserMoleculeSelection {
 std::vector<BrowserMoleculeSelection> browserMoleculeSelections;
 bool browserUndoAllowed = false;
 bool browserUndoRequested = false;
+
+enum class BrowserExportState { Idle, Choosing, Ready, Writing, Saved, Downloaded, Cancelled, Failed };
+BrowserExportState browserExportState = BrowserExportState::Idle;
+
+EM_JS(void, ChooseBrowserExportDestination, (const char* filename, const char* mimeType, const char* extension), {
+    Module['chooseExportDestination'](UTF8ToString(filename), UTF8ToString(mimeType), UTF8ToString(extension))
+        .then(_OrbitalBrowserExportDestination)
+        .catch(error => {
+            console.error('Could not choose an export destination:', error);
+            _OrbitalBrowserExportDestination(-1);
+        });
+});
+
+EM_JS(void, SaveBrowserExport, (const char* path, const char* filename, const char* mimeType), {
+    try {
+        const bytes = FS.readFile(UTF8ToString(path));
+        const blob = new Blob([bytes], {type: UTF8ToString(mimeType)});
+        Module['saveExport'](UTF8ToString(filename), blob)
+            .then(_OrbitalBrowserExportCompleted)
+            .catch(error => {
+                console.error('Could not save the export:', error);
+                _OrbitalBrowserExportCompleted(0);
+            });
+    } catch (error) {
+        console.error('Could not read the export:', error);
+        _OrbitalBrowserExportCompleted(0);
+    }
+});
 
 EM_JS(void, OpenBrowserMoleculePicker, (), {
     Module['openMoleculePicker'](async (file) => {
@@ -64,6 +93,7 @@ EM_JS(void, OpenBrowserMoleculePicker, (), {
 });
 #endif
 
+#ifndef __EMSCRIPTEN__
 class OrbitalFileDialog : public IGFD::FileDialog {
 public:
     OrbitalFileDialog() {
@@ -78,7 +108,6 @@ public:
     }
 };
 
-#ifndef __EMSCRIPTEN__
 class OpenFileDialog : public OrbitalFileDialog {
 protected:
     void m_SelectableItem(int, std::shared_ptr<IGFD::FileInfos> file, bool selected,
@@ -96,7 +125,6 @@ protected:
         }
     }
 };
-#endif
 
 class ExportFolderDialog : public OrbitalFileDialog {
 public:
@@ -115,6 +143,8 @@ protected:
         return m_FileDialogInternal.isOk || cancelled;
     }
 };
+
+#endif
 
 struct OpenMoleculeDialog {
     static constexpr const char* ErrorTitle = "Could not open molecule";
@@ -207,7 +237,6 @@ OpenMoleculeDialog& MoleculePicker() {
 }
 
 struct ExportDialog {
-    static constexpr const char* PickerKey = "orbital_export_folder";
     SceneExportFormat format = SceneExportFormat::Png;
     std::array<char, 4096> path{};
     int pathRevision = 0;
@@ -216,10 +245,41 @@ struct ExportDialog {
     SceneExportSettings pymolSettings;
     bool open = false;
     std::string status;
+#ifdef __EMSCRIPTEN__
+    std::string exportFilename;
+#else
+    static constexpr const char* PickerKey = "orbital_export_folder";
     ExportFolderDialog picker;
+#endif
 
     const char* Extension() const { return format == SceneExportFormat::Png ? ".png" : ".pdf"; }
 
+#ifdef __EMSCRIPTEN__
+    const char* MimeType() const { return format == SceneExportFormat::Png ? "image/png" : "application/pdf"; }
+
+    void UpdateBrowserExport(OrbViewWindow& view, const SceneExportSettings& settings) {
+        switch (browserExportState) {
+            case BrowserExportState::Ready: {
+                const std::string temporaryPath = std::string("/tmp/orbital-export") + Extension();
+                browserExportState = BrowserExportState::Writing;
+                if (view.ExportScene(temporaryPath, format, longEdge, settings)) {
+                    SaveBrowserExport(temporaryPath.c_str(), exportFilename.c_str(), MimeType());
+                } else {
+                    browserExportState = BrowserExportState::Failed;
+                }
+                std::error_code error;
+                std::filesystem::remove(temporaryPath, error);
+                return;
+            }
+            case BrowserExportState::Saved: status = "Export saved."; break;
+            case BrowserExportState::Downloaded: status = "Download requested."; break;
+            case BrowserExportState::Cancelled: status = "Save canceled."; break;
+            case BrowserExportState::Failed: status = "Could not export the scene."; break;
+            default: return;
+        }
+        browserExportState = BrowserExportState::Idle;
+    }
+#else
     void ApplyFolder(const std::string& folder) {
         auto filename = std::filesystem::path(path.data()).filename();
         if (filename.empty() || filename == "." || filename == "..")
@@ -248,11 +308,16 @@ struct ExportDialog {
         picker.OpenDialog(PickerKey, "Choose export folder", ".*", config);
         ImGui::OpenPopup("Choose export folder");
     }
+#endif
 
-    void Open(SceneExportFormat chosenFormat, const std::string& lastDirectory) {
+    void Open(SceneExportFormat chosenFormat, [[maybe_unused]] const std::string& lastDirectory) {
         format = chosenFormat;
         const std::string filename = std::string("orbital-scene") + Extension();
+#ifdef __EMSCRIPTEN__
+        const auto& suggested = filename;
+#else
         const auto suggested = (std::filesystem::path(lastDirectory) / filename).string();
+#endif
         std::snprintf(path.data(), path.size(), "%s", suggested.size() < path.size() ? suggested.c_str() : filename.c_str());
         ++pathRevision;
         status.clear();
@@ -283,6 +348,15 @@ struct ExportDialog {
             return;
         }
 
+#ifdef __EMSCRIPTEN__
+        const bool browsing = browserExportState == BrowserExportState::Choosing ||
+                              browserExportState == BrowserExportState::Ready ||
+                              browserExportState == BrowserExportState::Writing;
+        ImGui::BeginDisabled(browsing);
+        ImGui::TextUnformatted("Filename");
+        const float availableWidth = ImGui::GetContentRegionAvail().x;
+        ImGui::SetNextItemWidth(availableWidth);
+#else
         const bool browsing = picker.IsOpened(PickerKey);
         ImGui::BeginDisabled(browsing);
         ImGui::TextUnformatted("Output path");
@@ -290,14 +364,17 @@ struct ExportDialog {
         const float browseWidth = ImGui::CalcTextSize("Browse...").x + 2.0f * style.FramePadding.x;
         const float availableWidth = ImGui::GetContentRegionAvail().x;
         ImGui::SetNextItemWidth(std::max(1.0f, availableWidth - browseWidth - style.ItemSpacing.x));
+#endif
         ImGui::PushID(pathRevision);
         if (ImGui::InputText("##outputPath", path.data(), path.size())) {
             status.clear();
         }
         if (path[0]) ImGui::SetItemTooltip("%s", path.data());
         ImGui::PopID();
+#ifndef __EMSCRIPTEN__
         ImGui::SameLine();
         if (ImGui::Button("Browse...")) Browse();
+#endif
         const float sliderWidth = std::clamp(availableWidth - 100.0f, 100.0f, 360.0f);
         ImGui::SetNextItemWidth(sliderWidth);
         ImGui::SliderInt("Render size", &longEdge, 600, 3600, "%d px", ImGuiSliderFlags_AlwaysClamp);
@@ -325,13 +402,25 @@ struct ExportDialog {
             }
         }
         std::filesystem::path destination(path.data());
+#ifdef __EMSCRIPTEN__
+        destination = destination.filename();
+        if (destination == "." || destination == "..") destination.clear();
+        UpdateBrowserExport(view, settings);
+#endif
         if (!destination.empty() && destination.extension() != Extension()) destination += Extension();
         if (!status.empty()) ImGui::TextWrapped("%s", status.c_str());
 
         ImGui::BeginDisabled(destination.empty());
         if (ImGui::Button("Export")) {
+#ifdef __EMSCRIPTEN__
+            exportFilename = destination.string();
+            status.clear();
+            browserExportState = BrowserExportState::Choosing;
+            ChooseBrowserExportDestination(exportFilename.c_str(), MimeType(), Extension());
+#else
             const bool saved = view.ExportScene(destination.string(), format, longEdge, settings);
             status = saved ? "Saved " + destination.string() : "Export failed. Check the output path and try again.";
+#endif
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
@@ -342,6 +431,7 @@ struct ExportDialog {
             view.SetExportPreview(settings);
         }
         ImGui::EndDisabled();
+#ifndef __EMSCRIPTEN__
         if (picker.IsOpened(PickerKey)) {
             ImGui::SetNextWindowSize({660.0f, 420.0f}, ImGuiCond_FirstUseEver);
             ImGui::SetNextWindowSizeConstraints({380.0f, 260.0f}, {FLT_MAX, FLT_MAX});
@@ -354,6 +444,7 @@ struct ExportDialog {
                 ImGui::EndPopup();
             }
         }
+#endif
         ImGui::EndPopup();
         ImGui::PopStyleVar(3);
     }
@@ -436,6 +527,16 @@ extern "C" EMSCRIPTEN_KEEPALIVE int OrbitalBrowserRequestUndo() {
     if (!browserUndoAllowed) return 0;
     browserUndoRequested = true;
     return 1;
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE void OrbitalBrowserExportDestination(int result) {
+    if (result > 0) browserExportState = BrowserExportState::Ready;
+    else browserExportState = result == 0 ? BrowserExportState::Cancelled : BrowserExportState::Failed;
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE void OrbitalBrowserExportCompleted(int result) {
+    if (result == 2) browserExportState = BrowserExportState::Downloaded;
+    else browserExportState = result == 1 ? BrowserExportState::Saved : BrowserExportState::Failed;
 }
 #endif
 

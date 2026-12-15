@@ -69,6 +69,7 @@
         const moleculeFile = document.getElementById('molecule-file');
         const filePicker = document.getElementById('file-picker');
         const macKeyboard = /^mac/i.test(navigator.userAgentData?.platform || navigator.platform);
+        let exportHandle;
 
         document.getElementById('choose-molecule').onclick = () => moleculeFile.click();
         moleculeFile.addEventListener('cancel', () => filePicker.close());
@@ -114,6 +115,47 @@
                 }
                 // A browser can require a direct DOM click to grant picker activation.
                 filePicker.showModal();
+            },
+            async chooseExportDestination(filename, mimeType, extension) {
+                exportHandle = undefined;
+                if (typeof window.showSaveFilePicker !== 'function') return 1;
+
+                try {
+                    exportHandle = await window.showSaveFilePicker({
+                        suggestedName: filename,
+                        types: [{accept: {[mimeType]: [extension]}}]
+                    });
+                    return 1;
+                } catch (error) {
+                    if (error.name === 'AbortError') return 0;
+                    if (error.name === 'SecurityError' || error.name === 'NotAllowedError') return 1;
+                    throw error;
+                }
+            },
+            async saveExport(filename, blob) {
+                const handle = exportHandle;
+                exportHandle = undefined;
+                if (handle) {
+                    const writer = await handle.createWritable();
+                    try {
+                        await writer.write(blob);
+                        await writer.close();
+                    } catch (error) {
+                        await writer.abort().catch(() => {});
+                        throw error;
+                    }
+                    return 1;
+                }
+
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = filename;
+                document.body.append(link);
+                link.click();
+                link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 60000);
+                return 2;
             },
             setStatus(message) {
                 loadingStatus.textContent = message ? 'Loading Orbital…' : '';

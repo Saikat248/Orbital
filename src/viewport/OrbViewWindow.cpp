@@ -980,7 +980,13 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
             : (forExport || background == Background::White) ? assets.DetailedSphere() : assets.atomModel;
         const BallAndStickRender renderer(sphere, assets.bondModel, assets.shinyShader,
                                           assets.locBaseColor, moleculeStyle, moleculeRadii);
-        renderer.Draw(atoms, CurrentBonds(), visibleSelection, measuredAtoms, atomOpacity, localForward);
+        if (motionDetail) {
+            renderer.DrawInstanced(atoms, CurrentBonds(), visibleSelection, measuredAtoms, atomOpacity,
+                rotation, com, Camera, static_cast<float>(width) / height, assets.instancedShader,
+                assets.locInstancedViewPos, assets.locInstancedLightDir, assets.locInstancedBaseColor);
+        } else {
+            renderer.Draw(atoms, CurrentBonds(), visibleSelection, measuredAtoms, atomOpacity, localForward);
+        }
     } else {
         WireframeRenderer{}.Draw(atoms, CurrentBonds(), visibleSelection, measuredAtoms, moleculeStyle,
                                  moleculeRadii, atomOpacity);

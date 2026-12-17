@@ -225,7 +225,11 @@ Mesh UploadPackedMesh(const std::vector<float>& vertices, const std::vector<floa
     std::memcpy(mesh.colors, colors.data(), colors.size() * sizeof(unsigned char));
     std::memcpy(mesh.indices, indices.data(), indices.size() * sizeof(unsigned short));
     UploadMesh(&mesh, false);
-    return IsPackedMeshReady(mesh) ? mesh : Mesh{};
+    if (!IsPackedMeshReady(mesh)) {
+        UnloadMesh(mesh);
+        return {};
+    }
+    return mesh;
 }
 
 void AddColor(std::vector<unsigned char>& colors, Color color) {

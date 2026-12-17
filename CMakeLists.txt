@@ -18,6 +18,7 @@ endif()
 
 add_library(orbital_core STATIC
     src/core/AbsorptionSpectrum.cpp
+    src/core/AnalysisState.cpp
     src/core/MoleculeGeometry.cpp
     src/core/MoleculeSelection.cpp
     src/core/Measurement.cpp
@@ -80,6 +81,7 @@ add_executable(Orbital
     src/gui/MoleculeTabs.cpp
     src/gui/ui.cpp
     src/gui/main_menu.cpp
+    src/gui/analysis/AnalysisSidebar.cpp
     src/gui/analysis/TrajectoryPanel.cpp
     src/gui/analysis/FrequencyPanel.cpp
     src/gui/analysis/IrSpectrumPanel.cpp
@@ -195,4 +197,8 @@ if(BUILD_TESTING)
     target_link_libraries(vibration_playback_test PRIVATE orbital_core)
     set_target_properties(vibration_playback_test PROPERTIES CXX_EXTENSIONS OFF)
     add_test(NAME vibration_playback COMMAND vibration_playback_test)
+    add_executable(analysis_state_test tests/analysis_state.cpp)
+    target_link_libraries(analysis_state_test PRIVATE orbital_core)
+    set_target_properties(analysis_state_test PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME analysis_state COMMAND analysis_state_test)
 endif()

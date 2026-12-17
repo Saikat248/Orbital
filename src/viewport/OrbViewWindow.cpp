@@ -176,7 +176,7 @@ void OrbViewWindow::SetAtomOpacity(float opacity) {
 
 const std::vector<Atom>& OrbViewWindow::CurrentAtoms() const {
     static const std::vector<Atom> empty;
-    if (showingAnalysisGeometry) return analysis.geometry->atoms;
+    if (showingAnalysisGeometry) return analysis.Data().geometry->atoms;
     return currentFrame < 0 ? empty : trajectory.frames[currentFrame].atoms;
 }
 
@@ -198,7 +198,7 @@ std::string OrbViewWindow::DisplayedCoordinatesXyz() const {
 }
 
 const std::vector<Atom>& OrbViewWindow::DisplayedAtoms() const {
-    return IsVibrationAnimating() ? vibrationPlayback.AnimatedAtoms() : CurrentAtoms();
+    return IsVibrationAnimating() ? analysis.AnimatedAtoms() : CurrentAtoms();
 }
 
 const std::vector<Bond>& OrbViewWindow::CurrentBonds() const {
@@ -225,14 +225,14 @@ void OrbViewWindow::SetIsosurfaceCutoff(float cutoff) {
     cutoff = std::clamp(cutoff, surface.maximum * 0.001f, surface.maximum);
     if (cutoff == surface.cutoff) return;
     if (renderedOrbital && !activeOrbitalGrid) {
-        activeOrbitalGrid = SampleMolecularOrbital(analysis.geometry->atoms, *analysis.wavefunction,
+        activeOrbitalGrid = SampleMolecularOrbital(analysis.Data().geometry->atoms, *analysis.Data().wavefunction,
                                                   renderedOrbital->index, renderedOrbital->quality);
     }
     const auto& grid = renderedOrbital ? activeOrbitalGrid : cubeGrid;
     if (!grid) return;
     surface.cutoff = cutoff;
     surface.mesh.Load(*grid, cutoff, assets.shinyShader);
-    if (renderedOrbital) newOrbitalCutoff = cutoff;
+    if (renderedOrbital) analysis.SetPreferredOrbitalCutoff(cutoff);
     sceneDirty = true;
     exportBoundsDirty = true;
 }
@@ -255,28 +255,20 @@ bool OrbViewWindow::OpenMolecule(const std::string& path) {
     if (!loaded) return false;
 
     batchedMoleculeRenderer.Invalidate();
-    selectedVibrationalMode.reset();
-    selectedOrbital.reset();
-    orbitalQuality = OrbitalGridQuality::Medium;
-    newOrbitalCutoff = 0.035f;
     HideOrbitalSurface();
     orbitalSurfaces.clear();
     cubeSurface.mesh.Unload();
     cubeSurface.maximum = cubeSurface.cutoff = 0.0f;
     cubeGrid = std::move(loaded->cube);
     if (cubeGrid) cubeSurface.Load(*cubeGrid, 0.0f, assets.shinyShader);
-    vibrationPlayback.SetDisplacements({});
     filePath = path;
     fileType = loaded->type;
     fileVersion = std::move(loaded->version);
     currentFrame = -1;
     trajectory = std::move(loaded->trajectory);
-    analysis = std::move(loaded->analysis);
-    uvVisFwhmEv = 0.30f;
-    uvVisCurve = {};
+    analysis.Load(std::move(loaded->analysis));
     showingAnalysisGeometry = false;
     analysisBonds.clear();
-    analysisPanel = AnalysisPanel::None;
     editedBonds.clear();
     editHistory.clear();
     historyPosition = 0;
@@ -304,11 +296,8 @@ void OrbViewWindow::SetFrame(int frame) {
     if (frame < 0 || static_cast<std::size_t>(frame) >= trajectory.frames.size() ||
         (frame == currentFrame && !showingAnalysisGeometry)) return;
 
-    StopVibrationAnimation();
-    if (analysisPanel == AnalysisPanel::MolecularOrbitals) {
-        analysisPanel = AnalysisPanel::None;
-        if (renderedOrbital) HideOrbitalSurface();
-    }
+    analysis.OnFrameChanged();
+    if (renderedOrbital) HideOrbitalSurface();
     const bool resetMeasurement = showingAnalysisGeometry || CurrentAtoms().size() != trajectory.frames[frame].atoms.size();
     showingAnalysisGeometry = false;
     currentFrame = frame;
@@ -379,35 +368,25 @@ void OrbViewWindow::StepFrame(int offset) {
 }
 
 void OrbViewWindow::ShowAnalysisGeometry() {
-    if (!analysis.geometry || showingAnalysisGeometry) return;
+    if (!analysis.Data().geometry || showingAnalysisGeometry) return;
     currentFrame = static_cast<int>(trajectory.frames.size() - 1);
     showingAnalysisGeometry = true;
     RefreshGeometry(true);
 }
 
 void OrbViewWindow::SelectVibrationalMode(std::size_t index) {
-    const auto& vibrationalModes = VibrationalModes();
-    if (index >= vibrationalModes.size() || selectedVibrationalMode == index) return;
-    StopVibrationAnimation();
-    selectedVibrationalMode = index;
-    vibrationPlayback.SetDisplacements(vibrationalModes[index].displacements);
-}
-
-bool OrbViewWindow::CanAnimateVibration() const {
-    const auto& vibrationalModes = VibrationalModes();
-    return selectedVibrationalMode && analysis.geometry &&
-           vibrationalModes[*selectedVibrationalMode].frequency != 0.0 &&
-           vibrationPlayback.CanStart(analysis.geometry->atoms.size());
+    const bool wasPlaying = IsVibrationAnimating();
+    if (analysis.SelectMode(index) && wasPlaying) sceneDirty = true;
 }
 
 void OrbViewWindow::StartVibrationAnimation() {
-    if (!CanAnimateVibration()) return;
+    if (!analysis.StartVibration()) return;
     ShowAnalysisGeometry();
-    if (vibrationPlayback.Start(CurrentAtoms())) sceneDirty = true;
+    sceneDirty = true;
 }
 
 void OrbViewWindow::StopVibrationAnimation() {
-    if (vibrationPlayback.Stop()) sceneDirty = true;
+    if (analysis.StopVibration()) sceneDirty = true;
 }
 
 void OrbViewWindow::ToggleSelection() {
@@ -555,38 +534,33 @@ void OrbViewWindow::DrawLabels(const std::vector<Atom>& atoms, int width, int he
     }
 }
 
-void OrbViewWindow::ToggleTrajectoryPanel() {
-    SetAnalysisPanel(analysisPanel == AnalysisPanel::Trajectory ? AnalysisPanel::None : AnalysisPanel::Trajectory);
-}
-
-std::span<const OrbitalWavefunction> OrbViewWindow::OrbitalWavefunctions() const {
-    if (analysis.wavefunction) return analysis.wavefunction->orbitals;
-    return {};
+void OrbViewWindow::ToggleAnalysisPanel(AnalysisPanel panel) {
+    SetAnalysisPanel(analysis.Panel() == panel ? AnalysisPanel::None : panel);
 }
 
 void OrbViewWindow::SelectOrbital(std::size_t index) {
-    if (index >= OrbitalWavefunctions().size()) return;
-    selectedOrbital = index;
-    ShowCachedSelectedOrbital();
+    if (analysis.SelectOrbital(index)) ShowCachedSelectedOrbital();
 }
 
 void OrbViewWindow::SetOrbitalQuality(OrbitalGridQuality quality) {
-    orbitalQuality = quality;
+    analysis.SetOrbitalQuality(quality);
     ShowCachedSelectedOrbital();
 }
 
 float OrbViewWindow::OrbitalCutoff() const {
-    if (selectedOrbital && renderedOrbital == RenderedOrbital{*selectedOrbital, orbitalQuality})
+    const auto selected = SelectedOrbital();
+    if (selected && renderedOrbital == RenderedOrbital{*selected, OrbitalQuality()})
         return IsosurfaceCutoff();
-    return newOrbitalCutoff;
+    return analysis.PreferredOrbitalCutoff();
 }
 
 void OrbViewWindow::SetOrbitalCutoff(float cutoff) {
     if (!(cutoff > 0.0f) || !std::isfinite(cutoff)) return;
-    if (selectedOrbital && renderedOrbital == RenderedOrbital{*selectedOrbital, orbitalQuality}) {
+    const auto selected = SelectedOrbital();
+    if (selected && renderedOrbital == RenderedOrbital{*selected, OrbitalQuality()}) {
         SetIsosurfaceCutoff(cutoff);
     } else {
-        newOrbitalCutoff = cutoff;
+        analysis.SetPreferredOrbitalCutoff(cutoff);
     }
 }
 
@@ -595,21 +569,24 @@ bool OrbViewWindow::IsOrbitalCached(std::size_t index, OrbitalGridQuality qualit
 }
 
 void OrbViewWindow::ShowCachedSelectedOrbital() {
-    if (selectedOrbital && IsOrbitalCached(*selectedOrbital, orbitalQuality)) RenderSelectedOrbital();
+    const auto selected = SelectedOrbital();
+    if (selected && IsOrbitalCached(*selected, OrbitalQuality())) RenderSelectedOrbital();
 }
 
 bool OrbViewWindow::RenderSelectedOrbital() {
-    if (analysisPanel != AnalysisPanel::MolecularOrbitals || !selectedOrbital ||
-        !analysis.wavefunction || !analysis.geometry) return false;
-    const RenderedOrbital selection{*selectedOrbital, orbitalQuality};
+    const auto selected = SelectedOrbital();
+    const auto& data = analysis.Data();
+    if (analysis.Panel() != AnalysisPanel::MolecularOrbitals || !selected ||
+        !data.wavefunction || !data.geometry) return false;
+    const RenderedOrbital selection{*selected, OrbitalQuality()};
     if (renderedOrbital == selection) return true;
     if (IsOrbitalCached(selection.index, selection.quality)) {
         activeOrbitalGrid.reset();
     } else {
-        auto grid = SampleMolecularOrbital(analysis.geometry->atoms, *analysis.wavefunction, selection.index, selection.quality);
+        auto grid = SampleMolecularOrbital(data.geometry->atoms, *data.wavefunction, selection.index, selection.quality);
         if (!grid) return false;
         const auto entry = orbitalSurfaces.try_emplace(selection).first;
-        entry->second.Load(*grid, newOrbitalCutoff, assets.shinyShader);
+        entry->second.Load(*grid, analysis.PreferredOrbitalCutoff(), assets.shinyShader);
         if (!entry->second.mesh.IsLoaded()) {
             orbitalSurfaces.erase(entry);
             return false;
@@ -623,36 +600,14 @@ bool OrbViewWindow::RenderSelectedOrbital() {
     return true;
 }
 
-const AbsorptionSpectrum& OrbViewWindow::UvVisCurve(float fwhmEv) {
-    if (uvVisCurve.wavelengthsNm.empty() || uvVisFwhmEv != fwhmEv) {
-        uvVisFwhmEv = fwhmEv;
-        uvVisCurve = BroadenAbsorptionSpectrum(AbsorptionTransitions(), fwhmEv);
-    }
-    return uvVisCurve;
-}
-
 void OrbViewWindow::SetAnalysisPanel(AnalysisPanel panel) {
-    if (panel == analysisPanel) return;
-    StopVibrationAnimation();
-    if (analysisPanel == AnalysisPanel::MolecularOrbitals && renderedOrbital)
-        HideOrbitalSurface();
-    analysisPanel = panel;
-    if (panel == AnalysisPanel::MolecularOrbitals && !OrbitalWavefunctions().empty()) {
-        const auto orbitals = OrbitalWavefunctions();
-        auto preferred = selectedOrbital.value_or(0);
-        if (!selectedOrbital) {
-            for (std::size_t i = 0; i < orbitals.size(); ++i) {
-                if (orbitals[i].occupation > 0.0 &&
-                    (orbitals[preferred].occupation <= 0.0 || orbitals[i].energyHartree >= orbitals[preferred].energyHartree))
-                    preferred = i;
-            }
-        }
-        SelectOrbital(preferred);
+    const bool wasPlaying = IsVibrationAnimating();
+    if (!analysis.SetPanel(panel)) return;
+    if (wasPlaying) sceneDirty = true;
+    if (renderedOrbital) HideOrbitalSurface();
+    if (analysis.PanelUsesAnalysisGeometry()) {
         ShowAnalysisGeometry();
-    } else if (((panel == AnalysisPanel::Frequency || panel == AnalysisPanel::IrSpectrum) && !VibrationalModes().empty()) ||
-        (panel == AnalysisPanel::Occupation && !Orbitals().empty()) ||
-        (panel == AnalysisPanel::UvVisSpectrum && !AbsorptionTransitions().empty())) {
-        ShowAnalysisGeometry();
+        if (panel == AnalysisPanel::MolecularOrbitals) ShowCachedSelectedOrbital();
     } else if (showingAnalysisGeometry) {
         SetFrame(currentFrame);
     }
@@ -745,7 +700,7 @@ void OrbViewWindow::Update() {
         return;
     }
 
-    if (vibrationPlayback.Advance(ImGui::GetIO().DeltaTime, vibrationAmplitude)) sceneDirty = true;
+    if (analysis.AdvanceVibration(ImGui::GetIO().DeltaTime)) sceneDirty = true;
     const ImVec2 imguiMousePos = ImGui::GetMousePos();
     Vector2 mousePos = {imguiMousePos.x - viewOrigin.x, imguiMousePos.y - viewOrigin.y};
     bool mouseInWindow = mousePos.x >= 0 && mousePos.x < width && mousePos.y >= 0 && mousePos.y < height;

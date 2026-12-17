@@ -65,8 +65,8 @@ EM_JS(void, SaveBrowserExport, (const char* path, const char* filename, const ch
     }
 });
 
-EM_JS(void, OpenBrowserMoleculePicker, (), {
-    Module['openMoleculePicker'](async (file) => {
+EM_JS(void, RegisterBrowserMoleculeImporter, (), {
+    Module['registerMoleculeImporter'](async (file) => {
         let directory;
         let path;
         let staged = false;
@@ -94,6 +94,10 @@ EM_JS(void, OpenBrowserMoleculePicker, (), {
             _free(result);
         }
     });
+});
+
+EM_JS(void, OpenBrowserMoleculePicker, (), {
+    Module['openMoleculePicker']();
 });
 #endif
 
@@ -523,6 +527,10 @@ void DrawIsosurfaceMenu(OrbViewWindow& view) {
 }
 
 #ifdef __EMSCRIPTEN__
+void InitializeBrowserMoleculeImport() {
+    RegisterBrowserMoleculeImporter();
+}
+
 extern "C" EMSCRIPTEN_KEEPALIVE void OrbitalBrowserMoleculeSelected(const char* path, int staged) {
     if (path) browserMoleculeSelections.push_back({path, staged != 0});
 }
@@ -570,7 +578,7 @@ bool DrawMenus(MoleculeTabs& tabs) {
         openDialog.LoadBrowserSelections(tabs);
         view = tabs.Active();
     }
-#endif
+#else
     if (IsFileDropped()) {
         const FilePathList files = LoadDroppedFiles();
         if (!modalActive && !openDialog.IsActive()) {
@@ -580,6 +588,7 @@ bool DrawMenus(MoleculeTabs& tabs) {
         UnloadDroppedFiles(files);
         view = tabs.Active();
     }
+#endif
     if (!io.WantTextInput && !modalActive && !openDialog.IsActive()) {
         // ImGui maps the physical Command key to ImGuiMod_Ctrl on macOS.
         if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_O, ImGuiInputFlags_RouteGlobal))
@@ -630,7 +639,7 @@ bool DrawMenus(MoleculeTabs& tabs) {
         ImGui::MenuItem("Atom labels", nullptr, &view->showLabels);
         if (ImGui::MenuItem("Trajectory", nullptr,
                             view->CurrentAnalysisPanel() == OrbViewWindow::AnalysisPanel::Trajectory)) {
-            view->ToggleTrajectoryPanel();
+            view->ToggleAnalysisPanel(AnalysisPanel::Trajectory);
         }
         if (ImGui::BeginMenu("Style")) {
             for (const auto style : {MoleculeStyle::Default, MoleculeStyle::VmdCpk, MoleculeStyle::PyMol}) {

@@ -1,11 +1,9 @@
 #pragma once
 
 #include "DefaultViewWindow.h"
-#include "core/AbsorptionSpectrum.h"
+#include "core/AnalysisState.h"
 #include "core/Measurement.h"
 #include "core/MoleculeSelection.h"
-#include "core/OrbitalGrid.h"
-#include "core/VibrationPlayback.h"
 #include "core/MoleculeData.h"
 #include "rendering/ShaderAssets.h"
 #include "rendering/SceneExport.h"
@@ -27,7 +25,7 @@ class OrbViewWindow : public DefaultViewWindow {
 public:
     enum class DisplayType { BallAndStick, Wireframe };
     enum class Background { Dark, White };
-    enum class AnalysisPanel { None, Trajectory, Frequency, Occupation, IrSpectrum, MolecularOrbitals, UvVisSpectrum };
+    using AnalysisPanel = ::AnalysisPanel;
 
     explicit OrbViewWindow(ShaderAssets& sharedAssets);
     static void RegisterSettings();
@@ -36,9 +34,9 @@ public:
     void ReleaseViewport();
     void Show() override;
     void Update() override;
-    void ToggleTrajectoryPanel();
+    void ToggleAnalysisPanel(AnalysisPanel panel);
     void SetAnalysisPanel(AnalysisPanel panel);
-    AnalysisPanel CurrentAnalysisPanel() const { return analysisPanel; }
+    AnalysisPanel CurrentAnalysisPanel() const { return analysis.Panel(); }
     void StepFrame(int offset);
     void SetFrame(int frame);
     int CurrentFrame() const { return currentFrame; }
@@ -49,15 +47,15 @@ public:
     std::span<const Atom> VisibleAtoms() const { return DisplayedAtoms(); }
     MoleculeFileType CurrentFileType() const { return fileType; }
     const std::string& CurrentFileVersion() const { return fileVersion; }
-    const std::vector<VibrationalMode>& VibrationalModes() const { return analysis.vibrationalModes; }
-    const std::vector<MolecularOrbital>& Orbitals() const { return analysis.orbitals; }
-    std::span<const AbsorptionTransition> AbsorptionTransitions() const { return analysis.absorptionTransitions; }
-    float UvVisFwhmEv() const { return uvVisFwhmEv; }
-    const AbsorptionSpectrum& UvVisCurve(float fwhmEv);
-    std::span<const OrbitalWavefunction> OrbitalWavefunctions() const;
-    std::optional<std::size_t> SelectedOrbital() const { return selectedOrbital; }
+    const std::vector<VibrationalMode>& VibrationalModes() const { return analysis.Data().vibrationalModes; }
+    const std::vector<MolecularOrbital>& Orbitals() const { return analysis.Data().orbitals; }
+    std::span<const AbsorptionTransition> AbsorptionTransitions() const { return analysis.Data().absorptionTransitions; }
+    float UvVisFwhmEv() const { return analysis.UvVisFwhmEv(); }
+    const AbsorptionSpectrum& UvVisCurve(float fwhmEv) { return analysis.UvVisCurve(fwhmEv); }
+    std::span<const OrbitalWavefunction> OrbitalWavefunctions() const { return analysis.OrbitalWavefunctions(); }
+    std::optional<std::size_t> SelectedOrbital() const { return analysis.SelectedOrbital(); }
     void SelectOrbital(std::size_t index);
-    OrbitalGridQuality OrbitalQuality() const { return orbitalQuality; }
+    OrbitalGridQuality OrbitalQuality() const { return analysis.OrbitalQuality(); }
     void SetOrbitalQuality(OrbitalGridQuality quality);
     float OrbitalCutoff() const;
     void SetOrbitalCutoff(float cutoff);
@@ -69,10 +67,12 @@ public:
     };
     std::optional<RenderedOrbital> CurrentOrbitalSurface() const { return renderedOrbital; }
     bool IsOrbitalCached(std::size_t index, OrbitalGridQuality quality) const;
-    std::optional<std::size_t> SelectedVibrationalMode() const { return selectedVibrationalMode; }
+    std::optional<std::size_t> SelectedVibrationalMode() const { return analysis.SelectedMode(); }
     void SelectVibrationalMode(std::size_t index);
-    bool CanAnimateVibration() const;
-    bool IsVibrationAnimating() const { return vibrationPlayback.IsPlaying(); }
+    bool CanAnimateVibration() const { return analysis.CanAnimateVibration(); }
+    bool IsVibrationAnimating() const { return analysis.IsVibrationAnimating(); }
+    float VibrationAmplitude() const { return analysis.VibrationAmplitude(); }
+    void SetVibrationAmplitude(float amplitude) { analysis.SetVibrationAmplitude(amplitude); }
     void StartVibrationAnimation();
     void StopVibrationAnimation();
     bool CanUndo() const { return historyPosition > 0; }
@@ -106,7 +106,6 @@ public:
     bool selectionMode = false;
     bool showLabels = false;
     bool measurementMode = false;
-    float vibrationAmplitude = 0.25f;
     MoleculeStyle moleculeStyle = MoleculeStyle::Default;
     DisplayType displayType = DisplayType::BallAndStick;
     Background background = Background::Dark;
@@ -156,18 +155,10 @@ private:
     MoleculeFileType fileType = MoleculeFileType::Unknown;
     std::string fileVersion;
     MoleculeTrajectory trajectory;
-    MoleculeAnalysis analysis;
-    float uvVisFwhmEv = 0.30f;
-    AbsorptionSpectrum uvVisCurve;
-    AnalysisPanel analysisPanel = AnalysisPanel::None;
+    AnalysisState analysis;
     bool showingAnalysisGeometry = false;
     std::vector<Bond> analysisBonds;
-    std::optional<std::size_t> selectedVibrationalMode;
-    std::optional<std::size_t> selectedOrbital;
-    OrbitalGridQuality orbitalQuality = OrbitalGridQuality::Medium;
-    float newOrbitalCutoff = 0.035f;
     std::optional<RenderedOrbital> renderedOrbital;
-    VibrationPlayback vibrationPlayback;
     int currentFrame = -1;
     std::vector<Bond> inferredBonds;
     std::unordered_map<int, std::vector<Bond>> editedBonds;

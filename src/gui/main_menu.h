@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __EMSCRIPTEN__
+void InitializeBrowserMoleculeImport();
+#endif
+
 class OrbViewWindow;
 class MoleculeTabs;
 

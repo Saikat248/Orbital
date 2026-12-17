@@ -71,6 +71,33 @@
         const filePicker = document.getElementById('file-picker');
         const macKeyboard = /^mac/i.test(navigator.userAgentData?.platform || navigator.platform);
         let exportHandle;
+        let registerMoleculeImporter;
+        const moleculeImporter = new Promise(resolve => { registerMoleculeImporter = resolve; });
+        let moleculeImportQueue = Promise.resolve();
+
+        function enqueueMoleculeFiles(files) {
+            moleculeImportQueue = moleculeImportQueue.then(async () => {
+                const importFile = await moleculeImporter;
+                for (const file of files) await importFile(file);
+            }).catch(error => console.error('Could not import molecule files:', error));
+        }
+
+        window.addEventListener('dragover', event => {
+            if (Array.from(event.dataTransfer?.types ?? []).includes('Files')) {
+                event.preventDefault();
+                event.dataTransfer.dropEffect = 'copy';
+            }
+        }, true);
+
+        window.addEventListener('drop', event => {
+            const files = Array.from(event.dataTransfer?.files ?? []);
+            if (files.length === 0) return;
+            event.preventDefault();
+            // Handle browser file drops before the GLFW canvas listener can stage them a second time.
+            event.stopPropagation();
+            if (filePicker.open) filePicker.close();
+            enqueueMoleculeFiles(files);
+        }, true);
 
         document.getElementById('choose-molecule').onclick = () => moleculeFile.click();
         moleculeFile.addEventListener('cancel', () => filePicker.close());
@@ -95,7 +122,8 @@
         var Module = {
             canvas: document.getElementById('canvas'),
             macKeyboard,
-            openMoleculePicker(importFile) {
+            registerMoleculeImporter,
+            openMoleculePicker() {
                 if (filePicker.open) return;
 
                 moleculeFile.value = '';
@@ -103,7 +131,7 @@
                     const file = moleculeFile.files[0];
                     moleculeFile.value = '';
                     filePicker.close();
-                    if (file) importFile(file);
+                    if (file) enqueueMoleculeFiles([file]);
                 };
 
                 if (typeof moleculeFile.showPicker === 'function') {

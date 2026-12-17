@@ -1,12 +1,7 @@
 #include "ui.h"
 
 #include "MoleculeTabs.h"
-#include "analysis/TrajectoryPanel.h"
-#include "analysis/FrequencyPanel.h"
-#include "analysis/IrSpectrumPanel.h"
-#include "analysis/MolecularOrbitalsPanel.h"
-#include "analysis/OccupationPanel.h"
-#include "analysis/UvVisSpectrumPanel.h"
+#include "analysis/AnalysisSidebar.h"
 #include "extras/IconsFontAwesome6.h"
 #include "imgui.h"
 #include "main_menu.h"
@@ -27,8 +22,6 @@
 #endif
 
 namespace {
-using AnalysisPanel = OrbViewWindow::AnalysisPanel;
-
 constexpr ImVec4 selectedTool{0.12f, 0.29f, 0.30f, 1.0f};
 constexpr ImVec4 selectedToolHover{0.16f, 0.36f, 0.36f, 1.0f};
 constexpr ImVec4 selectedToolText{0.64f, 0.96f, 0.88f, 1.0f};
@@ -107,7 +100,7 @@ void DrawToolbar(OrbViewWindow* view) {
         Tool{Rotation, ICON_FA_ROTATE "###rotation", "Left-drag to rotate; right-drag to pan", view && view->rotationMode && !view->selectionMode, [](OrbViewWindow& v) { v.ToggleRotation(); }},
         Tool{Label, ICON_FA_TAG "###labels", "Atom labels", view && view->showLabels, [](OrbViewWindow& v) { v.showLabels = !v.showLabels; }},
         Tool{Measurement, ICON_FA_RULER "###measurement", "Measurement\nPick 2 atoms for distance, 3 for angle, or 4 for dihedral\nDouble-click an atom to start over", view && view->measurementMode, [](OrbViewWindow& v) { v.ToggleMeasurement(); }},
-        Tool{Trajectory, ICON_FA_CHART_LINE "###trajectory", "Toggle trajectory sidebar\nClick a plot to jump to a frame", view && view->CurrentAnalysisPanel() == AnalysisPanel::Trajectory, [](OrbViewWindow& v) { v.ToggleTrajectoryPanel(); }},
+        Tool{Trajectory, ICON_FA_CHART_LINE "###trajectory", "Toggle trajectory sidebar\nClick a plot to jump to a frame", view && view->CurrentAnalysisPanel() == AnalysisPanel::Trajectory, [](OrbViewWindow& v) { v.ToggleAnalysisPanel(AnalysisPanel::Trajectory); }},
         Tool{Analysis, ICON_FA_MICROSCOPE "###analysis", "Analysis", false, [](OrbViewWindow&) { ImGui::OpenPopup("Analysis"); }},
     };
 
@@ -131,29 +124,7 @@ void DrawToolbar(OrbViewWindow* view) {
         }
         ImGui::EndDisabled();
         if (view && ImGui::BeginPopup("Analysis")) {
-            if (ImGui::MenuItem("Trajectory", nullptr, view->CurrentAnalysisPanel() == AnalysisPanel::Trajectory)) {
-                view->ToggleTrajectoryPanel();
-            }
-            const bool showingFrequencies = view->CurrentAnalysisPanel() == AnalysisPanel::Frequency;
-            if (ImGui::MenuItem("Frequency", nullptr, showingFrequencies)) {
-                view->SetAnalysisPanel(showingFrequencies ? AnalysisPanel::None : AnalysisPanel::Frequency);
-            }
-            const bool showingOccupation = view->CurrentAnalysisPanel() == AnalysisPanel::Occupation;
-            if (ImGui::MenuItem("Occupation", nullptr, showingOccupation)) {
-                view->SetAnalysisPanel(showingOccupation ? AnalysisPanel::None : AnalysisPanel::Occupation);
-            }
-            const bool showingOrbitals = view->CurrentAnalysisPanel() == AnalysisPanel::MolecularOrbitals;
-            if (ImGui::MenuItem("MO", nullptr, showingOrbitals)) {
-                view->SetAnalysisPanel(showingOrbitals ? AnalysisPanel::None : AnalysisPanel::MolecularOrbitals);
-            }
-            const bool showingIrSpectrum = view->CurrentAnalysisPanel() == AnalysisPanel::IrSpectrum;
-            if (ImGui::MenuItem("IR Spectrum", nullptr, showingIrSpectrum)) {
-                view->SetAnalysisPanel(showingIrSpectrum ? AnalysisPanel::None : AnalysisPanel::IrSpectrum);
-            }
-            const bool showingUvVis = view->CurrentAnalysisPanel() == AnalysisPanel::UvVisSpectrum;
-            if (ImGui::MenuItem("UV/Vis Spectrum", nullptr, showingUvVis)) {
-                view->SetAnalysisPanel(showingUvVis ? AnalysisPanel::None : AnalysisPanel::UvVisSpectrum);
-            }
+            DrawAnalysisMenu(*view);
             ImGui::EndPopup();
         }
     }
@@ -166,6 +137,7 @@ void DrawToolbar(OrbViewWindow* view) {
 void InitOrbitalUi() {
     rlImGuiBeginInitImGui();
 #ifdef __EMSCRIPTEN__
+    InitializeBrowserMoleculeImport();
     ImGui::GetIO().ConfigMacOSXBehaviors = EM_ASM_INT({ return Module['macKeyboard'] ? 1 : 0; }) != 0;
 #endif
     ImGui::StyleColorsDark();
@@ -243,8 +215,7 @@ bool DrawMenuBar(MoleculeTabs& tabs) {
 namespace {
 void DrawMoleculeWorkspace(OrbViewWindow& view) {
     static std::optional<float> sidebarWidthFraction;
-    const auto analysisPanel = view.CurrentAnalysisPanel();
-    const bool showAnalysisPanel = analysisPanel != AnalysisPanel::None;
+    const bool showAnalysisPanel = view.CurrentAnalysisPanel() != AnalysisPanel::None;
     const ImVec2 workspaceSize = ImGui::GetContentRegionAvail();
     if (workspaceSize.x <= 0.0f || workspaceSize.y <= 0.0f) return;
     const float fontSize = ImGui::GetFontSize();
@@ -284,37 +255,7 @@ void DrawMoleculeWorkspace(OrbViewWindow& view) {
             }
             ImGui::SameLine(0.0f, 0.0f);
         }
-        ImGui::PushStyleColor(ImGuiCol_ChildBg, ImGui::GetStyleColorVec4(ImGuiCol_WindowBg));
-        if (ImGui::BeginChild("Analysis sidebar", {0.0f, 0.0f}, ImGuiChildFlags_Borders,
-                              ImGuiWindowFlags_NoMove)) {
-            if (analysisPanel == AnalysisPanel::Frequency || analysisPanel == AnalysisPanel::IrSpectrum) {
-                const bool spectrum = analysisPanel == AnalysisPanel::IrSpectrum;
-                ImGui::SeparatorText(spectrum ? "IR Spectrum" : "Vibrational Frequencies");
-                const VibrationPanelState playback{view.SelectedVibrationalMode(),
-                    view.IsVibrationAnimating(), view.CanAnimateVibration()};
-                const auto action = spectrum
-                    ? DrawIrSpectrumPanel(view.VibrationalModes(), view.CurrentFilePath(), playback, view.vibrationAmplitude)
-                    : DrawFrequencyPanel(view.VibrationalModes(), playback, view.vibrationAmplitude);
-                if (action.selectedMode) view.SelectVibrationalMode(*action.selectedMode);
-                if (action.playback == VibrationCommand::Stop) view.StopVibrationAnimation();
-                if (action.playback == VibrationCommand::Start) view.StartVibrationAnimation();
-            } else if (analysisPanel == AnalysisPanel::Occupation) {
-                ImGui::SeparatorText("Orbital Occupation");
-                DrawOccupationPanel(view.Orbitals(), view.CurrentFilePath());
-            } else if (analysisPanel == AnalysisPanel::MolecularOrbitals) {
-                DrawMolecularOrbitalsPanel(view);
-            } else if (analysisPanel == AnalysisPanel::UvVisSpectrum) {
-                ImGui::SeparatorText("UV/Vis Spectrum");
-                DrawUvVisSpectrumPanel(view);
-            } else {
-                ImGui::SeparatorText("Trajectory");
-                if (const auto frame = DrawTrajectoryPanel(view.TrajectoryFrames(), view.CurrentFrame())) {
-                    view.SetFrame(*frame);
-                }
-            }
-        }
-        ImGui::EndChild();
-        ImGui::PopStyleColor();
+        DrawAnalysisSidebar(view);
     }
 }
 

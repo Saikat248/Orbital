@@ -73,7 +73,12 @@ EM_JS(void, RegisterBrowserMoleculeImporter, (), {
         try {
             const name = file.name.replaceAll('/', '_');
             if (!name || name === '.' || name === '..') throw new Error('Invalid molecule filename');
-            const bytes = new Uint8Array(await file.arrayBuffer());
+            const bytes = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(new Uint8Array(reader.result));
+                reader.onerror = () => reject(reader.error || new Error('Could not read molecule file'));
+                reader.readAsArrayBuffer(file);
+            });
             const id = (Module['moleculeImportId'] || 0) + 1;
             Module['moleculeImportId'] = id;
             directory = '/tmp/orbital-molecule-' + id;

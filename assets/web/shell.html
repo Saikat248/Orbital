@@ -83,9 +83,14 @@
         }
 
         window.addEventListener('dragover', event => {
-            if (Array.from(event.dataTransfer?.types ?? []).includes('Files')) {
+            const transfer = event.dataTransfer;
+            const types = Array.from(transfer?.types ?? []);
+            const hasFiles = types.includes('Files') ||
+                types.some(type => type.toLowerCase().startsWith('application/x-moz-file')) ||
+                (transfer?.files?.length ?? 0) > 0;
+            if (hasFiles) {
                 event.preventDefault();
-                event.dataTransfer.dropEffect = 'copy';
+                transfer.dropEffect = 'copy';
             }
         }, true);
 

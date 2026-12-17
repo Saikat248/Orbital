@@ -77,6 +77,7 @@
         const moleculeImporterReady = new Promise(resolve => {
             registerMoleculeImporter = importer => {
                 moleculeImporter = importer;
+                debugMoleculeImport('importer registered', typeof importer);
                 resolve(importer);
             };
         });
@@ -139,6 +140,7 @@
         var Module = {
             canvas: document.getElementById('canvas'),
             macKeyboard,
+            debugMoleculeImport,
             registerMoleculeImporter,
             openMoleculePicker() {
                 if (filePicker.open) return;

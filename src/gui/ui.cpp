@@ -137,7 +137,6 @@ void DrawToolbar(OrbViewWindow* view) {
 void InitOrbitalUi() {
     rlImGuiBeginInitImGui();
 #ifdef __EMSCRIPTEN__
-    InitializeBrowserMoleculeImport();
     ImGui::GetIO().ConfigMacOSXBehaviors = EM_ASM_INT({ return Module['macKeyboard'] ? 1 : 0; }) != 0;
 #endif
     ImGui::StyleColorsDark();

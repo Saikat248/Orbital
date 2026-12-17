@@ -543,10 +543,6 @@ void DrawIsosurfaceMenu(OrbViewWindow& view) {
 }
 
 #ifdef __EMSCRIPTEN__
-void InitializeBrowserMoleculeImport() {
-    RegisterBrowserMoleculeImporter();
-}
-
 extern "C" EMSCRIPTEN_KEEPALIVE void OrbitalBrowserMoleculeSelected(const char* path, int staged) {
     if (path) browserMoleculeSelections.push_back({path, staged != 0});
 }
@@ -588,6 +584,11 @@ bool DrawMenus(MoleculeTabs& tabs) {
     const bool exporting = view && view->IsExportPreviewActive();
     const bool modalActive = exporting || tabs.IsClosingTab() || openDialog.IsActive();
 #ifdef __EMSCRIPTEN__
+    static bool browserImporterRegistered = false;
+    if (!browserImporterRegistered) {
+        RegisterBrowserMoleculeImporter();
+        browserImporterRegistered = true;
+    }
     if (std::exchange(browserUndoRequested, false) && view && !io.WantTextInput && !modalActive)
         view->Undo();
     if (!modalActive) {

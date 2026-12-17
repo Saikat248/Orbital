@@ -70,8 +70,9 @@ EM_JS(void, RegisterBrowserMoleculeImporter, (), {
         let directory;
         let path;
         let staged = false;
+        Module['debugMoleculeImport']?.('staging started', file.name, file.size);
         try {
-            const name = file.name.replaceAll('/', '_');
+            const name = file.name.split('/').join('_');
             if (!name || name === '.' || name === '..') throw new Error('Invalid molecule filename');
             const bytes = await new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -86,8 +87,10 @@ EM_JS(void, RegisterBrowserMoleculeImporter, (), {
             path = directory + '/' + name;
             FS.writeFile(path, bytes, {canOwn: true});
             staged = true;
+            Module['debugMoleculeImport']?.('staged', path, bytes.length);
         } catch (error) {
             console.error('Could not read molecule file:', error);
+            Module['debugMoleculeImport']?.('staging failed', file.name, error);
             if (path && FS.analyzePath(path).exists) FS.unlink(path);
             if (directory && FS.analyzePath(directory).exists) FS.rmdir(directory);
         }
@@ -99,6 +102,10 @@ EM_JS(void, RegisterBrowserMoleculeImporter, (), {
             _free(result);
         }
     });
+});
+
+EM_JS(void, DebugBrowserMoleculeLoaded, (const char* path, int loaded), {
+    Module['debugMoleculeImport']?.('application load', UTF8ToString(path), loaded === 1);
 });
 
 EM_JS(void, OpenBrowserMoleculePicker, (), {
@@ -169,12 +176,16 @@ struct OpenMoleculeDialog {
     void LoadBrowserSelections(MoleculeTabs& tabs) {
         for (const auto& selection : browserMoleculeSelections) {
             if (!selection.staged) {
+                DebugBrowserMoleculeLoaded(selection.path.c_str(), 0);
                 failedPaths.push_back(selection.path);
                 continue;
             }
 
             const std::filesystem::path path(selection.path);
-            Load(tabs, selection.path, path.filename().string());
+            const auto displayName = path.filename().string();
+            const bool loaded = tabs.Open(selection.path, displayName);
+            DebugBrowserMoleculeLoaded(selection.path.c_str(), loaded ? 1 : 0);
+            if (!loaded) failedPaths.push_back(displayName);
             std::error_code error;
             std::filesystem::remove(path, error);
             std::filesystem::remove(path.parent_path(), error);

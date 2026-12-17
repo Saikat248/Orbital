@@ -70,16 +70,27 @@
         const moleculeFile = document.getElementById('molecule-file');
         const filePicker = document.getElementById('file-picker');
         const macKeyboard = /^mac/i.test(navigator.userAgentData?.platform || navigator.platform);
+        const moleculeImportDebug = new URLSearchParams(location.search).has('debug-import');
         let exportHandle;
         let registerMoleculeImporter;
-        const moleculeImporter = new Promise(resolve => { registerMoleculeImporter = resolve; });
+        let moleculeImporter;
+        const moleculeImporterReady = new Promise(resolve => {
+            registerMoleculeImporter = importer => {
+                moleculeImporter = importer;
+                resolve(importer);
+            };
+        });
         let moleculeImportQueue = Promise.resolve();
 
         function enqueueMoleculeFiles(files) {
             moleculeImportQueue = moleculeImportQueue.then(async () => {
-                const importFile = await moleculeImporter;
+                const importFile = await moleculeImporterReady;
                 for (const file of files) await importFile(file);
             }).catch(error => console.error('Could not import molecule files:', error));
+        }
+
+        function debugMoleculeImport(...details) {
+            if (moleculeImportDebug) console.info('[Orbital import]', ...details);
         }
 
         window.addEventListener('dragover', event => {
@@ -97,6 +108,7 @@
         window.addEventListener('drop', event => {
             const files = Array.from(event.dataTransfer?.files ?? []);
             if (files.length === 0) return;
+            debugMoleculeImport('drop received', files.map(file => file.name));
             event.preventDefault();
             // Handle browser file drops before the GLFW canvas listener can stage them a second time.
             event.stopPropagation();
@@ -130,13 +142,18 @@
             registerMoleculeImporter,
             openMoleculePicker() {
                 if (filePicker.open) return;
+                debugMoleculeImport('picker opened');
 
                 moleculeFile.value = '';
                 moleculeFile.onchange = () => {
                     const file = moleculeFile.files[0];
+                    if (file) debugMoleculeImport('picker selected', file.name, file.size);
                     moleculeFile.value = '';
                     filePicker.close();
-                    if (file) enqueueMoleculeFiles([file]);
+                    if (file) {
+                        moleculeImporterReady.then(importFile => importFile(file))
+                            .catch(error => console.error('Could not import selected molecule:', error));
+                    }
                 };
 
                 if (typeof moleculeFile.showPicker === 'function') {

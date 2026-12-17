@@ -41,6 +41,15 @@
         [hidden] {
             display: none !important;
         }
+        .visually-hidden {
+            position: fixed;
+            top: -100px;
+            left: -100px;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            pointer-events: none;
+        }
         #file-picker {
             color: inherit;
             background: #19212e;
@@ -58,8 +67,8 @@
 <body>
     <canvas id="canvas" aria-label="Orbital molecular workspace" oncontextmenu="event.preventDefault()"></canvas>
     <div id="status" role="status">Loading Orbital…</div>
+    <input id="molecule-file" class="visually-hidden" type="file" accept=".xyz,.out,.cube,.cub" tabindex="-1" aria-hidden="true">
     <dialog id="file-picker" aria-label="Open molecule">
-        <input id="molecule-file" type="file" accept=".xyz,.out,.cube,.cub" hidden>
         <form method="dialog">
             <button id="choose-molecule" type="button">Choose file…</button>
             <button>Cancel</button>
@@ -72,42 +81,90 @@
         const macKeyboard = /^mac/i.test(navigator.userAgentData?.platform || navigator.platform);
         const moleculeImportDebug = new URLSearchParams(location.search).has('debug-import');
         let exportHandle;
-        let registerMoleculeImporter;
-        let moleculeImporter;
-        const moleculeImporterReady = new Promise(resolve => {
-            registerMoleculeImporter = importer => {
-                moleculeImporter = importer;
-                debugMoleculeImport('importer registered', typeof importer);
-                resolve(importer);
-            };
-        });
+        let resolveRuntime;
+        const runtimeReady = new Promise(resolve => { resolveRuntime = resolve; });
         let moleculeImportQueue = Promise.resolve();
 
-        function enqueueMoleculeFiles(files) {
+        async function importMoleculeFile(file) {
+            const { FS, ccall } = Module;
+            if (!FS || typeof ccall !== 'function' ||
+                typeof Module['_OrbitalBrowserMoleculeSelected'] !== 'function') {
+                throw new Error('Orbital import runtime is unavailable. Reload the page with matching build files.');
+            }
+
+            const name = file.name.split('/').join('_');
+            let directory;
+            let path;
+            debugMoleculeImport('staging started', file.name, file.size);
+            try {
+                if (!name || name === '.' || name === '..') throw new Error('Invalid molecule filename');
+                const bytes = new Uint8Array(await file.arrayBuffer());
+                Module.moleculeImportId = (Module.moleculeImportId || 0) + 1;
+                const stagingDirectory = '/tmp/orbital-molecule-' + Module.moleculeImportId;
+                FS.mkdir(stagingDirectory);
+                directory = stagingDirectory;
+                path = directory + '/' + name;
+                FS.writeFile(path, bytes, {canOwn: true});
+                debugMoleculeImport('staged', path, bytes.length);
+                ccall('OrbitalBrowserMoleculeSelected', null, ['string', 'number'], [path, 1]);
+            } catch (error) {
+                console.error('Could not import molecule file:', error);
+                if (path && FS.analyzePath(path).exists) FS.unlink(path);
+                if (directory) FS.rmdir(directory);
+                ccall('OrbitalBrowserMoleculeSelected', null, ['string', 'number'], [file.name, 0]);
+            }
+        }
+
+        function enqueueMoleculeFiles(files, onDone) {
             moleculeImportQueue = moleculeImportQueue.then(async () => {
-                const importFile = await moleculeImporterReady;
-                for (const file of files) await importFile(file);
-            }).catch(error => console.error('Could not import molecule files:', error));
+                await runtimeReady;
+                for (const file of files) {
+                    try {
+                        await importMoleculeFile(file);
+                    } catch (error) {
+                        console.error('Could not hand off molecule to Orbital:', error);
+                    }
+                }
+            }).finally(() => onDone?.());
         }
 
         function debugMoleculeImport(...details) {
             if (moleculeImportDebug) console.info('[Orbital import]', ...details);
         }
 
-        window.addEventListener('dragover', event => {
+        function isFileDrag(transfer) {
+            if (!transfer) return false;
+            const types = Array.from(transfer.types ?? []);
+            if (types.includes('Files') ||
+                types.some(type => type.toLowerCase().startsWith('application/x-moz-file'))) {
+                return true;
+            }
+            if (Array.from(transfer.items ?? []).some(item => item.kind === 'file')) return true;
+            return (transfer.files?.length ?? 0) > 0;
+        }
+
+        function acceptFileDrag(event) {
             const transfer = event.dataTransfer;
-            const types = Array.from(transfer?.types ?? []);
-            const hasFiles = types.includes('Files') ||
-                types.some(type => type.toLowerCase().startsWith('application/x-moz-file')) ||
-                (transfer?.files?.length ?? 0) > 0;
-            if (hasFiles) {
-                event.preventDefault();
+            if (!isFileDrag(transfer)) return;
+            event.preventDefault();
+            const allowed = (transfer.effectAllowed || '').toLowerCase();
+            if (!allowed || allowed === 'all' || allowed === 'uninitialized' || allowed.includes('copy')) {
                 transfer.dropEffect = 'copy';
             }
-        }, true);
+        }
+
+        window.addEventListener('dragenter', acceptFileDrag, true);
+        window.addEventListener('dragover', acceptFileDrag, true);
 
         window.addEventListener('drop', event => {
-            const files = Array.from(event.dataTransfer?.files ?? []);
+            const transfer = event.dataTransfer;
+            let files = Array.from(transfer?.files ?? []);
+            if (files.length === 0 && transfer?.items) {
+                files = Array.from(transfer.items)
+                    .filter(item => item.kind === 'file')
+                    .map(item => item.getAsFile())
+                    .filter(Boolean);
+            }
             if (files.length === 0) return;
             debugMoleculeImport('drop received', files.map(file => file.name));
             event.preventDefault();
@@ -118,7 +175,12 @@
         }, true);
 
         document.getElementById('choose-molecule').onclick = () => moleculeFile.click();
-        moleculeFile.addEventListener('cancel', () => filePicker.close());
+        moleculeFile.addEventListener('cancel', () => {
+            if (filePicker.open) filePicker.close();
+        });
+        filePicker.addEventListener('close', () => {
+            if (moleculeFile.parentElement === filePicker) document.body.append(moleculeFile);
+        });
         window.addEventListener('keydown', event => {
             if (filePicker.open) {
                 event.stopImmediatePropagation();
@@ -127,11 +189,16 @@
 
             const primaryModifier = macKeyboard ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
             if (!primaryModifier || event.altKey || event.shiftKey || event.isComposing ||
-                event.repeat || event.defaultPrevented || event.key.toLowerCase() !== 'z') return;
+                event.repeat || event.defaultPrevented) return;
             if (event.target instanceof HTMLElement &&
                 (event.target.isContentEditable || event.target.matches('input, textarea'))) return;
 
-            if (Module['_OrbitalBrowserRequestUndo']?.()) {
+            const key = event.key.toLowerCase();
+            if (key === 'o') {
+                event.preventDefault();
+                return;
+            }
+            if (key === 'z' && Module['_OrbitalBrowserRequestUndo']?.()) {
                 event.preventDefault();
                 event.stopImmediatePropagation();
             }
@@ -141,20 +208,23 @@
             canvas: document.getElementById('canvas'),
             macKeyboard,
             debugMoleculeImport,
-            registerMoleculeImporter,
+            onRuntimeInitialized() {
+                debugMoleculeImport('runtime ready');
+                resolveRuntime();
+            },
             openMoleculePicker() {
                 if (filePicker.open) return;
                 debugMoleculeImport('picker opened');
 
                 moleculeFile.value = '';
                 moleculeFile.onchange = () => {
-                    const file = moleculeFile.files[0];
+                    const file = moleculeFile.files?.[0];
                     if (file) debugMoleculeImport('picker selected', file.name, file.size);
-                    moleculeFile.value = '';
-                    filePicker.close();
+                    if (filePicker.open) filePicker.close();
                     if (file) {
-                        moleculeImporterReady.then(importFile => importFile(file))
-                            .catch(error => console.error('Could not import selected molecule:', error));
+                        enqueueMoleculeFiles([file], () => { moleculeFile.value = ''; });
+                    } else {
+                        moleculeFile.value = '';
                     }
                 };
 
@@ -166,7 +236,8 @@
                         if (error.name !== 'NotAllowedError') console.error(error);
                     }
                 }
-                // Keep the fallback input inside the modal dialog so it is not inert.
+                // Move the input into the modal dialog only while open so it is neither inert nor trapped inside a closed dialog.
+                filePicker.append(moleculeFile);
                 filePicker.showModal();
             },
             async chooseExportDestination(filename, mimeType, extension) {
@@ -220,6 +291,7 @@
         };
 
         function showRuntimeError() {
+            resolveRuntime();
             loadingStatus.textContent = 'Orbital could not load. See the browser console for details.';
             loadingStatus.hidden = false;
         }

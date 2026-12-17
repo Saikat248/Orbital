@@ -139,8 +139,15 @@ if(EMSCRIPTEN)
     set_property(TARGET Orbital APPEND PROPERTY LINK_DEPENDS
         "${orbital_web_shell}" "${orbital_font_dir}/Inter-Regular.ttf" "${orbital_font_dir}/Inter-Bold.ttf"
         "${orbital_web_favicon}" ${orbital_toolbar_icons})
+    # Raylib exports only ccall via PUBLIC link options; strip it so FS,ccall is not overwritten.
+    get_target_property(orbital_raylib_link_options raylib INTERFACE_LINK_OPTIONS)
+    if(orbital_raylib_link_options)
+        list(FILTER orbital_raylib_link_options EXCLUDE REGEX "^-sEXPORTED_RUNTIME_METHODS=")
+        set_target_properties(raylib PROPERTIES INTERFACE_LINK_OPTIONS "${orbital_raylib_link_options}")
+    endif()
     target_link_options(Orbital PRIVATE
         "--shell-file=${orbital_web_shell}"
+        "-sEXPORTED_RUNTIME_METHODS=FS,ccall"
         "--preload-file=${orbital_sample_trajectory}@/trj.xyz"
         "--preload-file=${orbital_font_dir}/Inter-Regular.ttf@/Inter-Regular.ttf"
         "--preload-file=${orbital_font_dir}/Inter-Bold.ttf@/Inter-Bold.ttf"

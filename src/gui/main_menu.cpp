@@ -65,45 +65,6 @@ EM_JS(void, SaveBrowserExport, (const char* path, const char* filename, const ch
     }
 });
 
-EM_JS(void, RegisterBrowserMoleculeImporter, (), {
-    Module['registerMoleculeImporter'](async (file) => {
-        let directory;
-        let path;
-        let staged = false;
-        Module['debugMoleculeImport']?.('staging started', file.name, file.size);
-        try {
-            const name = file.name.split('/').join('_');
-            if (!name || name === '.' || name === '..') throw new Error('Invalid molecule filename');
-            const bytes = await new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(new Uint8Array(reader.result));
-                reader.onerror = () => reject(reader.error || new Error('Could not read molecule file'));
-                reader.readAsArrayBuffer(file);
-            });
-            const id = (Module['moleculeImportId'] || 0) + 1;
-            Module['moleculeImportId'] = id;
-            directory = '/tmp/orbital-molecule-' + id;
-            FS.mkdir(directory);
-            path = directory + '/' + name;
-            FS.writeFile(path, bytes, {canOwn: true});
-            staged = true;
-            Module['debugMoleculeImport']?.('staged', path, bytes.length);
-        } catch (error) {
-            console.error('Could not read molecule file:', error);
-            Module['debugMoleculeImport']?.('staging failed', file.name, error);
-            if (path && FS.analyzePath(path).exists) FS.unlink(path);
-            if (directory && FS.analyzePath(directory).exists) FS.rmdir(directory);
-        }
-
-        const result = stringToNewUTF8(staged ? path : file.name);
-        try {
-            _OrbitalBrowserMoleculeSelected(result, staged ? 1 : 0);
-        } finally {
-            _free(result);
-        }
-    });
-});
-
 EM_JS(void, DebugBrowserMoleculeLoaded, (const char* path, int loaded), {
     Module['debugMoleculeImport']?.('application load', UTF8ToString(path), loaded === 1);
 });
@@ -584,11 +545,6 @@ bool DrawMenus(MoleculeTabs& tabs) {
     const bool exporting = view && view->IsExportPreviewActive();
     const bool modalActive = exporting || tabs.IsClosingTab() || openDialog.IsActive();
 #ifdef __EMSCRIPTEN__
-    static bool browserImporterRegistered = false;
-    if (!browserImporterRegistered) {
-        RegisterBrowserMoleculeImporter();
-        browserImporterRegistered = true;
-    }
     if (std::exchange(browserUndoRequested, false) && view && !io.WantTextInput && !modalActive)
         view->Undo();
     if (!modalActive) {

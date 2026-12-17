@@ -26,6 +26,7 @@ add_library(orbital_core STATIC
     src/parser/MoleculeParser.cpp
     src/parser/CubeParser.cpp
     src/parser/OrcaOutputParser.cpp
+    src/parser/QchemOutputParser.cpp
     src/parser/XyzParser.cpp
 )
 target_include_directories(orbital_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -79,7 +80,7 @@ add_executable(Orbital
     src/gui/MoleculeTabs.cpp
     src/gui/ui.cpp
     src/gui/main_menu.cpp
-    src/gui/analysis/EnergyConvergencePanel.cpp
+    src/gui/analysis/TrajectoryPanel.cpp
     src/gui/analysis/FrequencyPanel.cpp
     src/gui/analysis/IrSpectrumPanel.cpp
     src/gui/analysis/MolecularOrbitalsPanel.cpp
@@ -102,6 +103,7 @@ if(NOT EMSCRIPTEN)
     endif()
 endif()
 set(orbital_font_dir "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/font")
+set(orbital_sample_trajectory "${CMAKE_CURRENT_SOURCE_DIR}/data/trj.xyz")
 set(orbital_toolbar_source_dir "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon")
 find_program(orbital_magick NAMES magick NO_CMAKE_FIND_ROOT_PATH)
 if(orbital_magick)
@@ -137,7 +139,7 @@ if(EMSCRIPTEN)
         "${orbital_web_favicon}" ${orbital_toolbar_icons})
     target_link_options(Orbital PRIVATE
         "--shell-file=${orbital_web_shell}"
-        "--preload-file=${CMAKE_CURRENT_SOURCE_DIR}/trj.xyz@/trj.xyz"
+        "--preload-file=${orbital_sample_trajectory}@/trj.xyz"
         "--preload-file=${orbital_font_dir}/Inter-Regular.ttf@/Inter-Regular.ttf"
         "--preload-file=${orbital_font_dir}/Inter-Bold.ttf@/Inter-Bold.ttf"
         "-sALLOW_MEMORY_GROWTH=1" "-sMIN_WEBGL_VERSION=2" "-sMAX_WEBGL_VERSION=2" "-sMINIFY_HTML=0"
@@ -159,7 +161,7 @@ else()
         DEPENDS ${orbital_toolbar_icons}
         VERBATIM
     )
-    file(GENERATE OUTPUT "$<TARGET_FILE_DIR:Orbital>/trj.xyz" INPUT "${CMAKE_CURRENT_SOURCE_DIR}/trj.xyz")
+    file(GENERATE OUTPUT "$<TARGET_FILE_DIR:Orbital>/trj.xyz" INPUT "${orbital_sample_trajectory}")
     add_custom_command(TARGET Orbital POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${orbital_font_dir}/Inter-Regular.ttf"
@@ -187,7 +189,7 @@ if(BUILD_TESTING)
     target_link_libraries(molecule_parser_test PRIVATE orbital_core)
     set_target_properties(molecule_parser_test PROPERTIES CXX_EXTENSIONS OFF)
     add_test(NAME molecule_parser COMMAND molecule_parser_test
-        "${CMAKE_CURRENT_SOURCE_DIR}/trj.xyz"
+        "${orbital_sample_trajectory}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/trajectory.xyz")
     add_executable(vibration_playback_test tests/vibration_playback.cpp)
     target_link_libraries(vibration_playback_test PRIVATE orbital_core)

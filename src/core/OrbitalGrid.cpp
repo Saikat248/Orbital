@@ -54,7 +54,7 @@ std::optional<SampledShell> PrepareShell(const GaussianShell& shell, std::span<c
     }
     if (!(normSquared > 0.0) || !std::isfinite(normSquared)) return std::nullopt;
 
-    // ORCA orders the real spherical components as m = 0, +1, -1, +2, -2.
+    // The parsers store real spherical components in m = 0, +1, -1, +2, -2 order.
     constexpr std::array<double, 3> angularFactors{1.0, 3.0, 15.0};
     const double angularNorm = 0.5 * std::sqrt(angularFactors[shell.angularMomentum] / std::numbers::pi);
     for (std::size_t i = 0; i < coefficients.size(); ++i)

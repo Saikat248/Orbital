@@ -1,4 +1,5 @@
 #include "OrcaOutputParser.h"
+#include "OutputParserText.h"
 
 #include "core/AbsorptionSpectrum.h"
 
@@ -14,15 +15,8 @@
 #include <utility>
 
 namespace {
-std::string_view Trim(std::string_view line, std::string_view chars = " \t\r") {
-    const auto first = line.find_first_not_of(chars);
-    if (first == std::string_view::npos) return {};
-    return line.substr(first, line.find_last_not_of(chars) - first + 1);
-}
-
-bool IsDivider(std::string_view line) {
-    return line.size() >= 3 && line.find_first_not_of('-') == std::string_view::npos;
-}
+using OutputParserText::IsDivider;
+using OutputParserText::Trim;
 
 bool IsOptimizationCycle(std::string_view heading) {
     constexpr std::string_view label = "GEOMETRY OPTIMIZATION CYCLE";
@@ -38,7 +32,7 @@ bool IsOptimizationCycle(std::string_view heading) {
 
 std::vector<Atom> ReadCoordinates(std::istream& file) {
     std::string line;
-    if (!std::getline(file, line) || !IsDivider(Trim(line))) return {};
+    if (!std::getline(file, line) || !IsDivider(line)) return {};
 
     std::vector<Atom> atoms;
     std::istringstream fields;
@@ -539,10 +533,21 @@ private:
 };
 }
 
+bool IsOrcaOutputBanner(std::string_view line) {
+    return Trim(Trim(line), "* \t") == "O   R   C   A";
+}
+
 std::optional<ParsedMolecule> ParseOrcaOutput(std::istream& file) {
+    std::string line;
+    while (std::getline(file, line)) {
+        if (IsOrcaOutputBanner(line)) return ParseOrcaOutputAfterBanner(file);
+    }
+    return std::nullopt;
+}
+
+std::optional<ParsedMolecule> ParseOrcaOutputAfterBanner(std::istream& file) {
     constexpr std::string_view versionLabel = "Program Version";
     constexpr std::string_view energyLabel = "FINAL SINGLE POINT ENERGY";
-    bool foundBanner = false;
     bool hasOptimizationCycles = false;
     bool awaitingCoordinates = false;
     bool stationaryPoint = false;
@@ -555,10 +560,6 @@ std::optional<ParsedMolecule> ParseOrcaOutput(std::istream& file) {
     std::string line;
     while (std::getline(file, line)) {
         const auto text = Trim(line);
-        if (!foundBanner) {
-            foundBanner = Trim(text, "* \t") == "O   R   C   A";
-            continue;
-        }
         if (result.version.empty() && text.starts_with(versionLabel)) {
             const auto version = Trim(text.substr(versionLabel.size()));
             result.version = version.substr(0, version.find_first_of(" \t"));

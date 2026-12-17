@@ -1,6 +1,7 @@
 #include "MoleculeParser.h"
 #include "OrcaOutputParser.h"
 #include "CubeParser.h"
+#include "QchemOutputParser.h"
 #include "XyzParser.h"
 
 #include <filesystem>
@@ -26,13 +27,19 @@ std::optional<ParsedMolecule> ParseMoleculeFile(const std::string& path) {
 
     file.clear();
     file.seekg(0);
-    return file ? ParseOrcaOutput(file) : std::nullopt;
+    std::string line;
+    while (std::getline(file, line)) {
+        if (IsOrcaOutputBanner(line)) return ParseOrcaOutputAfterBanner(file);
+        if (IsQchemOutputBanner(line)) return ParseQchemOutputAfterBanner(file);
+    }
+    return std::nullopt;
 }
 
 const char* MoleculeFileTypeName(MoleculeFileType type) {
     switch (type) {
         case MoleculeFileType::Xyz: return "XYZ";
         case MoleculeFileType::OrcaOutput: return "ORCA output";
+        case MoleculeFileType::QchemOutput: return "Q-Chem output";
         case MoleculeFileType::Cube: return "Gaussian cube";
         case MoleculeFileType::Unknown: return "Unavailable";
     }

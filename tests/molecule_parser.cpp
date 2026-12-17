@@ -3,9 +3,11 @@
 #include "core/OrbitalGrid.h"
 #include "parser/MoleculeParser.h"
 #include "parser/OrcaOutputParser.h"
+#include "parser/QchemOutputParser.h"
 #include "parser/XyzParser.h"
 
 #include <cmath>
+#include <filesystem>
 #include <iostream>
 #include <numbers>
 #include <sstream>
@@ -93,6 +95,309 @@ bool CheckMissingStationaryGeometry() {
     const auto result = ParseOrcaOutput(file);
     return result && result->trajectory.frames.size() == 2 && !result->analysis.geometry &&
            result->analysis.vibrationalModes.empty() && result->analysis.orbitals.empty();
+}
+
+bool CheckQchemOptimization() {
+    const std::string header = "Welcome to Q-Chem\r\n Q-Chem 6.3 (devel)\r\n";
+    const auto orientation = [](const char* x) {
+        return std::string{" Standard Nuclear Orientation (Angstroms)\n"
+                           " I Atom X Y Z\n"
+                           " -----------\n"
+                           " 1 H 0 0 0\n"
+                           " 2 H "} + x + " 0 0\n -----------\n";
+    };
+    const std::string optimizationSteps = header + orientation("1.0") + orientation("1.0") +
+        " Total energy = -0.9\n RMS gradient           =       4.908E-02\n"
+        " OPTIMIZATION CYCLE:\t1\n" + orientation("0.75") +
+        " Total energy = -1.1\n RMS gradient           =       4.108E-05\n Energy is -1.12345\n";
+    std::istringstream complete(optimizationSteps + " Final energy is -1.123456789\n"
+                               " ** OPTIMIZATION CONVERGED **\n" + orientation("0.75"));
+    const auto parsed = ParseQchemOutput(complete);
+    if (!parsed || parsed->type != MoleculeFileType::QchemOutput || parsed->version != "6.3" ||
+        parsed->trajectory.frames.size() != 2 ||
+        std::string_view{MoleculeFileTypeName(parsed->type)} != "Q-Chem output") return false;
+    const auto& frames = parsed->trajectory.frames;
+    if (frames[0].atoms.at(1).x != 1.0f || frames[0].energyHartree != -0.9 ||
+        frames[0].rmsGradientHartreePerBohr != 4.908e-2 ||
+        frames[1].atoms.at(1).x != 0.75f || frames[1].energyHartree != -1.123456789 ||
+        frames[1].rmsGradientHartreePerBohr != 4.108e-5) return false;
+
+    std::istringstream interrupted(optimizationSteps + " OPTIMIZATION CYCLE: 2\n"
+                                  " Standard Nuclear Orientation (Angstroms)\n I Atom X Y Z\n"
+                                  " -----------\n 1 H 0 0 0\n");
+    const auto partial = ParseQchemOutput(interrupted);
+    std::istringstream missingGradient(optimizationSteps + " OPTIMIZATION CYCLE: 2\n" + orientation("0.7") +
+                                       " Total energy = -1.125\n RMS gradient = -1.0\n");
+    const auto missing = ParseQchemOutput(missingGradient);
+    std::istringstream singlePoint(header + orientation("0.75") +
+                                   " Total energy in the final basis set = -1.12345\n"
+                                   " Total energy for state 1: -0.5 au\n");
+    const auto single = ParseQchemOutput(singlePoint);
+    return partial && partial->trajectory.frames.size() == 2 &&
+           partial->trajectory.frames.back().energyHartree == -1.12345 &&
+           missing && missing->trajectory.frames.size() == 3 &&
+           !missing->trajectory.frames.back().rmsGradientHartreePerBohr &&
+           single && single->trajectory.frames.size() == 1 &&
+           single->trajectory.frames.front().energyHartree == -1.12345 &&
+           !single->trajectory.frames.front().rmsGradientHartreePerBohr;
+}
+
+bool CheckQchemFrequencies() {
+    std::istringstream file(R"(Welcome to Q-Chem
+ Standard Nuclear Orientation (Angstroms)
+ I Atom X Y Z
+ -----------
+ 1 C 0 0 0
+ 2 H 1 0 0
+ -----------
+ Total energy = -38.0
+ **  VIBRATIONAL ANALYSIS  **
+
+ Mode:            1                   2
+ Frequency:    -22.31              607.21
+ IR Intens:      0.000              79.798
+                X     Y     Z       X     Y     Z
+ C            0.1   0.2   0.3    -0.4   0.5  -0.6
+ H           -0.1   0.3   0.2     0.3   0.4   0.5
+ TransDip     0.0   0.0   0.0     0.0   0.1   0.0
+
+ Mode:            3
+ Frequency:    820.73
+ IR Intens:      1.835
+                X     Y     Z
+ C            0.3  -0.2   0.1
+ C            0.2   0.3  -0.1
+ TransDip     0.0   0.1   0.0
+
+ Mode:            4
+ Frequency:   1032.42
+                X     Y     Z
+ C           -0.1  -0.2   0.3
+ H            0.1   0.2  -0.3
+ TransDip     0.0   0.0   0.0
+
+ STANDARD THERMODYNAMIC QUANTITIES
+)");
+    const auto parsed = ParseQchemOutput(file);
+    if (!parsed || !parsed->analysis.geometry || parsed->trajectory.frames.size() != 1) return false;
+    const auto& geometry = *parsed->analysis.geometry;
+    const auto& modes = parsed->analysis.vibrationalModes;
+    return geometry.atoms.size() == 2 && geometry.atoms[1].x == 1.0f && geometry.energyHartree == -38.0 &&
+           modes.size() == 4 && modes[0].number == 1 && modes[0].frequency == -22.31 && modes[0].irIntensity == 0.0 &&
+           modes[0].displacements.size() == 2 && modes[0].displacements[1][1] == 0.3f &&
+           modes[1].number == 2 && modes[1].frequency == 607.21 && modes[1].irIntensity == 79.798 &&
+           modes[1].displacements.size() == 2 && modes[1].displacements[0][2] == -0.6f &&
+           modes[2].frequency == 820.73 && modes[2].irIntensity == 1.835 && modes[2].displacements.empty() &&
+           modes[3].number == 4 && !modes[3].irIntensity && modes[3].displacements.size() == 2;
+}
+
+bool CheckQchemAbsorptionSpectrum() {
+    const std::string tda = R"(Welcome to Q-Chem
+ Standard Nuclear Orientation (Angstroms)
+ I Atom X Y Z
+ -----------
+ 1 C 0 0 0
+ -----------
+ Total energy = -38.0
+ -----------
+ TDDFT/TDA Excitation Energies
+ -----------
+
+ Excited state   1: excitation energy (eV) = 5.2639
+    Strength   : 0.11
+ Excited state   2: excitation energy (eV) = 6.2794
+    Strength   : 0.08
+ -----------
+)";
+    std::istringstream tdaOnly(tda);
+    const auto fallback = ParseQchemOutput(tdaOnly);
+    if (!fallback || fallback->analysis.absorptionTransitions.size() != 2 ||
+        fallback->analysis.absorptionTransitions[0].energyEv != 5.2639) return false;
+
+    std::istringstream full(tda + R"(
+ -----------
+ TDDFT Excitation Energies
+ -----------
+
+ Excited state   1: excitation energy (eV) = 5.2417
+ Total energy for state   1: -37.8 au
+    Strength   : 0.0
+ Excited state   2: excitation energy (eV) = 6.0065
+ Excited state   3: excitation energy (eV) = 7.0770
+    Strength   : 5.482374573E-01
+ Excited state   4: excitation energy (eV) = -1.0
+    Strength   : 0.2
+ Excited state   5: excitation energy (eV) = 8.0
+ -----------
+    Strength   : 0.3
+)");
+    const auto parsed = ParseQchemOutput(full);
+    if (!parsed || !parsed->analysis.geometry || parsed->analysis.geometry->energyHartree != -38.0)
+        return false;
+    const auto& transitions = parsed->analysis.absorptionTransitions;
+    return transitions.size() == 2 &&
+           transitions[0].label == "1" && transitions[0].energyEv == 5.2417 &&
+           transitions[0].oscillatorStrength == 0.0 &&
+           transitions[1].label == "3" && transitions[1].energyEv == 7.0770 &&
+           transitions[1].oscillatorStrength == 0.5482374573;
+}
+
+bool CheckQchemOccupations() {
+    const std::string header = R"(Welcome to Q-Chem
+ Standard Nuclear Orientation (Angstroms)
+ I Atom X Y Z
+ -----------
+ 1 H 0 0 0
+ -----------
+ There are 1 alpha and 1 beta electrons
+)";
+    const std::string energyTable = R"(Orbital Energies (a.u.)
+ -----------
+ Alpha MOs
+ -- Occupied --
+ -0.5000
+ -- Virtual --
+ 0.1250 0.2500
+ -----------
+)";
+    std::istringstream closed(header + " A restricted SCF calculation will be\n" + energyTable);
+    const auto parsed = ParseQchemOutput(closed);
+    if (!parsed || !parsed->analysis.geometry || parsed->analysis.wavefunction) return false;
+    const auto& levels = parsed->analysis.orbitals;
+    if (levels.size() != 3 || levels[0].number != 1 || !levels[0].alpha || !levels[0].beta ||
+        levels[0].alpha->energyHartree != -0.5 || std::abs(levels[0].alpha->energyEv + 13.605693122994) > 1e-9 ||
+        levels[0].alpha->occupation != 1.0 || levels[0].beta->occupation != 1.0 ||
+        !levels[1].beta || levels[1].beta->energyHartree != 0.125 || levels[1].beta->occupation != 0.0) return false;
+
+    std::istringstream open(header + " An unrestricted SCF calculation will be\n" + energyTable + R"(
+ Beta MOs
+ -- Occupied --
+ -0.3750
+ -- Virtual --
+ 0.3750
+ -----------
+)");
+    const auto spinResolved = ParseQchemOutput(open);
+    if (!spinResolved || spinResolved->analysis.orbitals.size() != 3) return false;
+    const auto& spinLevels = spinResolved->analysis.orbitals;
+    if (!spinLevels[0].beta || spinLevels[0].beta->energyHartree != -0.375 ||
+        !spinLevels[1].beta || spinLevels[1].beta->occupation != 0.0 || spinLevels[2].beta) return false;
+
+    const std::string finalStep = header + " A restricted SCF calculation will be\n" + energyTable + R"(
+ OPTIMIZATION CYCLE: 1
+ Standard Nuclear Orientation (Angstroms)
+ I Atom X Y Z
+ -----------
+ 1 H 1 0 0
+ -----------
+ A restricted SCF calculation will be
+ Orbital Energies (a.u.)
+ -----------
+ Alpha MOs
+ -- Occupied --
+ -0.75
+ -- Virtual --
+  0.25
+ -----------
+ ** OPTIMIZATION CONVERGED **
+ Standard Nuclear Orientation (Angstroms)
+ I Atom X Y Z
+ -----------
+)";
+    std::istringstream repeated(finalStep + " 1 H 1 0 0\n -----------\n");
+    std::istringstream changed(finalStep + " 1 H 2 0 0\n -----------\n");
+    const auto same = ParseQchemOutput(repeated);
+    const auto different = ParseQchemOutput(changed);
+    return same && same->trajectory.frames.size() == 2 && same->analysis.geometry &&
+           same->analysis.geometry->atoms[0].x == 1.0f && same->analysis.orbitals.size() == 2 &&
+           same->analysis.orbitals[0].alpha && same->analysis.orbitals[0].alpha->energyHartree == -0.75 &&
+           different && different->trajectory.frames.size() == 3 && different->analysis.orbitals.empty();
+}
+
+bool CheckQchemPrintedOrbitals() {
+    const std::string header = R"(Welcome to Q-Chem
+ Standard Nuclear Orientation (Angstroms)
+ I Atom X Y Z
+ -----------
+ 1 C 0 0 0
+ -----------
+ There are 1 alpha and 1 beta electrons
+ Basis set in general basis input format:
+ -----
+ $basis
+ C 0
+ S 1 1.0
+ 1.0D+00 1.0
+ P 1 1.0
+ 2.0 1.0
+ D 1 1.0
+ 3.0 1.0
+ ****
+ $end
+)";
+    const auto printMatrices = [](const char* spin, int sign) {
+        std::ostringstream output;
+        for (const bool coefficients : {false, true}) {
+            output << " Final " << spin << (coefficients ? " MO Coefficients\n" : " MO Eigenvalues\n");
+            for (int first : {1, 7}) {
+                const int last = first == 1 ? 6 : 9;
+                for (int column = first; column <= last; ++column) output << ' ' << column;
+                output << '\n';
+                for (int row = 1; row <= (coefficients ? 9 : 1); ++row) {
+                    output << row;
+                    for (int column = first; column <= last; ++column) {
+                        if (coefficients) output << ' ' << sign * (10 * column + row);
+                        else output << ' ' << column - 2.5;
+                    }
+                    output << '\n';
+                }
+            }
+        }
+        return output.str();
+    };
+    const auto basisCount = " There are 3 shells and 9 basis functions\n";
+    const auto restricted = " A restricted SCF calculation will be\n";
+    const auto alpha = printMatrices("Alpha", 1);
+    std::istringstream closed(header + basisCount + restricted + alpha + R"( Total energy = -37.5
+ Orbital Energies (a.u.)
+ -----------
+ Alpha MOs
+ -- Occupied --
+ -1.49
+ -- Virtual --
+ -0.49 0.51 1.51 2.51 3.51 4.51 5.51 6.51
+ -----------
+)");
+    const auto parsed = ParseQchemOutput(closed);
+    if (!parsed || !parsed->analysis.geometry || !parsed->analysis.wavefunction ||
+        parsed->analysis.geometry->energyHartree != -37.5) return false;
+    const auto& wavefunction = *parsed->analysis.wavefunction;
+    if (wavefunction.shells.size() != 3 || wavefunction.shells[0].primitives[0].exponent != 1.0 ||
+        wavefunction.orbitals.size() != 9 || wavefunction.orbitals[0].spin != OrbitalSpin::Shared ||
+        wavefunction.orbitals[0].occupation != 2.0 || wavefunction.orbitals[1].occupation != 0.0) return false;
+    const auto& levels = parsed->analysis.orbitals;
+    if (levels.size() != 9 || !levels[0].alpha || !levels[0].beta ||
+        levels[0].alpha->energyHartree != wavefunction.orbitals[0].energyHartree ||
+        levels[0].beta->energyHartree != -1.5 || levels[0].beta->occupation != 1.0) return false;
+    const auto& last = wavefunction.orbitals.back();
+    if (last.number != 9 || last.energyHartree != 6.5 ||
+        last.coefficients != std::vector<float>{91, 94, 92, 93, 97, 98, 96, 99, 95}) return false;
+
+    std::istringstream open(header + basisCount + " An unrestricted SCF calculation will be\n" +
+                            alpha + printMatrices("Beta", -1));
+    const auto spinResolved = ParseQchemOutput(open);
+    if (!spinResolved || !spinResolved->analysis.wavefunction) return false;
+    const auto& spinOrbitals = spinResolved->analysis.wavefunction->orbitals;
+    if (spinOrbitals.size() != 18 || spinOrbitals[0].spin != OrbitalSpin::Alpha ||
+        spinOrbitals[0].occupation != 1.0 || spinOrbitals[9].spin != OrbitalSpin::Beta ||
+        spinOrbitals[9].occupation != 1.0 || spinOrbitals[9].coefficients[4] != -17.0f) return false;
+
+    std::istringstream cartesian(header + " There are 3 shells and 10 basis functions\n" + restricted + alpha);
+    const auto lastRow = alpha.rfind('\n', alpha.size() - 2) + 1;
+    std::istringstream truncated(header + basisCount + restricted + alpha.substr(0, lastRow));
+    const auto unsupported = ParseQchemOutput(cartesian);
+    const auto incomplete = ParseQchemOutput(truncated);
+    return unsupported && !unsupported->analysis.wavefunction && incomplete && !incomplete->analysis.wavefunction;
 }
 
 bool CheckSinglePoint() {
@@ -263,11 +568,46 @@ bool CheckXyzFixture(const char* path) {
     return frames[0].energyHartree == -1.5 && frames[0].atoms.at(0).x == 0.0f &&
            frames[1].energyHartree == -1.25 && frames[1].atoms.at(0).x == 1.0f;
 }
+
+bool CheckOutputDispatch(const std::filesystem::path& fixtures) {
+    const auto orca = ParseMoleculeFile((fixtures / "orca-session.txt").string());
+    if (!orca || orca->type != MoleculeFileType::OrcaOutput || orca->version != "5.0.4" ||
+        orca->trajectory.frames.size() != 1 || orca->trajectory.frames[0].energyHartree != -0.5) return false;
+
+    const auto qchem = ParseMoleculeFile((fixtures / "qchem-session.data").string());
+    if (!qchem || qchem->type != MoleculeFileType::QchemOutput || qchem->version != "6.3" ||
+        qchem->trajectory.frames.size() != 1 || qchem->trajectory.frames[0].energyHartree != -0.6) return false;
+
+    const auto cube = ParseMoleculeFile((fixtures / "dispatch.CUB").string());
+    return !ParseMoleculeFile((fixtures / "unrecognized.out").string()) &&
+           cube && cube->type == MoleculeFileType::Cube && cube->cube &&
+           cube->cube->values.size() == 1 && cube->cube->values[0] == 0.5f;
+}
 }
 
 int main(int argc, char** argv) {
     if (!CheckOptimization()) {
         std::cerr << "Optimization frames and stationary-point analysis were not kept distinct\n";
+        return 1;
+    }
+    if (!CheckQchemOptimization()) {
+        std::cerr << "Q-Chem geometries and energies did not match their optimization frames\n";
+        return 1;
+    }
+    if (!CheckQchemFrequencies()) {
+        std::cerr << "Q-Chem frequencies, IR intensities, or normal-mode vectors did not match their modes\n";
+        return 1;
+    }
+    if (!CheckQchemAbsorptionSpectrum()) {
+        std::cerr << "Q-Chem absorption transitions did not match their excited states or preferred TDDFT table\n";
+        return 1;
+    }
+    if (!CheckQchemPrintedOrbitals()) {
+        std::cerr << "Q-Chem MO eigenvalues, occupations, or reordered basis coefficients did not match\n";
+        return 1;
+    }
+    if (!CheckQchemOccupations()) {
+        std::cerr << "Q-Chem orbital occupations did not match the spin tables or final geometry\n";
         return 1;
     }
     if (!CheckMissingStationaryGeometry()) {
@@ -292,6 +632,10 @@ int main(int argc, char** argv) {
     }
     if (!CheckXyzStream() || argc != 3 || !CheckXyz(argv[1]) || !CheckXyzFixture(argv[2])) {
         std::cerr << "XYZ trajectory energies did not match their frames\n";
+        return 1;
+    }
+    if (!CheckOutputDispatch(std::filesystem::path(argv[2]).parent_path())) {
+        std::cerr << "File dispatch did not select the parser for the format or first recognized banner\n";
         return 1;
     }
 }

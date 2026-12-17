@@ -1,0 +1,2713 @@
+                  Welcome to Q-Chem
+     A Quantum Leap Into The Future Of Chemistry
+
+
+ Q-Chem 6.3 (devel), Q-Chem, Inc., Pleasanton, CA (2025)
+
+putenv() failed setting QCLOCALSCR 
+ E. Epifanovsky,  A. T. B. Gilbert,  Xintian Feng,  Joonho Lee,  Yuezhi Mao,  
+ N. Mardirossian,  P. Pokhilko,  A. White,  M. Wormit,  M. P. Coons,  
+ A. L. Dempwolff,  Zhengting Gan,  D. Hait,  P. R. Horn,  L. D. Jacobson,  
+ I. Kaliman,  J. Kussmann,  A. W. Lange,  Ka Un Lao,  D. S. Levine,  Jie Liu,  
+ S. C. McKenzie,  A. F. Morrison,  K. D. Nanda,  F. Plasser,  D. R. Rehn,  
+ M. L. Vidal,  Zhi-Qiang You,  Ying Zhu,  Huseyin Aksu,  B. Alam,  
+ B. Albrecht,  A. Aldossary,  E. Alguire,  J. H. Andersen,  
+ J. E. Arias-Martinez,  V. Athavale,  F. Ballesteros,  D. Barton,  K. Begam,  
+ A. Behn,  N. Bellonzi,  Y. A. Bernard,  E. J. Berquist,  H. Burton,  
+ S. Camps,  A. Carreras,  K. Carter-Fenk,  Mathew Chow,  Romit Chakraborty,  
+ Chandrima Chakravarty,  Junhan Chen,  A. D. Chien,  K. D. Closser,  
+ V. Cofer-Shabica,  L. Cunha,  S. Dasgupta,  Jia Deng,  Joseph Dickinson,  
+ M. de Wergifosse,  M. Diedenhofen,  L. B. Dittmer,  Hainam Do,  Wenjie Dou,  
+ S. Ehlert,  Po-Tung Fang,  S. Fatehi,  Qingguo Feng,  Jonathan Fetherolf,  
+ T. Friedhoff,  Thomas Froitzheim,  Sarai Folkestad,  B. Ganoe,  J. Gayvert,  
+ Qinghui Ge,  G. Gidofalvi,  M. Gimferrer,  G. Giudetti,  M. Goldey,  
+ Montgomery Gray,  J. Gomes,  C. Gonzalez-Espinoza,  S. Gulania,  A. Gunina,  
+ J. A. Gyamfi,  M. W. D. Hanson-Heine,  P. H. P. Harbach,  A. W. Hauser,  
+ M. F. Herbst,  M. Hernandez Vera,  M. Hodecker,  Z. C. Holden,  S. Houck,  
+ Xunkun Huang,  Kerwin Hui,  B. C. Huynh,  K. Ikeda,  M. Ivanov,  
+ Nayanthara K. Jayadev,  Hyunjun Ji,  Zuxin Jin,  Hanjie Jiang,  
+ Subrata Jana,  B. Kaduk,  S. Kaehler,  R. Kang,  Richard Kang,  
+ K. Khistyaev,  Jaehoon Kim,  Yongbin Kim,  P. Klunzinger,  Z. Koczor-Benda,  
+ Joong Hoon Koh,  D. Kosenkov,  Saikiran Kotaru,  L. Koulias,  T. Kowalczyk,  
+ C. M. Krauter,  K. Kue,  A. Kunitsa,  T. Kus,  A. Landau,  C. W. Lander,  
+ K. V. Lawler,  D. Lefrancois,  S. Lehtola,  Rain Li,  Shaozhi Li,  
+ Tao E. Li,  Yi-Pei Li,  Jiashu Liang,  M. Liebenthal,  Hung-Hsuan Lin,  
+ You-Sheng Lin,  Fenglai Liu,  Kuan-Yu Liu,  Xiao Liu,  M. Loipersberger,  
+ A. Luenser,  C. Malbon,  Aniket Mandal,  Manisha,  A. Manjanath,  
+ P. Manohar,  E. Mansoor,  S. F. Manzer,  Shan-Ping Mao,  A. V. Marenich,  
+ T. Markovich,  S. Mason,  F. Matz,  S. A. Maurer,  Samuel May,  
+ Alexandra McIsaac,  P. F. McLaughlin,  M. F. S. J. Menger,  J.-M. Mewes,  
+ S. A. Mewes,  R. E. Moorby,  P. Morgante,  Mohammad Mostafanejad,  
+ Madhubani Mukherjee,  J. W. Mullinax,  Quyen Nguyen,  Avik Kumar Ojha,  
+ K. J. Oosterbaan,  Eno Paenurk,  Xiaoliang Pan,  G. Paran,  V. Parravicini,  
+ R. L. Patterson,  Alexander C. Paul,  Suranjan K. Paul,  F. Pavosevic,  
+ Zheng Pei,  P. Pokhilko,  S. Prager,  E. I. Proynov,  E. Ramos,  B. Rana,  
+ A. E. Rask,  A. Rettig,  R. M. Richard,  F. Rob,  E. Rossomme,  S. Roy,  
+ T. Scheele,  M. Scheurer,  M. Schneider,  P. E. Schneider,  Tim K. Schramm,  
+ N. Sergueev,  S. M. Sharada,  Hengyuan Shen,  W. Skomorowski,  D. W. Small,  
+ C. J. Stein,  Alistair J. Sterling,  Yingli Su,  Yu-Chuan Su,  
+ E. J. Sundstrom,  J. Talbot,  J. A. Tan,  Zhen Tao,  Hung-Hsuan Teh,  
+ J. Thirman,  C. Titeca,  N. Tkachenko,  Hung-Yi Tsai,  T. Tsuchimochi,  
+ N. M. Tubman,  C. Utku,  S. P. Veccham,  O. Vydrov,  Z. Wang,  Rahel Weiss,  
+ J. Wenzel,  Jonathan Wong,  J. Witte,  H. Wu,  Yanze Wu,  A. Yamada,  
+ Chou-Hsun Yang,  Kun Yao,  S. Yeganeh,  S. R. Yost,  Qi Yu,  A. Zech,  
+ F. Zeller,  Chongxiao Zhao,  T. Zhao,  Igor Ying Zhang,  Xing Zhang,  
+ Yu Zhang,  D. Zuev,  A. Aspuru-Guzik,  A. T. Bell,  N. A. Besley,  
+ K. B. Bravaya,  B. R. Brooks,  D. Casanova,  Jeng-Da Chai,  Hsing-Ta Chen,  
+ S. Coriani,  C. J. Cramer,  A. E. DePrince, III,  R. A. DiStasio Jr.,  
+ A. Dreuw,  B. D. Dunietz,  T. R. Furlani,  W. A. Goddard III,  S. Grimme,  
+ S. Hammes-Schiffer,  T. Head-Gordon,  W. J. Hehre,  Chao-Ping Hsu,  
+ T.-C. Jagau,  Yousung Jung,  A. Klamt,  Jing Kong,  D. S. Lambrecht,  
+ Xiangyuan Li,  WanZhen Liang,  N. J. Mayhall,  C. W. McCurdy,  J. B. Neaton,  
+ T. Neudecker,  C. Ochsenfeld,  J. A. Parkhill,  R. Peverati,  
+ V. A. Rassolov,  Haisheng Ren,  Yihan Shao,  L. V. Slipchenko,  
+ R. P. Steele,  J. E. Subotnik,  A. J. W. Thom,  A. Tkatchenko,  
+ D. G. Truhlar,  T. Van Voorhis,  Fan Wang,  T. A. Wesolowski,  K. B. Whaley,  
+ H. L. Woodcock III,  P. M. Zimmerman,  S. Faraji,  P. M. W. Gill,  
+ M. Head-Gordon,  J. M. Herbert,  A. I. Krylov
+
+ Contributors to earlier versions of Q-Chem not listed above: 
+ R. D. Adamson,  B. Austin,  R. Baer,  J. Baker,  G. J. O. Beran,  
+ K. Brandhorst,  S. T. Brown,  E. F. C. Byrd,  Arup K. Chakraborty,  
+ G. K. L. Chan,  Chun-Min Chang,  Yunqing Chen,  C.-L. Cheng,  
+ Siu Hung Chien,  D. M. Chipman,  D. L. Crittenden,  H. Dachsel,  
+ R. J. Doerksen,  A. D. Dutoi,  R. G. Edgar,  J. Fosso-Tande,  
+ L. Fusti-Molnar,  D. Ghosh,  A. Ghysels,  A. Golubeva-Zadorozhnaya,  
+ J. Gonthier,  M. S. Gordon,  S. R. Gwaltney,  G. Hawkins,  J. E. Herr,  
+ A. Heyden,  S. Hirata,  E. G. Hohenstein,  G. Kedziora,  F. J. Keil,  
+ C. Kelley,  Jihan Kim,  R. A. King,  R. Z. Khaliullin,  P. P. Korambath,  
+ W. Kurlancheek,  A. Laurent,  A. M. Lee,  M. S. Lee,  S. V. Levchenko,  
+ Ching Yeh Lin,  D. Liotard,  E. Livshits,  R. C. Lochan,  I. Lotan,  
+ L. A. Martinez-Martinez,  P. E. Maslen,  N. Nair,  D. P. O'Neill,  
+ D. Neuhauser,  E. Neuscamman,  C. M. Oana,  R. Olivares-Amaya,  R. Olson,  
+ T. M. Perrine,  B. Peters,  P. A. Pieniazek,  A. Prociuk,  Y. M. Rhee,  
+ J. Ritchie,  M. A. Rohrdanz,  E. Rosta,  N. J. Russ,  H. F. Schaefer III,  
+ M. W. Schmidt,  N. E. Schultz,  S. Sharma,  N. Shenvi,  C. D. Sherrill,  
+ A. C. Simmonett,  A. Sodt,  T. Stein,  D. Stuck,  K. S. Thanthiriwatte,  
+ V. Vanovschi,  L. Vogt,  Tao Wang,  A. Warshel,  M. A. Watson,  
+ C. F. Williams,  Q. Wu,  X. Xu,  Jun Yang,  W. Zhang,  Yan Zhao
+
+   Please cite Q-Chem as follows:
+  "Software for the frontiers of quantum chemistry:
+   An overview of developments in the Q-Chem 5 package"
+   J. Chem. Phys. 155, 084801 (2021)
+   https://doi.org/10.1063/5.0055522 (open access)
+
+ Q-Chem 6.3.0 for Mac (Intel) OS X
+
+ Parts of Q-Chem use Armadillo 12.8.2 (Cortisol Injector).
+ http://arma.sourceforge.net/
+
+ Q-Chem begins on Thu Dec 17 21:40:14 2026  
+
+ Host: Saikats-Mac-mini.local
+0
+
+ Scratch files written to /Users/saikat/scratch/qchem35885//
+ Executable: /Users/saikat/qchem_builds/qchems/pw_test_new/exe/qcprog.exe
+ Number of threads = 4
+ Processing $rem in /Users/saikat/qchem_builds/qchems/pw_test_new/config/preferences:
+ Processing $rem in /Users/saikat/.qchemrc:
+
+ Checking the input file for inconsistencies... 	...done.
+
+--------------------------------------------------------------
+User input:
+--------------------------------------------------------------
+$comment
+B97-D3(0)/def2-SVP. Gas phase.
+Replace the example water geometry and charge/multiplicity with your system.
+$end
+
+$molecule
+0 1
+H      1.5346630934   -0.3383350111    2.3922865624
+C      0.7417452586   -0.3403183416    1.5799424677
+C     -0.6452907414   -0.2832633416    1.5685324677
+H     -1.6720343388   -0.1960842734    2.3536420571
+C     -1.3870190000    0.0570550000   -0.0114160000
+H     -2.4682050000    0.1015850000   -0.0203130000
+C     -0.6810090000    0.0921860000   -1.2062040000
+H     -1.7841463476   -0.0210367774   -1.8310714866
+C      0.7060300000    0.0351290000   -1.1947830000
+H      1.2563800000    0.0625440000   -2.1261280000
+C      1.3870430000   -0.0570520000    0.0114190000
+H      2.6733358347   -0.4377755904    0.5194677235
+$end
+
+$rem
+JOBTYPE             OPT
+METHOD              B97-D3
+BASIS               DEF2-SVP
+SCF_CONVERGENCE     8
+THRESH              14
+MAX_SCF_CYCLES      200
+SYM_IGNORE          TRUE
+$end
+--------------------------------------------------------------
+ Adding empirical dispersion correction 
+ ----------------------------------------------------------------
+ Doing -D3(0) with
+ s6  =   1.00000
+ s8  =   0.90900
+ rs6 =   0.89200
+ rs8 =   1.00000
+ ----------------------------------------------------------------
+ -D3 energy without 3body term =     -0.0118925777 hartrees
+ ----------------------------------------------------------------
+             Standard Nuclear Orientation (Angstroms)
+    I     Atom           X                Y                Z
+ ----------------------------------------------------------------
+    1      H       1.5346630934    -0.3383350111     2.3922865624
+    2      C       0.7417452586    -0.3403183416     1.5799424677
+    3      C      -0.6452907414    -0.2832633416     1.5685324677
+    4      H      -1.6720343388    -0.1960842734     2.3536420571
+    5      C      -1.3870190000     0.0570550000    -0.0114160000
+    6      H      -2.4682050000     0.1015850000    -0.0203130000
+    7      C      -0.6810090000     0.0921860000    -1.2062040000
+    8      H      -1.7841463476    -0.0210367774    -1.8310714866
+    9      C       0.7060300000     0.0351290000    -1.1947830000
+   10      H       1.2563800000     0.0625440000    -2.1261280000
+   11      C       1.3870430000    -0.0570520000     0.0114190000
+   12      H       2.6733358347    -0.4377755904     0.5194677235
+ ----------------------------------------------------------------
+ Nuclear Repulsion Energy =         189.35766981 hartrees
+ There are       21 alpha and       21 beta electrons
+ Requested basis set is def2-SVP
+ There are 54 shells and 114 basis functions
+
+ Total QAlloc Memory Limit   2000 MB
+ Mega-Array Size       188 MB
+ MEM_STATIC part       192 MB
+
+ -----------------------------------------------------------------------
+                STARTING GEOMETRY OPTIMIZER USING LIBOPT3
+                by Peter F. McLaughlin, Yu Zhang, Evgeny Epifanovsky
+ -----------------------------------------------------------------------
+
+              Initial Energy and Gradient Calculation
+   -- Checking Topology for Ill-Behaving Coordinates --
+
+ -------------------------------------------
+   Coordinate       |  Removed | Additions 
+ -------------------------------------------
+	Bonds                     0          0
+	Angles                    0          0
+	Torsions                  0          0
+	Co-Linear Type5s          0          0
+	Co-Linear Type6s          0          0
+ -------------------------------------------
+     Done Checking Topology
+ Adding empirical dispersion correction 
+ ----------------------------------------------------------------
+ Doing -D3(0) with
+ s6  =   1.00000
+ s8  =   0.90900
+ rs6 =   0.89200
+ rs8 =   1.00000
+ ----------------------------------------------------------------
+ -D3 energy without 3body term =     -0.0118925777 hartrees
+ ----------------------------------------------------------------
+             Standard Nuclear Orientation (Angstroms)
+    I     Atom           X                Y                Z
+ ----------------------------------------------------------------
+    1      H       1.5346630934    -0.3383350111     2.3922865624
+    2      C       0.7417452586    -0.3403183416     1.5799424677
+    3      C      -0.6452907414    -0.2832633416     1.5685324677
+    4      H      -1.6720343388    -0.1960842734     2.3536420571
+    5      C      -1.3870190000     0.0570550000    -0.0114160000
+    6      H      -2.4682050000     0.1015850000    -0.0203130000
+    7      C      -0.6810090000     0.0921860000    -1.2062040000
+    8      H      -1.7841463476    -0.0210367774    -1.8310714866
+    9      C       0.7060300000     0.0351290000    -1.1947830000
+   10      H       1.2563800000     0.0625440000    -2.1261280000
+   11      C       1.3870430000    -0.0570520000     0.0114190000
+   12      H       2.6733358347    -0.4377755904     0.5194677235
+ ----------------------------------------------------------------
+ Nuclear Repulsion Energy =         189.35766981 hartrees
+ There are       21 alpha and       21 beta electrons
+
+                       Distance Matrix (Angstroms)
+             H (  1)   C (  2)   C (  3)   H (  4)   C (  5)   H (  6)
+   C (  2)  1.135176
+   C (  3)  2.331052  1.388256
+   H (  4)  3.210084  2.538847  1.295453
+   C (  5)  3.803991  2.687371  1.778262  2.395582
+   H (  6)  4.694371  3.613845  2.448582  2.521539  1.082139
+   C (  7)  4.247786  3.158148  2.800250  3.706445  1.388237  2.144877
+   H (  8)  5.380700  4.256417  3.594866  4.189873  1.864123  1.939541
+   C (  9)  3.700429  2.800239  3.092467  4.277846  2.404515  3.385198
+   H ( 10)  4.544691  3.763257  4.169706  5.358250  3.385202  4.278845
+   C ( 11)  2.401966  1.719568  2.570244  3.855294  2.776502  3.858641
+   H ( 12)  2.194063  2.205708  3.483919  4.722801  4.124703  5.197857
+             C (  7)   H (  8)   C (  9)   H ( 10)   C ( 11)
+   H (  8)  1.272867
+   C (  9)  1.388259  2.570797
+   H ( 10)  2.144904  3.055952  1.082146
+   C ( 11)  2.404520  3.667766  1.388236  2.144874
+   H ( 12)  3.809256  5.056466  2.651902  3.042575  1.434438
+
+ Requested basis set is def2-SVP
+ There are 54 shells and 114 basis functions
+ A cutoff of  1.0D-14 yielded   1462 shell pairs
+ There are      6594 function pairs (      7329 Cartesian)
+ Smallest overlap matrix eigenvalue = 6.41E-04
+
+ Scale SEOQF with 1.000000e-01/1.000000e+00/1.000000e-01
+
+ Standard Electronic Orientation quadrupole field applied
+ Nucleus-field energy     =    -0.0000000039 hartrees
+ Guess from superposition of atomic densities
+ Warning:  Energy on first SCF cycle will be non-variational
+ SAD guess density has 42.000000 electrons
+
+ -----------------------------------------------------------------------
+  General SCF calculation program by
+  Eric Jon Sundstrom, Paul Horn, Yuezhi Mao, Dmitri Zuev, Alec White,
+  David Stuck, Shaama M.S., Shane Yost, Joonho Lee, David Small,
+  Daniel Levine, Susi Lehtola, Hugh Burton, Evgeny Epifanovsky,
+  Bang C. Huynh
+ -----------------------------------------------------------------------
+ Exchange:  B97-D      Correlation:  B97-D
+ Using SG-2 standard quadrature grid
+ Dispersion:   Grimme D3
+ using 4 threads for integral computing
+ -------------------------------------------------------
+ OpenMP Integral computing Module                
+ Release: version 1.0, May 2013, Q-Chem Inc. Pittsburgh 
+ -------------------------------------------------------
+ A restricted SCF calculation will be
+ performed using DIIS
+ SCF converges when DIIS error is below 1.0e-08
+ User-specified cutoff of 10e-14
+ used for neglect of 2-electron integrals.
+ A cutoff of 10e-14
+ used for neglect of overlap integrals.
+ Incremental Fock algorithm is on at the start.
+ ---------------------------------------
+  Cycle       Energy         DIIS error
+ ---------------------------------------
+    1    -232.1866096949      5.90e-02  
+    2    -231.5317143935      8.29e-03  
+    3    -231.2909648321      1.35e-02  
+    4    -231.6521225656      3.35e-03  
+    5    -231.6745410016      1.02e-03  
+    6    -231.6765998648      1.74e-04  
+    7    -231.6765718752      2.02e-04  
+    8    -231.6766553388      2.67e-05  
+    9    -231.6766563515      1.80e-05  
+   10    -231.6766569272      3.67e-06  
+   11    -231.6766569475      1.61e-06  
+   12    -231.6766569520      3.97e-07  
+   13    -231.6766569523      2.01e-07  
+   14    -231.6766569524      1.78e-08  
+   15    -231.6766569524      3.51e-09  Convergence criterion met
+ ---------------------------------------
+ SCF time:   CPU 3.79s  wall 2.00s 
+ SCF   energy =  -231.67665695
+ Total energy =  -231.67665695
+ Integrated density by DFT XC:
+   Number of electrons = 42
+   Numerical integral  =    41.999296845056
+   Relative error      =     0.0016741784 %
+
+ --------------------------------------------------------------
+
+                    Orbital Energies (a.u.)
+ --------------------------------------------------------------
+
+ Alpha MOs
+ -- Occupied --
+ -9.9710  -9.9672  -9.9587  -9.9423  -9.9415  -9.9403  -0.7479  -0.6663
+ -0.6457  -0.5285  -0.5108  -0.4530  -0.4070  -0.3831  -0.3757  -0.3419
+ -0.3113  -0.2813  -0.2445  -0.2375  -0.2063
+ -- Virtual --
+ -0.0698  -0.0463  -0.0245   0.0223   0.0278   0.0551   0.0669   0.0817
+  0.1030   0.1318   0.1683   0.2357   0.2550   0.3135   0.3302   0.3500
+  0.3614   0.3959   0.4298   0.4384   0.4415   0.4812   0.4964   0.5002
+  0.5135   0.5407   0.5474   0.5571   0.5648   0.6022   0.6064   0.6187
+  0.6257   0.6413   0.6545   0.6822   0.7063   0.7106   0.7684   0.7863
+  0.9006   0.9269   0.9535   1.0488   1.1060   1.1677   1.1983   1.2371
+  1.2399   1.3341   1.3533   1.3841   1.4386   1.4678   1.5125   1.5464
+  1.5597   1.5841   1.5925   1.6317   1.6550   1.6666   1.7195   1.7388
+  1.7794   1.7974   1.8253   1.8373   1.8677   1.9042   1.9259   1.9496
+  1.9936   2.0215   2.0421   2.0705   2.1308   2.1792   2.2525   2.2756
+  2.3264   2.3568   2.3922   2.4258   2.4462   2.4898   2.6319   2.6548
+  2.7396   2.8565   2.9750   3.1037   3.2179
+ --------------------------------------------------------------
+
+          Ground-State Mulliken Net Atomic Charges
+
+     Atom                 Charge (a.u.)
+  ----------------------------------------
+      1 H                     0.042832
+      2 C                    -0.047014
+      3 C                    -0.037482
+      4 H                     0.060361
+      5 C                    -0.095707
+      6 H                     0.005511
+      7 C                    -0.003512
+      8 H                     0.064071
+      9 C                     0.019758
+     10 H                     0.015086
+     11 C                    -0.080470
+     12 H                     0.056567
+  ----------------------------------------
+  Sum of atomic charges =     0.000000
+
+ -----------------------------------------------------------------
+                    Cartesian Multipole Moments
+ -----------------------------------------------------------------
+    Charge (ESU x 10^10)
+                -0.0000
+    Dipole Moment (Debye)
+         X      -0.4236      Y      -0.1773      Z       0.0637
+       Tot       0.4636
+    Quadrupole Moments (Debye-Ang)
+        XX     -31.7059     XY      -0.6286     YY     -40.5224
+        XZ       1.3403     YZ      -0.1931     ZZ     -33.4086
+    Octopole Moments (Debye-Ang^2)
+       XXX      -8.3312    XXY       1.5923    XYY      -0.2762
+       YYY      11.2344    XXZ      -1.4955    XYZ      -1.4875
+       YYZ      -6.2883    XZZ       2.5070    YZZ       2.4750
+       ZZZ     -14.4326
+    Hexadecapole Moments (Debye-Ang^3)
+      XXXX    -305.1303   XXXY       2.5392   XXYY     -69.9890
+      XYYY       8.5630   YYYY     -54.9757   XXXZ       5.4338
+      XXYZ       5.1812   XYYZ      -2.0830   YYYZ      24.4997
+      XXZZ     -97.5915   XYZZ       1.9683   YYZZ     -77.9891
+      XZZZ      -7.2244   YZZZ      21.4280   ZZZZ    -364.0424
+ -----------------------------------------------------------------
+ Calculating analytic gradient of the SCF energy
+ Gradient of SCF Energy
+            1           2           3           4           5           6
+    1   0.0226650   0.0107222   0.0775694  -0.0698642  -0.0571486   0.0104587
+    2   0.0059211  -0.0321752  -0.0370410   0.0122119   0.0264611   0.0005091
+    3   0.0117620   0.0760880   0.0458939   0.0288857  -0.0803789  -0.0082946
+            7           8           9          10          11          12
+    1   0.1269441  -0.0805816  -0.0450965  -0.0094989  -0.0464186   0.0602491
+    2   0.0062798  -0.0118649   0.0067572   0.0001009   0.0527968  -0.0299567
+    3  -0.0277634   0.0113071  -0.0074953   0.0092681  -0.1187794   0.0595067
+ Max gradient component =       1.269E-01
+ RMS gradient           =       4.908E-02
+ Gradient time:  CPU 0.68 s  wall 0.32 s
+
+ *****************************************************
+             Starting BFGS Algorithm
+ *****************************************************
+            LIBOPT3 RUN PARAMETERS
+
+  Geometry Optimization Coordinates :
+	Delocalized Natural Internal Coordinates
+
+  Step Length Selection Method :
+	Eigenvector Following Algorithm
+
+  Step Length Limiter :
+	Root-Mean-Square of Gradient
+
+  Convergence Criteria :
+	Max Gradient Component    	3.00000000e-04
+	Max Displacement Component	1.20000000e-03
+	Absolute Energy Difference	1.00000000e-06
+
+  Initial Hessian :
+	Approximate Hessian - Model Internal Coordinate
+
+  Type of Verification :
+	Verify with final updated Hessian
+ *****************************************************
+
+	OPTIMIZATION CYCLE:	1
+
+ Scaling Magnitude of Eigenvalues
+ 	Minimum: -25.00000000	 Maximum: 25.00000000
+ 30 Hessian Eigenvalues to form next step
+   0.00874939   0.00994116   0.01463610   0.01878758   0.02018839
+   0.02087083   0.02396146   0.02399439   0.02465740   0.13213974
+   0.14690743   0.15145716   0.15319371   0.15481690   0.15662999
+   0.15880291   0.16000000   0.17395268   0.18829673   0.20028446
+   0.21740749   0.21828251   0.21955342   0.30073420   0.35736266
+   0.35737093   0.44574168   0.45277595   0.47623237   0.47626168
+
+
+ Minimum Search taking a RFO step
+ Searching for Lambda that minimizes along all modes
+	Value of Lambda   -0.15296679
+	Norm  of Stepsize  0.69544472
+	RMS   of Stepsize  0.12697025
+
+	Performing Iterative Coordinate Back-Transformation
+
+	  Starting from Previous Position
+
+	  iter:	0	rms: 1.3283485072e-01	maxdev: 3.4272881333e-01
+	  iter:	1	rms: 1.1737164844e-02	maxdev: 4.2859039056e-02
+	  iter:	2	rms: 1.1225228868e-04	maxdev: 4.5434188320e-04
+	  iter:	3	rms: 1.5550247755e-08	maxdev: 8.3891558658e-08	 Success!
+
+	Finished Iterative Coordinate Back-Transformation
+ Adding empirical dispersion correction 
+ ----------------------------------------------------------------
+ Doing -D3(0) with
+ s6  =   1.00000e+00
+ s8  =   9.09000e-01
+ rs6 =   8.92000e-01
+ rs8 =   1.00000e+00
+ ----------------------------------------------------------------
+ -D3 energy without 3body term =     -1.1107499116e-02 hartrees
+ ----------------------------------------------------------------
+             Standard Nuclear Orientation (Angstroms)
+    I     Atom           X                Y                Z
+ ----------------------------------------------------------------
+    1      H       1.4157933908    -0.3386523533     2.3130881509
+    2      C       0.6864036988    -0.3123599969     1.4809253626
+    3      C      -0.6751380255    -0.2468274094     1.4847201931
+    4      H      -1.5371020059    -0.1891010433     2.2902319333
+    5      C      -1.4021986265     0.0441439470     0.0709107685
+    6      H      -2.4936057829     0.0818838663     0.1133123599
+    7      C      -0.6996898772     0.0834214165    -1.1284368398
+    8      H      -1.5961393194    -0.0269407075    -1.8799722765
+    9      C       0.7181917206     0.0163286537    -1.1188088447
+   10      H       1.2878713128     0.0583686235    -2.0535031111
+   11      C       1.3824896446    -0.0806597950     0.0685172150
+   12      H       2.5746166288    -0.4149715371     0.3943898806
+ ----------------------------------------------------------------
+ Nuclear Repulsion Energy =         195.16038968 hartrees
+ There are       21 alpha and       21 beta electrons
+
+                       Distance Matrix (Angstroms)
+             H (  1)   C (  2)   C (  3)   H (  4)   C (  5)   H (  6)
+   C (  2)  1.106886
+   C (  3)  2.250915  1.363123
+   H (  4)  2.956768  2.369419  1.181170
+   C (  5)  3.621460  2.545093  1.616211  2.235618
+   H (  6)  4.505471  3.484000  2.301225  2.393180  1.092882
+   C (  7)  4.061713  2.981052  2.634057  3.530272  1.390502  2.181760
+   H (  8)  5.172104  4.072726  3.495390  4.173773  1.961788  2.188715
+   C (  9)  3.520025  2.620623  2.964622  4.092690  2.431514  3.440649
+   H ( 10)  4.386469  3.604357  4.057779  5.187461  3.427800  4.358350
+   C ( 11)  2.259595  1.591577  2.503413  3.670394  2.787485  3.879761
+   H ( 12)  2.242788  2.180926  3.431909  4.533372  4.016278  5.100269
+             C (  7)   H (  8)   C (  9)   H ( 10)   C ( 11)
+   H (  8)  1.174992
+   C (  9)  1.419501  2.436672
+   H ( 10)  2.192436  2.890486  1.095425
+   C ( 11)  2.407300  3.559737  1.363980  2.128674
+   H ( 12)  3.645337  4.766392  2.433537  2.805699  1.280283
+
+ Applying Cartesian multipole field
+    Component          Value
+    ---------          -----
+     (2,0,0)        1.00000E-11
+     (0,2,0)        2.00000E-10
+     (0,0,2)       -3.00000E-11
+ Nucleus-field energy     =-3.4453128435e-09 hartrees
+ Requested basis set is def2-SVP
+ There are 54 shells and 114 basis functions
+ A cutoff of  1.0D-14 yielded   1466 shell pairs
+ There are      6606 function pairs (      7341 Cartesian)
+ Smallest overlap matrix eigenvalue = 5.02E-04
+ Guess MOs from SCF MO coefficient file
+
+ -----------------------------------------------------------------------
+  General SCF calculation program by
+  Eric Jon Sundstrom, Paul Horn, Yuezhi Mao, Dmitri Zuev, Alec White,
+  David Stuck, Shaama M.S., Shane Yost, Joonho Lee, David Small,
+  Daniel Levine, Susi Lehtola, Hugh Burton, Evgeny Epifanovsky,
+  Bang C. Huynh
+ -----------------------------------------------------------------------
+ Exchange:  B97-D      Correlation:  B97-D
+ Using SG-2 standard quadrature grid
+ Dispersion:   Grimme D3
+ A restricted SCF calculation will be
+ performed using DIIS
+ SCF converges when DIIS error is below 1.0e-08
+ User-specified cutoff of 10e-14
+ used for neglect of 2-electron integrals.
+ A cutoff of 10e-14
+ used for neglect of overlap integrals.
+ Incremental Fock algorithm is on at the start.
+ ---------------------------------------
+  Cycle       Energy         DIIS error
+ ---------------------------------------
+    1    -231.7950688560      2.34e-03  
+    2    -231.8047767074      1.65e-03  
+    3    -231.8035415599      1.79e-03  
+    4    -231.8095308930      4.13e-04  
+    5    -231.8098601140      1.32e-04  
+    6    -231.8098889556      4.29e-05  
+    7    -231.8098922928      7.75e-06  
+    8    -231.8098923729      3.80e-06  
+    9    -231.8098923975      6.64e-07  
+   10    -231.8098923981      3.71e-07  
+   11    -231.8098923984      8.47e-08  
+   12    -231.8098923984      4.66e-08  
+   13    -231.8098923984      1.02e-08  
+   14    -231.8098923984      9.09e-10  Convergence criterion met
+ ---------------------------------------
+ SCF time:   CPU 3.59s  wall 1.00s 
+ SCF   energy =  -231.80989240
+ Total energy =  -231.80989240
+ Integrated density by DFT XC:
+   Number of electrons = 42
+   Numerical integral  =    41.999358830687
+   Relative error      =     0.0015265936 %
+
+ --------------------------------------------------------------
+
+                    Orbital Energies (a.u.)
+ --------------------------------------------------------------
+
+ Alpha MOs
+ -- Occupied --
+ -9.9481  -9.9438  -9.9387  -9.9333  -9.9332  -9.9314  -0.7520  -0.6695
+ -0.6513  -0.5313  -0.5232  -0.4529  -0.4075  -0.3972  -0.3755  -0.3483
+ -0.3143  -0.2983  -0.2667  -0.2340  -0.2127
+ -- Virtual --
+ -0.0544  -0.0399   0.0141   0.0562   0.0602   0.0828   0.0934   0.1079
+  0.1234   0.1570   0.2114   0.2466   0.2706   0.3272   0.3531   0.3637
+  0.3858   0.4059   0.4295   0.4359   0.4387   0.4811   0.4980   0.5055
+  0.5191   0.5384   0.5577   0.5632   0.5796   0.6055   0.6212   0.6292
+  0.6415   0.6542   0.6597   0.6799   0.7259   0.7355   0.7705   0.8158
+  0.9151   0.9241   0.9808   1.0613   1.1158   1.1797   1.2097   1.2320
+  1.2600   1.3502   1.4168   1.4760   1.5058   1.5170   1.5626   1.5759
+  1.6095   1.6274   1.6314   1.6426   1.6767   1.7110   1.7514   1.7836
+  1.8203   1.8348   1.8688   1.8925   1.9343   1.9514   1.9671   1.9951
+  2.0280   2.0713   2.0870   2.1480   2.1957   2.2380   2.3041   2.3714
+  2.3807   2.4123   2.4520   2.5057   2.5190   2.5357   2.6778   2.7049
+  2.8105   2.8968   2.9962   3.1473   3.3577
+ --------------------------------------------------------------
+
+          Ground-State Mulliken Net Atomic Charges
+
+     Atom                 Charge (a.u.)
+  ----------------------------------------
+      1 H                     0.013631
+      2 C                    -0.020063
+      3 C                    -0.004409
+      4 H                     0.029141
+      5 C                    -0.090405
+      6 H                     0.000355
+      7 C                     0.015215
+      8 H                     0.030916
+      9 C                     0.035132
+     10 H                     0.007981
+     11 C                    -0.063416
+     12 H                     0.045922
+  ----------------------------------------
+  Sum of atomic charges =     0.000000
+
+ -----------------------------------------------------------------
+                    Cartesian Multipole Moments
+ -----------------------------------------------------------------
+    Charge (ESU x 10^10)
+                 0.0000
+    Dipole Moment (Debye)
+         X      -0.2584      Y      -0.1853      Z       0.0525
+       Tot       0.3223
+    Quadrupole Moments (Debye-Ang)
+        XX     -31.5856     XY      -0.5752     YY     -39.7301
+        XZ       0.6517     YZ      -0.1738     ZZ     -33.1851
+    Octopole Moments (Debye-Ang^2)
+       XXX      -3.5851    XXY       1.5985    XYY       0.4144
+       YYY      10.6974    XXZ      -2.6695    XYZ      -1.1056
+       YYZ      -6.2278    XZZ       1.2745    YZZ       2.5441
+       ZZZ     -15.9218
+    Hexadecapole Moments (Debye-Ang^3)
+      XXXX    -291.5810   XXXY       2.4797   XXYY     -66.2212
+      XYYY       7.8500   YYYY     -51.8060   XXXZ       4.2301
+      XXYZ       4.5185   XYYZ      -0.3800   YYYZ      20.1601
+      XXZZ     -93.3704   XYZZ       2.2206   YYZZ     -70.0679
+      XZZZ      -2.5249   YZZZ      17.5987   ZZZZ    -325.0815
+ -----------------------------------------------------------------
+ Calculating analytic gradient of the SCF energy
+ Gradient of SCF Energy
+            1           2           3           4           5           6
+    1   0.0120325  -0.0258852   0.0843799  -0.0442973  -0.0492356   0.0027568
+    2   0.0061302  -0.0255237  -0.0335753   0.0095228   0.0237513  -0.0000503
+    3  -0.0009560   0.0643712   0.0477668   0.0144494  -0.0706969   0.0011670
+            7           8           9          10          11          12
+    1   0.0684436  -0.0522139  -0.0060759  -0.0008202  -0.0445653   0.0554806
+    2   0.0090356  -0.0120307  -0.0013510   0.0013029   0.0511779  -0.0283897
+    3  -0.0129325   0.0042924   0.0198298   0.0029022  -0.1124398   0.0422464
+ Max gradient component =       1.124E-01
+ RMS gradient           =       4.001E-02
+ Gradient time:  CPU 0.66 s  wall 0.23 s
+
+     Step 1	:
+        Energy is -231.8098923984
+                            Maximum         Tolerance       Converged?
+         Gradient           7.73057135e-02	3.00000000e-04	false
+         Displacement       3.42154209e-01	1.20000000e-03	false
+         Energy change      1.33235446e-01	1.00000000e-06	false
+
+
+	OPTIMIZATION CYCLE:	2
+
+ Scaling Magnitude of Eigenvalues
+ 	Minimum: -25.00000000	 Maximum: 25.00000000
+ 30 Hessian Eigenvalues to form next step
+   0.00874495   0.00993574   0.01463081   0.01872179   0.02019261
+   0.02072068   0.02390289   0.02398563   0.02451807   0.06990030
+   0.13799525   0.14708609   0.15300847   0.15486360   0.15722040
+   0.15978714   0.16356647   0.17029893   0.19160032   0.20256611
+   0.21746918   0.21917678   0.22115963   0.30340982   0.35736659
+   0.35865118   0.44818828   0.46092387   0.47587891   0.52826134
+
+
+ Minimum Search taking a RFO step
+ Searching for Lambda that minimizes along all modes
+	Value of Lambda   -0.12714281
+	Norm  of Stepsize  0.80720373
+	RMS   of Stepsize  0.14737456
+
+	Performing Iterative Coordinate Back-Transformation
+
+	  Starting from Previous Position
+
+	  iter:	0	rms: 1.3423609084e-01	maxdev: 3.6779458476e-01
+	  iter:	1	rms: 1.3142579394e-02	maxdev: 4.1672297903e-02
+	  iter:	2	rms: 1.4896804184e-04	maxdev: 5.0215420118e-04
+	  iter:	3	rms: 2.4052486836e-08	maxdev: 8.4643937033e-08	 Success!
+
+	Finished Iterative Coordinate Back-Transformation
+ Adding empirical dispersion correction 
+ ----------------------------------------------------------------
+ Doing -D3(0) with
+ s6  =   1.00000e+00
+ s8  =   9.09000e-01
+ rs6 =   8.92000e-01
+ rs8 =   1.00000e+00
+ ----------------------------------------------------------------
+ -D3 energy without 3body term =     -1.0381522357e-02 hartrees
+ ----------------------------------------------------------------
+             Standard Nuclear Orientation (Angstroms)
+    I     Atom           X                Y                Z
+ ----------------------------------------------------------------
+    1      H       1.3095137769    -0.3440283119     2.2555545642
+    2      C       0.6639727386    -0.2882747281     1.3721149816
+    3      C      -0.7098634118    -0.2068819859     1.3766574099
+    4      H      -1.3951215623    -0.1803355318     2.2146734109
+    5      C      -1.3865263113     0.0228105918     0.1594426335
+    6      H      -2.4816240400     0.0624810693     0.2097375626
+    7      C      -0.7080726824     0.0619090610    -1.0521783898
+    8      H      -1.3992675305    -0.0148078573    -1.8890392658
+    9      C       0.7123250052    -0.0070352546    -1.0552890097
+   10      H       1.2760637287     0.0538454808    -1.9972637224
+   11      C       1.3714158997    -0.1161062443     0.1440621777
+   12      H       2.4086771480    -0.3689426246     0.2969024390
+ ----------------------------------------------------------------
+ Nuclear Repulsion Energy =         202.89700490 hartrees
+ There are       21 alpha and       21 beta electrons
+
+                       Distance Matrix (Angstroms)
+             H (  1)   C (  2)   C (  3)   H (  4)   C (  5)   H (  6)
+   C (  2)  1.095581
+   C (  3)  2.206616  1.376253
+   H (  4)  2.709893  2.227426  1.082845
+   C (  5)  3.434660  2.402477  1.411468  2.065264
+   H (  6)  4.327048  3.371784  2.138550  2.293298  1.096970
+   C (  7)  3.895708  2.807550  2.443664  3.347094  1.389192  2.176676
+   H (  8)  4.962211  3.868704  3.343194  4.107052  2.048867  2.362696
+   C (  9)  3.381107  2.444120  2.824345  3.894100  2.425209  3.436049
+   H ( 10)  4.271520  3.441572  3.923675  4.993044  3.426621  4.357883
+   C ( 11)  2.124660  1.427666  2.420590  3.456195  2.761481  3.857736
+   H ( 12)  2.246130  2.050996  3.304153  4.264071  3.817844  4.910068
+             C (  7)   H (  8)   C (  9)   H ( 10)   C ( 11)
+   H (  8)  1.088105
+   C (  9)  1.422073  2.270247
+   H ( 10)  2.197737  2.678399  1.099465
+   C ( 11)  2.405609  3.438088  1.372859  2.150175
+   H ( 12)  3.423417  4.405019  2.199320  2.593214  1.078516
+
+ Applying Cartesian multipole field
+    Component          Value
+    ---------          -----
+     (2,0,0)        1.00000E-11
+     (0,2,0)        2.00000E-10
+     (0,0,2)       -3.00000E-11
+ Nucleus-field energy     =-3.0342956745e-09 hartrees
+ Requested basis set is def2-SVP
+ There are 54 shells and 114 basis functions
+ A cutoff of  1.0D-14 yielded   1467 shell pairs
+ There are      6615 function pairs (      7350 Cartesian)
+ Smallest overlap matrix eigenvalue = 3.63E-04
+ Guess MOs from SCF MO coefficient file
+
+ -----------------------------------------------------------------------
+  General SCF calculation program by
+  Eric Jon Sundstrom, Paul Horn, Yuezhi Mao, Dmitri Zuev, Alec White,
+  David Stuck, Shaama M.S., Shane Yost, Joonho Lee, David Small,
+  Daniel Levine, Susi Lehtola, Hugh Burton, Evgeny Epifanovsky,
+  Bang C. Huynh
+ -----------------------------------------------------------------------
+ Exchange:  B97-D      Correlation:  B97-D
+ Using SG-2 standard quadrature grid
+ Dispersion:   Grimme D3
+ A restricted SCF calculation will be
+ performed using DIIS
+ SCF converges when DIIS error is below 1.0e-08
+ User-specified cutoff of 10e-14
+ used for neglect of 2-electron integrals.
+ A cutoff of 10e-14
+ used for neglect of overlap integrals.
+ Incremental Fock algorithm is on at the start.
+ ---------------------------------------
+  Cycle       Energy         DIIS error
+ ---------------------------------------
+    1    -231.8606928488      3.25e-03  
+    2    -231.8802246064      2.18e-03  
+    3    -231.8811115866      2.00e-03  
+    4    -231.8880705273      6.02e-04  
+    5    -231.8887394734      2.16e-04  
+    6    -231.8888207032      3.91e-05  
+    7    -231.8888232835      1.02e-05  
+    8    -231.8888234464      3.27e-06  
+    9    -231.8888234626      1.26e-06  
+   10    -231.8888234655      4.96e-07  
+   11    -231.8888234659      9.70e-08  
+   12    -231.8888234659      1.47e-08  
+   13    -231.8888234659      3.96e-09  Convergence criterion met
+ ---------------------------------------
+ SCF time:   CPU 3.39s  wall 1.00s 
+ SCF   energy =  -231.88882347
+ Total energy =  -231.88882347
+ Integrated density by DFT XC:
+   Number of electrons = 42
+   Numerical integral  =    41.999327324719
+   Relative error      =     0.0016016078 %
+
+ --------------------------------------------------------------
+
+                    Orbital Energies (a.u.)
+ --------------------------------------------------------------
+
+ Alpha MOs
+ -- Occupied --
+ -9.9233  -9.9192  -9.9185  -9.9157  -9.9154  -9.9147  -0.7697  -0.6700
+ -0.6674  -0.5453  -0.5313  -0.4668  -0.4045  -0.4027  -0.3754  -0.3650
+ -0.3249  -0.3059  -0.2911  -0.2276  -0.2220
+ -- Virtual --
+ -0.0377  -0.0346   0.0410   0.0797   0.0848   0.1042   0.1133   0.1319
+  0.1444   0.2382   0.2501   0.2634   0.2783   0.3393   0.3665   0.3940
+  0.4094   0.4143   0.4287   0.4421   0.4611   0.4796   0.5028   0.5063
+  0.5084   0.5657   0.5690   0.5855   0.6031   0.6320   0.6346   0.6386
+  0.6783   0.6854   0.6914   0.7007   0.7332   0.7397   0.7946   0.8497
+  0.9354   0.9490   1.0012   1.0973   1.1308   1.1884   1.2121   1.2370
+  1.2756   1.3418   1.4905   1.5550   1.5741   1.5984   1.6148   1.6366
+  1.6637   1.6724   1.6812   1.6957   1.7254   1.7499   1.8253   1.8467
+  1.8662   1.9003   1.9249   1.9453   1.9667   1.9816   2.0532   2.0591
+  2.0844   2.1773   2.2110   2.2364   2.2575   2.2818   2.3181   2.4432
+  2.4939   2.5208   2.5872   2.6094   2.6378   2.6814   2.7343   2.7962
+  2.8870   2.9813   3.0936   3.1831   3.5493
+ --------------------------------------------------------------
+
+          Ground-State Mulliken Net Atomic Charges
+
+     Atom                 Charge (a.u.)
+  ----------------------------------------
+      1 H                    -0.010190
+      2 C                    -0.001970
+      3 C                     0.037985
+      4 H                    -0.021586
+      5 C                    -0.034202
+      6 H                    -0.014731
+      7 C                     0.026978
+      8 H                    -0.011708
+      9 C                     0.029421
+     10 H                    -0.005929
+     11 C                     0.018399
+     12 H                    -0.012469
+  ----------------------------------------
+  Sum of atomic charges =     0.000000
+
+ -----------------------------------------------------------------
+                    Cartesian Multipole Moments
+ -----------------------------------------------------------------
+    Charge (ESU x 10^10)
+                 0.0000
+    Dipole Moment (Debye)
+         X      -0.0899      Y      -0.1481      Z       0.0280
+       Tot       0.1755
+    Quadrupole Moments (Debye-Ang)
+        XX     -31.6707     XY      -0.4796     YY     -38.7482
+        XZ       0.1778     YZ      -0.1941     ZZ     -32.8356
+    Octopole Moments (Debye-Ang^2)
+       XXX       0.1489    XXY       2.1190    XYY       0.8159
+       YYY      10.7606    XXZ      -3.9048    XYZ      -0.7033
+       YYZ      -6.0945    XZZ       0.7255    YZZ       2.7923
+       ZZZ     -16.7552
+    Hexadecapole Moments (Debye-Ang^3)
+      XXXX    -276.3873   XXXY       3.3254   XXYY     -61.5086
+      XYYY       7.2705   YYYY     -48.4875   XXXZ       2.7822
+      XXYZ       3.8576   XYYZ       0.5920   YYYZ      16.1105
+      XXZZ     -88.8797   XYZZ       2.2014   YYZZ     -62.5697
+      XZZZ       0.7605   YZZZ      13.7173   ZZZZ    -287.4927
+ -----------------------------------------------------------------
+ Calculating analytic gradient of the SCF energy
+ Gradient of SCF Energy
+            1           2           3           4           5           6
+    1   0.0069501  -0.0193080   0.0218890  -0.0058192  -0.0004932   0.0012195
+    2   0.0060293  -0.0137525  -0.0166773   0.0062780   0.0110593  -0.0011922
+    3  -0.0068589   0.0074953   0.0098836  -0.0190163  -0.0111509   0.0050619
+            7           8           9          10          11          12
+    1   0.0010652  -0.0096949   0.0152350   0.0013299   0.0067447  -0.0191181
+    2   0.0059868  -0.0084296  -0.0068236   0.0025507   0.0240494  -0.0090783
+    3  -0.0063206   0.0179308   0.0255180   0.0002525  -0.0371588   0.0143632
+ Max gradient component =       3.716E-02
+ RMS gradient           =       1.341E-02
+ Gradient time:  CPU 0.65 s  wall 0.23 s
+
+     Step 2	:
+        Energy is -231.8888234659
+                            Maximum         Tolerance       Converged?
+         Gradient           3.84458971e-02	3.00000000e-04	false
+         Displacement       3.94981379e-01	1.20000000e-03	false
+         Energy change      7.89310676e-02	1.00000000e-06	false
+
+
+	OPTIMIZATION CYCLE:	3
+
+ Scaling Magnitude of Eigenvalues
+ 	Minimum: -25.00000000	 Maximum: 25.00000000
+ 30 Hessian Eigenvalues to form next step
+   0.00875130   0.00993981   0.01462768   0.01876279   0.02019331
+   0.02084170   0.02395418   0.02399055   0.02469440   0.11405902
+   0.14005101   0.14928732   0.15479906   0.15700310   0.15977464
+   0.16331456   0.16805327   0.18531854   0.19729390   0.21678463
+   0.21876382   0.22028335   0.24769996   0.30355029   0.35738707
+   0.35853187   0.44799874   0.46216117   0.47570700   0.54341854
+
+
+ Minimum Search taking a RFO step
+ Searching for Lambda that minimizes along all modes
+	Value of Lambda   -0.02655468
+	Norm  of Stepsize  0.53608311
+	RMS   of Stepsize  0.09787494
+
+	Performing Iterative Coordinate Back-Transformation
+
+	  Starting from Previous Position
+
+	  iter:	0	rms: 8.9331841581e-02	maxdev: 2.0706066740e-01
+	  iter:	1	rms: 8.8660399225e-03	maxdev: 2.4074969792e-02
+	  iter:	2	rms: 4.9388773394e-05	maxdev: 1.4699342938e-04
+	  iter:	3	rms: 0.0000000000e+00	maxdev: 0.0000000000e+00	 Success!
+
+	Finished Iterative Coordinate Back-Transformation
+ Adding empirical dispersion correction 
+ ----------------------------------------------------------------
+ Doing -D3(0) with
+ s6  =   1.00000e+00
+ s8  =   9.09000e-01
+ rs6 =   8.92000e-01
+ rs8 =   1.00000e+00
+ ----------------------------------------------------------------
+ -D3 energy without 3body term =     -1.0527386008e-02 hartrees
+ ----------------------------------------------------------------
+             Standard Nuclear Orientation (Angstroms)
+    I     Atom           X                Y                Z
+ ----------------------------------------------------------------
+    1      H       1.2427055133    -0.3579478196     2.3007843326
+    2      C       0.6592700061    -0.2650651221     1.3786282052
+    3      C      -0.7326843007    -0.1656415800     1.3937353472
+    4      H      -1.3187906543    -0.1771033421     2.3181386989
+    5      C      -1.4216429665    -0.0115844519     0.1711697017
+    6      H      -2.5196646507     0.0479981212     0.1865097404
+    7      C      -0.7250306003     0.0320973893    -1.0474244023
+    8      H      -1.2816551215     0.0491503855    -1.9854889886
+    9      C       0.6874448369    -0.0342725224    -1.0456351040
+   10      H       1.2450674922     0.0545473938    -1.9897417871
+   11      C       1.3657301967    -0.1732225879     0.1665890757
+   12      H       2.4607430076    -0.3243221994     0.1881099720
+ ----------------------------------------------------------------
+ Nuclear Repulsion Energy =         201.92019404 hartrees
+ There are       21 alpha and       21 beta electrons
+
+                       Distance Matrix (Angstroms)
+             H (  1)   C (  2)   C (  3)   H (  4)   C (  5)   H (  6)
+   C (  2)  1.095169
+   C (  3)  2.182174  1.395582
+   H (  4)  2.567931  2.191607  1.094611
+   C (  5)  3.428408  2.419175  1.411759  2.155795
+   H (  6)  4.334787  3.409513  2.167103  2.456952  1.099744
+   C (  7)  3.903155  2.808972  2.449167  3.423935  1.404332  2.177971
+   H (  8)  4.991018  3.896563  3.430257  4.309731  2.162050  2.500049
+   C (  9)  3.407580  2.435387  2.825695  3.919229  2.435032  3.436641
+   H ( 10)  4.310310  3.433836  3.925290  5.018452  3.432966  4.348485
+   C ( 11)  2.145705  1.405902  2.430903  3.440325  2.792060  3.891739
+   H ( 12)  2.438881  2.160127  3.417117  4.340918  3.894998  4.994305
+             C (  7)   H (  8)   C (  9)   H ( 10)   C ( 11)
+   H (  8)  1.090911
+   C (  9)  1.414035  2.183492
+   H ( 10)  2.183976  2.526732  1.100077
+   C ( 11)  2.426369  3.418997  1.396018  2.171682
+   H ( 12)  3.435511  4.343910  2.179643  2.522786  1.105598
+
+ Applying Cartesian multipole field
+    Component          Value
+    ---------          -----
+     (2,0,0)        1.00000E-11
+     (0,2,0)        2.00000E-10
+     (0,0,2)       -3.00000E-11
+ Nucleus-field energy     =-3.2310514052e-09 hartrees
+ Requested basis set is def2-SVP
+ There are 54 shells and 114 basis functions
+ A cutoff of  1.0D-14 yielded   1467 shell pairs
+ There are      6615 function pairs (      7350 Cartesian)
+ Smallest overlap matrix eigenvalue = 3.42E-04
+ Guess MOs from SCF MO coefficient file
+
+ -----------------------------------------------------------------------
+  General SCF calculation program by
+  Eric Jon Sundstrom, Paul Horn, Yuezhi Mao, Dmitri Zuev, Alec White,
+  David Stuck, Shaama M.S., Shane Yost, Joonho Lee, David Small,
+  Daniel Levine, Susi Lehtola, Hugh Burton, Evgeny Epifanovsky,
+  Bang C. Huynh
+ -----------------------------------------------------------------------
+ Exchange:  B97-D      Correlation:  B97-D
+ Using SG-2 standard quadrature grid
+ Dispersion:   Grimme D3
+ A restricted SCF calculation will be
+ performed using DIIS
+ SCF converges when DIIS error is below 1.0e-08
+ User-specified cutoff of 10e-14
+ used for neglect of 2-electron integrals.
+ A cutoff of 10e-14
+ used for neglect of overlap integrals.
+ Incremental Fock algorithm is on at the start.
+ ---------------------------------------
+  Cycle       Energy         DIIS error
+ ---------------------------------------
+    1    -231.8977037781      1.67e-03  
+    2    -231.9046904762      3.63e-04  
+    3    -231.9041864204      6.22e-04  
+    4    -231.9048994400      1.33e-04  
+    5    -231.9049294026      5.07e-05  
+    6    -231.9049341402      3.00e-06  
+    7    -231.9049341524      1.67e-06  
+    8    -231.9049341568      6.78e-07  
+    9    -231.9049341576      2.76e-07  
+   10    -231.9049341577      2.41e-08  
+   11    -231.9049341577      1.43e-08  
+   12    -231.9049341577      2.41e-09  Convergence criterion met
+ ---------------------------------------
+ SCF time:   CPU 3.10s  wall 1.00s 
+ SCF   energy =  -231.90493416
+ Total energy =  -231.90493416
+ Integrated density by DFT XC:
+   Number of electrons = 42
+   Numerical integral  =    41.999270792091
+   Relative error      =     0.0017362093 %
+
+ --------------------------------------------------------------
+
+                    Orbital Energies (a.u.)
+ --------------------------------------------------------------
+
+ Alpha MOs
+ -- Occupied --
+ -9.9208  -9.9203  -9.9199  -9.9198  -9.9193  -9.9189  -0.7666  -0.6665
+ -0.6655  -0.5376  -0.5335  -0.4650  -0.4056  -0.3959  -0.3737  -0.3698
+ -0.3236  -0.3010  -0.3008  -0.2249  -0.2236
+ -- Virtual --
+ -0.0359  -0.0346   0.0400   0.0815   0.0835   0.1066   0.1184   0.1217
+  0.1388   0.2507   0.2527   0.2645   0.2668   0.3404   0.3825   0.3913
+  0.3937   0.3994   0.4180   0.4409   0.4657   0.4674   0.4936   0.5073
+  0.5080   0.5672   0.5682   0.5856   0.5922   0.6258   0.6282   0.6376
+  0.6814   0.6829   0.6851   0.6993   0.7315   0.7344   0.7903   0.8471
+  0.9712   0.9782   1.0671   1.1463   1.1708   1.1863   1.2206   1.2233
+  1.2445   1.2767   1.4746   1.5690   1.5773   1.6024   1.6586   1.6644
+  1.6651   1.6756   1.6848   1.6918   1.6967   1.7381   1.7757   1.8531
+  1.8871   1.8982   1.9002   1.9074   1.9197   2.0414   2.0589   2.0624
+  2.0648   2.2036   2.2122   2.2186   2.2312   2.2608   2.2708   2.4523
+  2.5041   2.5149   2.5538   2.6353   2.6397   2.6447   2.7602   2.7619
+  2.8010   3.0039   3.0334   3.1416   3.5377
+ --------------------------------------------------------------
+
+          Ground-State Mulliken Net Atomic Charges
+
+     Atom                 Charge (a.u.)
+  ----------------------------------------
+      1 H                    -0.013688
+      2 C                     0.014048
+      3 C                     0.019496
+      4 H                    -0.013929
+      5 C                     0.002615
+      6 H                    -0.012192
+      7 C                     0.016438
+      8 H                    -0.013806
+      9 C                     0.012459
+     10 H                    -0.010438
+     11 C                     0.007908
+     12 H                    -0.008911
+  ----------------------------------------
+  Sum of atomic charges =     0.000000
+
+ -----------------------------------------------------------------
+                    Cartesian Multipole Moments
+ -----------------------------------------------------------------
+    Charge (ESU x 10^10)
+                 0.0000
+    Dipole Moment (Debye)
+         X      -0.0158      Y      -0.0482      Z      -0.0036
+       Tot       0.0509
+    Quadrupole Moments (Debye-Ang)
+        XX     -32.0566     XY      -0.4289     YY     -38.9020
+        XZ      -0.0560     YZ      -0.4321     ZZ     -32.1885
+    Octopole Moments (Debye-Ang^2)
+       XXX       2.5257    XXY       3.0078    XYY       1.2839
+       YYY      12.1625    XXZ      -5.0360    XYZ      -0.4273
+       YYZ      -6.4569    XZZ       0.7186    YZZ       3.2313
+       ZZZ     -16.8480
+    Hexadecapole Moments (Debye-Ang^3)
+      XXXX    -278.0289   XXXY       4.3702   XXYY     -62.2647
+      XYYY       7.9451   YYYY     -48.1784   XXXZ       1.4304
+      XXYZ       3.2560   XYYZ       0.7759   YYYZ      14.0792
+      XXZZ     -92.3829   XYZZ       2.1789   YYZZ     -63.4444
+      XZZZ       1.1455   YZZZ      10.3552   ZZZZ    -284.5366
+ -----------------------------------------------------------------
+ Calculating analytic gradient of the SCF energy
+ Gradient of SCF Energy
+            1           2           3           4           5           6
+    1   0.0020777  -0.0070977   0.0074172  -0.0023172   0.0022106  -0.0009315
+    2   0.0023716  -0.0043307  -0.0048606   0.0016217   0.0031058   0.0001323
+    3  -0.0035282  -0.0025142   0.0080356  -0.0036636  -0.0024814   0.0015988
+            7           8           9          10          11          12
+    1  -0.0057577   0.0011465   0.0074268   0.0008315  -0.0088949   0.0038887
+    2   0.0032641  -0.0044662  -0.0037234   0.0029866   0.0095053  -0.0056065
+    3  -0.0054363   0.0044761   0.0062096  -0.0009047  -0.0035687   0.0017769
+ Max gradient component =       9.505E-03
+ RMS gradient           =       4.568E-03
+ Gradient time:  CPU 0.65 s  wall 0.23 s
+
+     Step 3	:
+        Energy is -231.9049341577
+                            Maximum         Tolerance       Converged?
+         Gradient           7.09935596e-03	3.00000000e-04	false
+         Displacement       2.60907658e-01	1.20000000e-03	false
+         Energy change      1.61106918e-02	1.00000000e-06	false
+
+
+	OPTIMIZATION CYCLE:	4
+
+ Scaling Magnitude of Eigenvalues
+ 	Minimum: -25.00000000	 Maximum: 25.00000000
+ 30 Hessian Eigenvalues to form next step
+   0.00879040   0.00998709   0.01490739   0.01942975   0.02018825
+   0.02203880   0.02360419   0.02410619   0.02564768   0.10638948
+   0.14196258   0.14922648   0.15481322   0.15772466   0.15996955
+   0.16379550   0.17295553   0.18588461   0.19931941   0.21712032
+   0.21909573   0.22038290   0.24778658   0.30351977   0.35738275
+   0.35884338   0.44791447   0.46484876   0.47561535   0.51816681
+
+
+ Minimum Search taking a RFO step
+ Searching for Lambda that minimizes along all modes
+	Value of Lambda   -0.00355023
+	Norm  of Stepsize  0.30351408
+	RMS   of Stepsize  0.05541384
+
+	Performing Iterative Coordinate Back-Transformation
+
+	  Starting from Previous Position
+
+	  iter:	0	rms: 4.1321660311e-02	maxdev: 1.1514843798e-01
+	  iter:	1	rms: 1.9497479020e-03	maxdev: 6.1966151541e-03
+	  iter:	2	rms: 3.1758691106e-06	maxdev: 1.0291943838e-05
+	  iter:	3	rms: 0.0000000000e+00	maxdev: 0.0000000000e+00	 Success!
+
+	Finished Iterative Coordinate Back-Transformation
+ Adding empirical dispersion correction 
+ ----------------------------------------------------------------
+ Doing -D3(0) with
+ s6  =   1.00000e+00
+ s8  =   9.09000e-01
+ rs6 =   8.92000e-01
+ rs8 =   1.00000e+00
+ ----------------------------------------------------------------
+ -D3 energy without 3body term =     -1.0551583922e-02 hartrees
+ ----------------------------------------------------------------
+             Standard Nuclear Orientation (Angstroms)
+    I     Atom           X                Y                Z
+ ----------------------------------------------------------------
+    1      H       1.2115798118    -0.3676155708     2.3335788379
+    2      C       0.6658283073    -0.2474875609     1.3882882325
+    3      C      -0.7349609024    -0.1559616645     1.3875814196
+    4      H      -1.2906319089    -0.1940814740     2.3330218239
+    5      C      -1.4288727623    -0.0256789768     0.1729933482
+    6      H      -2.5251907510     0.0466534191     0.1758258131
+    7      C      -0.7246934652     0.0231711339    -1.0408875301
+    8      H      -1.2604293670     0.1098193438    -2.0000358047
+    9      C       0.6818592922    -0.0592767260    -1.0450028077
+   10      H       1.2317197988     0.0057334798    -1.9934304076
+   11      C       1.3775944107    -0.1953296093     0.1671321073
+   12      H       2.4576902949    -0.2653121299     0.1563097594
+ ----------------------------------------------------------------
+ Nuclear Repulsion Energy =         201.68138932 hartrees
+ There are       21 alpha and       21 beta electrons
+
+                       Distance Matrix (Angstroms)
+             H (  1)   C (  2)   C (  3)   H (  4)   C (  5)   H (  6)
+   C (  2)  1.098112
+   C (  3)  2.174564  1.403776
+   H (  4)  2.508222  2.173272  1.097306
+   C (  5)  3.428854  2.431854  1.404888  2.170989
+   H (  6)  4.334855  3.426250  2.171250  2.497115  1.098705
+   C (  7)  3.910101  2.812064  2.435088  3.427937  1.404194  2.173185
+   H (  8)  5.011885  3.913934  3.438416  4.343807  2.183756  2.517536
+   C (  9)  3.433728  2.440612  2.816770  3.914070  2.437177  3.433193
+   H ( 10)  4.343133  3.438077  3.914744  5.012023  3.431200  4.338401
+   C ( 11)  2.179618  1.414409  2.440069  3.436642  2.811596  3.910289
+   H ( 12)  2.510729  2.174594  3.423596  4.335097  3.893979  4.992675
+             C (  7)   H (  8)   C (  9)   H ( 10)   C ( 11)
+   H (  8)  1.102037
+   C (  9)  1.408973  2.170983
+   H ( 10)  2.176050  2.494331  1.098220
+   C ( 11)  2.434475  3.427667  1.404218  2.174796
+   H ( 12)  3.412341  4.314506  2.153875  2.489549  1.082415
+
+ Applying Cartesian multipole field
+    Component          Value
+    ---------          -----
+     (2,0,0)        1.00000E-11
+     (0,2,0)        2.00000E-10
+     (0,0,2)       -3.00000E-11
+ Nucleus-field energy     =-3.2713142906e-09 hartrees
+ Requested basis set is def2-SVP
+ There are 54 shells and 114 basis functions
+ A cutoff of  1.0D-14 yielded   1467 shell pairs
+ There are      6615 function pairs (      7350 Cartesian)
+ Smallest overlap matrix eigenvalue = 3.42E-04
+ Guess MOs from SCF MO coefficient file
+
+ -----------------------------------------------------------------------
+  General SCF calculation program by
+  Eric Jon Sundstrom, Paul Horn, Yuezhi Mao, Dmitri Zuev, Alec White,
+  David Stuck, Shaama M.S., Shane Yost, Joonho Lee, David Small,
+  Daniel Levine, Susi Lehtola, Hugh Burton, Evgeny Epifanovsky,
+  Bang C. Huynh
+ -----------------------------------------------------------------------
+ Exchange:  B97-D      Correlation:  B97-D
+ Using SG-2 standard quadrature grid
+ Dispersion:   Grimme D3
+ A restricted SCF calculation will be
+ performed using DIIS
+ SCF converges when DIIS error is below 1.0e-08
+ User-specified cutoff of 10e-14
+ used for neglect of 2-electron integrals.
+ A cutoff of 10e-14
+ used for neglect of overlap integrals.
+ Incremental Fock algorithm is on at the start.
+ ---------------------------------------
+  Cycle       Energy         DIIS error
+ ---------------------------------------
+    1    -231.9048085620      7.83e-04  
+    2    -231.9063978556      1.89e-04  
+    3    -231.9062940278      3.02e-04  
+    4    -231.9064537096      5.67e-05  
+    5    -231.9064593443      2.82e-05  
+    6    -231.9064608293      2.09e-06  
+    7    -231.9064608357      9.80e-07  
+    8    -231.9064608373      1.97e-07  
+    9    -231.9064608374      1.14e-07  
+   10    -231.9064608374      1.99e-08  
+   11    -231.9064608374      1.34e-08  
+   12    -231.9064608374      1.51e-09  Convergence criterion met
+ ---------------------------------------
+ SCF time:   CPU 3.09s  wall 1.00s 
+ SCF   energy =  -231.90646084
+ Total energy =  -231.90646084
+ Integrated density by DFT XC:
+   Number of electrons = 42
+   Numerical integral  =    41.999295398835
+   Relative error      =     0.0016776218 %
+
+ --------------------------------------------------------------
+
+                    Orbital Energies (a.u.)
+ --------------------------------------------------------------
+
+ Alpha MOs
+ -- Occupied --
+ -9.9209  -9.9206  -9.9202  -9.9201  -9.9200  -9.9193  -0.7655  -0.6663
+ -0.6648  -0.5363  -0.5347  -0.4648  -0.4063  -0.3952  -0.3726  -0.3712
+ -0.3226  -0.3017  -0.3011  -0.2246  -0.2236
+ -- Virtual --
+ -0.0358  -0.0348   0.0405   0.0823   0.0837   0.1062   0.1192   0.1205
+  0.1389   0.2512   0.2529   0.2635   0.2639   0.3406   0.3850   0.3913
+  0.3916   0.3979   0.4168   0.4406   0.4655   0.4671   0.4918   0.5079
+  0.5084   0.5675   0.5681   0.5874   0.5908   0.6259   0.6284   0.6375
+  0.6806   0.6829   0.6840   0.6992   0.7313   0.7330   0.7895   0.8458
+  0.9762   0.9799   1.0945   1.1781   1.1805   1.1865   1.2160   1.2199
+  1.2400   1.2426   1.4638   1.5725   1.5753   1.6018   1.6622   1.6662
+  1.6728   1.6805   1.6831   1.6849   1.6880   1.7498   1.7603   1.8572
+  1.8956   1.8997   1.9036   1.9051   1.9086   2.0513   2.0554   2.0625
+  2.0634   2.2109   2.2128   2.2189   2.2212   2.2600   2.2646   2.4611
+  2.5081   2.5116   2.5448   2.6308   2.6345   2.6497   2.7599   2.7658
+  2.7965   3.0146   3.0225   3.1421   3.5365
+ --------------------------------------------------------------
+
+          Ground-State Mulliken Net Atomic Charges
+
+     Atom                 Charge (a.u.)
+  ----------------------------------------
+      1 H                    -0.011917
+      2 C                     0.013055
+      3 C                     0.013532
+      4 H                    -0.012691
+      5 C                     0.013908
+      6 H                    -0.012375
+      7 C                     0.010217
+      8 H                    -0.010821
+      9 C                     0.010280
+     10 H                    -0.012406
+     11 C                     0.018173
+     12 H                    -0.018954
+  ----------------------------------------
+  Sum of atomic charges =     0.000000
+
+ -----------------------------------------------------------------
+                    Cartesian Multipole Moments
+ -----------------------------------------------------------------
+    Charge (ESU x 10^10)
+                -0.0000
+    Dipole Moment (Debye)
+         X       0.0109      Y      -0.0041      Z      -0.0035
+       Tot       0.0122
+    Quadrupole Moments (Debye-Ang)
+        XX     -32.1020     XY      -0.4071     YY     -38.9318
+        XZ      -0.0927     YZ      -0.5528     ZZ     -32.0832
+    Octopole Moments (Debye-Ang^2)
+       XXX       2.7677    XXY       3.5469    XYY       1.2065
+       YYY      12.8543    XXZ      -5.4514    XYZ      -0.1799
+       YYZ      -6.5156    XZZ       0.8758    YZZ       3.3274
+       ZZZ     -16.5580
+    Hexadecapole Moments (Debye-Ang^3)
+      XXXX    -277.8574   XXXY       5.1959   XXYY     -62.4471
+      XYYY       8.2290   YYYY     -48.1130   XXXZ       0.8222
+      XXYZ       2.9340   XYYZ       0.6878   YYYZ      13.0717
+      XXZZ     -93.6084   XYZZ       1.8420   YYZZ     -63.6089
+      XZZZ       1.1699   YZZZ       8.6279   ZZZZ    -283.8478
+ -----------------------------------------------------------------
+ Calculating analytic gradient of the SCF energy
+ Gradient of SCF Energy
+            1           2           3           4           5           6
+    1   0.0001710  -0.0044471  -0.0004984  -0.0000712   0.0025361  -0.0004509
+    2  -0.0005379   0.0006114   0.0004463  -0.0000997  -0.0010514   0.0004986
+    3   0.0000331   0.0047916  -0.0004876  -0.0004353   0.0011576   0.0003007
+            7           8           9          10          11          12
+    1  -0.0019609  -0.0000122   0.0028276   0.0000458   0.0123323  -0.0104719
+    2   0.0009719  -0.0008128  -0.0017270   0.0013635  -0.0000716   0.0004088
+    3   0.0042687  -0.0031055  -0.0008893  -0.0002026  -0.0040790  -0.0013523
+ Max gradient component =       1.233E-02
+ RMS gradient           =       3.254E-03
+ Gradient time:  CPU 0.65 s  wall 0.23 s
+
+     Step 4	:
+        Energy is -231.9064608374
+                            Maximum         Tolerance       Converged?
+         Gradient           5.72172016e-03	3.00000000e-04	false
+         Displacement       1.35006265e-01	1.20000000e-03	false
+         Energy change      1.52667967e-03	1.00000000e-06	false
+
+
+	OPTIMIZATION CYCLE:	5
+
+ Scaling Magnitude of Eigenvalues
+ 	Minimum: -25.00000000	 Maximum: 25.00000000
+ 30 Hessian Eigenvalues to form next step
+   0.00879402   0.01023243   0.01495004   0.01925796   0.01977151
+   0.02066536   0.02247263   0.02418284   0.02579654   0.10531728
+   0.14871146   0.15184791   0.15492981   0.15707033   0.15983794
+   0.16408379   0.18566821   0.19260716   0.21446410   0.21643903
+   0.21908649   0.23614270   0.26489606   0.30439298   0.35740377
+   0.35867475   0.44789356   0.46478534   0.47581302   0.50457813
+
+
+ Minimum Search taking a RFO step
+ Searching for Lambda that minimizes along all modes
+	Value of Lambda   -0.00089781
+	Norm  of Stepsize  0.11010765
+	RMS   of Stepsize  0.02010281
+
+	Performing Iterative Coordinate Back-Transformation
+
+	  Starting from Previous Position
+
+	  iter:	0	rms: 1.7475525834e-02	maxdev: 5.3315906243e-02
+	  iter:	1	rms: 1.7052057853e-04	maxdev: 4.5943789925e-04
+	  iter:	2	rms: 1.8563122409e-08	maxdev: 7.3106629991e-08	 Success!
+
+	Finished Iterative Coordinate Back-Transformation
+ Adding empirical dispersion correction 
+ ----------------------------------------------------------------
+ Doing -D3(0) with
+ s6  =   1.00000e+00
+ s8  =   9.09000e-01
+ rs6 =   8.92000e-01
+ rs8 =   1.00000e+00
+ ----------------------------------------------------------------
+ -D3 energy without 3body term =     -1.0533038543e-02 hartrees
+ ----------------------------------------------------------------
+             Standard Nuclear Orientation (Angstroms)
+    I     Atom           X                Y                Z
+ ----------------------------------------------------------------
+    1      H       1.2087609220    -0.3573435819     2.3305251788
+    2      C       0.6691520427    -0.2442948674     1.3804945527
+    3      C      -0.7342646498    -0.1599238965     1.3792599673
+    4      H      -1.2801885060    -0.2007299647     2.3294396696
+    5      C      -1.4347655754    -0.0274836730     0.1695486512
+    6      H      -2.5305561807     0.0383620294     0.1711942221
+    7      C      -0.7284369950     0.0275996588    -1.0417694473
+    8      H      -1.2635480672     0.1379308072    -1.9931958880
+    9      C       0.6753683999    -0.0629743846    -1.0405406619
+   10      H       1.2262933825    -0.0205035120    -1.9887308351
+   11      C       1.3737371016    -0.2001974250     0.1726402144
+   12      H       2.4799408843    -0.2558075258     0.1665091681
+ ----------------------------------------------------------------
+ Nuclear Repulsion Energy =         201.89647504 hartrees
+ There are       21 alpha and       21 beta electrons
+
+                       Distance Matrix (Angstroms)
+             H (  1)   C (  2)   C (  3)   H (  4)   C (  5)   H (  6)
+   C (  2)  1.098415
+   C (  3)  2.172379  1.405951
+   H (  4)  2.493872  2.168484  1.096604
+   C (  5)  3.430286  2.437184  1.404152  2.172335
+   H (  6)  4.336103  3.432264  2.173799  2.505715  1.097768
+   C (  7)  3.908105  2.809723  2.428288  3.423684  1.403291  2.172333
+   H (  8)  5.005215  3.906816  3.426706  4.335914  2.175808  2.509942
+   C (  9)  3.425674  2.427824  2.802124  3.898711  2.432744  3.428779
+   H ( 10)  4.332406  3.422305  3.899563  4.996151  3.426289  4.333897
+   C ( 11)  2.169880  1.399034  2.429244  3.419811  2.813810  3.911575
+   H ( 12)  2.511807  2.180103  3.436725  4.338188  3.921360  5.019127
+             C (  7)   H (  8)   C (  9)   H ( 10)   C ( 11)
+   H (  8)  1.097146
+   C (  9)  1.406725  2.169634
+   H ( 10)  2.172561  2.494881  1.097446
+   C ( 11)  2.438405  3.429351  1.406541  2.173834
+   H ( 12)  3.440050  4.339708  2.179595  2.504408  1.107618
+
+ Applying Cartesian multipole field
+    Component          Value
+    ---------          -----
+     (2,0,0)        1.00000E-11
+     (0,2,0)        2.00000E-10
+     (0,0,2)       -3.00000E-11
+ Nucleus-field energy     =-3.2174120215e-09 hartrees
+ Requested basis set is def2-SVP
+ There are 54 shells and 114 basis functions
+ A cutoff of  1.0D-14 yielded   1467 shell pairs
+ There are      6615 function pairs (      7350 Cartesian)
+ Smallest overlap matrix eigenvalue = 3.36E-04
+ Guess MOs from SCF MO coefficient file
+
+ -----------------------------------------------------------------------
+  General SCF calculation program by
+  Eric Jon Sundstrom, Paul Horn, Yuezhi Mao, Dmitri Zuev, Alec White,
+  David Stuck, Shaama M.S., Shane Yost, Joonho Lee, David Small,
+  Daniel Levine, Susi Lehtola, Hugh Burton, Evgeny Epifanovsky,
+  Bang C. Huynh
+ -----------------------------------------------------------------------
+ Exchange:  B97-D      Correlation:  B97-D
+ Using SG-2 standard quadrature grid
+ Dispersion:   Grimme D3
+ A restricted SCF calculation will be
+ performed using DIIS
+ SCF converges when DIIS error is below 1.0e-08
+ User-specified cutoff of 10e-14
+ used for neglect of 2-electron integrals.
+ A cutoff of 10e-14
+ used for neglect of overlap integrals.
+ Incremental Fock algorithm is on at the start.
+ ---------------------------------------
+  Cycle       Energy         DIIS error
+ ---------------------------------------
+    1    -231.9063183130      3.48e-04  
+    2    -231.9066181835      1.20e-04  
+    3    -231.9066165678      1.22e-04  
+    4    -231.9066409602      2.60e-05  
+    5    -231.9066420276      7.86e-06  
+    6    -231.9066421357      3.07e-06  
+    7    -231.9066421518      9.64e-07  
+    8    -231.9066421536      1.69e-07  
+    9    -231.9066421537      9.00e-08  
+   10    -231.9066421537      5.47e-09  Convergence criterion met
+ ---------------------------------------
+ SCF time:   CPU 2.59s  wall 1.00s 
+ SCF   energy =  -231.90664215
+ Total energy =  -231.90664215
+ Integrated density by DFT XC:
+   Number of electrons = 42
+   Numerical integral  =    41.999315611746
+   Relative error      =     0.0016294958 %
+
+ --------------------------------------------------------------
+
+                    Orbital Energies (a.u.)
+ --------------------------------------------------------------
+
+ Alpha MOs
+ -- Occupied --
+ -9.9205  -9.9201  -9.9200  -9.9198  -9.9197  -9.9195  -0.7667  -0.6666
+ -0.6653  -0.5356  -0.5351  -0.4649  -0.4050  -0.3959  -0.3726  -0.3710
+ -0.3233  -0.3015  -0.3007  -0.2251  -0.2238
+ -- Virtual --
+ -0.0352  -0.0344   0.0395   0.0818   0.0828   0.1074   0.1192   0.1203
+  0.1385   0.2521   0.2544   0.2638   0.2656   0.3402   0.3842   0.3901
+  0.3915   0.3979   0.4179   0.4403   0.4652   0.4661   0.4938   0.5074
+  0.5081   0.5677   0.5680   0.5874   0.5887   0.6258   0.6266   0.6377
+  0.6818   0.6839   0.6845   0.6988   0.7322   0.7333   0.7907   0.8473
+  0.9786   0.9792   1.0950   1.1796   1.1825   1.1859   1.2183   1.2201
+  1.2394   1.2404   1.4646   1.5682   1.5780   1.6027   1.6637   1.6644
+  1.6697   1.6818   1.6829   1.6865   1.6889   1.7539   1.7595   1.8545
+  1.8968   1.8984   1.9003   1.9017   1.9044   2.0479   2.0568   2.0634
+  2.0640   2.2133   2.2154   2.2184   2.2198   2.2594   2.2633   2.4619
+  2.5102   2.5123   2.5494   2.6249   2.6353   2.6362   2.7626   2.7641
+  2.7965   3.0145   3.0195   3.1418   3.5402
+ --------------------------------------------------------------
+
+          Ground-State Mulliken Net Atomic Charges
+
+     Atom                 Charge (a.u.)
+  ----------------------------------------
+      1 H                    -0.012703
+      2 C                     0.013112
+      3 C                     0.012290
+      4 H                    -0.013353
+      5 C                     0.015293
+      6 H                    -0.012920
+      7 C                     0.012622
+      8 H                    -0.012981
+      9 C                     0.010316
+     10 H                    -0.012944
+     11 C                     0.010482
+     12 H                    -0.009214
+  ----------------------------------------
+  Sum of atomic charges =     0.000000
+
+ -----------------------------------------------------------------
+                    Cartesian Multipole Moments
+ -----------------------------------------------------------------
+    Charge (ESU x 10^10)
+                -0.0000
+    Dipole Moment (Debye)
+         X      -0.0037      Y       0.0057      Z      -0.0012
+       Tot       0.0069
+    Quadrupole Moments (Debye-Ang)
+        XX     -32.1108     XY      -0.4040     YY     -38.9224
+        XZ      -0.0230     YZ      -0.5477     ZZ     -32.1184
+    Octopole Moments (Debye-Ang^2)
+       XXX       2.7884    XXY       3.6261    XYY       1.2073
+       YYY      12.9715    XXZ      -5.4790    XYZ      -0.0501
+       YYZ      -6.4800    XZZ       0.9312    YZZ       3.3918
+       ZZZ     -16.3684
+    Hexadecapole Moments (Debye-Ang^3)
+      XXXX    -278.5144   XXXY       5.4821   XXYY     -62.7070
+      XYYY       8.3672   YYYY     -48.1489   XXXZ       0.5692
+      XXYZ       2.9450   XYYZ       0.4909   YYYZ      13.0721
+      XXZZ     -93.6815   XYZZ       1.7464   YYZZ     -63.2284
+      XZZZ       0.7103   YZZZ       8.6836   ZZZZ    -282.0575
+ -----------------------------------------------------------------
+ Calculating analytic gradient of the SCF energy
+ Gradient of SCF Energy
+            1           2           3           4           5           6
+    1   0.0000983   0.0018892  -0.0000433   0.0007878   0.0011142   0.0000167
+    2  -0.0005505   0.0014493   0.0003759  -0.0000567  -0.0008052   0.0000361
+    3   0.0002500  -0.0046937  -0.0017517  -0.0005757  -0.0006774  -0.0001355
+            7           8           9          10          11          12
+    1  -0.0028766   0.0008021   0.0003059  -0.0001832  -0.0080804   0.0061691
+    2   0.0006418   0.0000477  -0.0004120   0.0001043  -0.0011757   0.0003449
+    3   0.0020523   0.0001072   0.0004542   0.0002195   0.0051834  -0.0004326
+ Max gradient component =       8.080E-03
+ RMS gradient           =       2.240E-03
+ Gradient time:  CPU 0.65 s  wall 0.23 s
+
+     Step 5	:
+        Energy is -231.9066421537
+                            Maximum         Tolerance       Converged?
+         Gradient           3.44157787e-03	3.00000000e-04	false
+         Displacement       4.50642789e-02	1.20000000e-03	false
+         Energy change      1.81316273e-04	1.00000000e-06	false
+
+
+	OPTIMIZATION CYCLE:	6
+
+ Scaling Magnitude of Eigenvalues
+ 	Minimum: -25.00000000	 Maximum: 25.00000000
+ 30 Hessian Eigenvalues to form next step
+   0.00879407   0.01019482   0.01488603   0.01940650   0.02023063
+   0.02112425   0.02237076   0.02426913   0.02588298   0.10901410
+   0.14886879   0.15252965   0.15461333   0.15610035   0.15960350
+   0.16276606   0.18586989   0.19706719   0.21633583   0.21700566
+   0.21983922   0.24425769   0.30347962   0.35589110   0.35857466
+   0.35898504   0.44923543   0.47508057   0.47658883   0.50710581
+
+
+ Minimum Search taking a RFO step
+ Searching for Lambda that minimizes along all modes
+	Value of Lambda   -0.00029110
+	Norm  of Stepsize  0.05086989
+	RMS   of Stepsize  0.00928753
+
+	Performing Iterative Coordinate Back-Transformation
+
+	  Starting from Previous Position
+
+	  iter:	0	rms: 6.5994473187e-03	maxdev: 1.3576791224e-02
+	  iter:	1	rms: 4.8783115538e-05	maxdev: 1.6440107409e-04
+	  iter:	2	rms: 1.9266108974e-09	maxdev: 1.1559665384e-08	 Success!
+
+	Finished Iterative Coordinate Back-Transformation
+ Adding empirical dispersion correction 
+ ----------------------------------------------------------------
+ Doing -D3(0) with
+ s6  =   1.00000e+00
+ s8  =   9.09000e-01
+ rs6 =   8.92000e-01
+ rs8 =   1.00000e+00
+ ----------------------------------------------------------------
+ -D3 energy without 3body term =     -1.0555034306e-02 hartrees
+ ----------------------------------------------------------------
+             Standard Nuclear Orientation (Angstroms)
+    I     Atom           X                Y                Z
+ ----------------------------------------------------------------
+    1      H       1.2125696145    -0.3546868937     2.3315765991
+    2      C       0.6680388104    -0.2488658990     1.3843096025
+    3      C      -0.7345429450    -0.1614782103     1.3853442964
+    4      H      -1.2864455928    -0.1997482316     2.3341671193
+    5      C      -1.4329448300    -0.0248827631     0.1691017171
+    6      H      -2.5289873509     0.0376309982     0.1703704133
+    7      C      -0.7258349134     0.0273015835    -1.0445647589
+    8      H      -1.2663281521     0.1333454853    -1.9926780772
+    9      C       0.6783530860    -0.0585283296    -1.0447455190
+   10      H       1.2294472801    -0.0169527704    -1.9933483966
+   11      C       1.3754776044    -0.1964289616     0.1683047392
+   12      H       2.4726901476    -0.2620723432     0.1675370564
+ ----------------------------------------------------------------
+ Nuclear Repulsion Energy =         201.62888231 hartrees
+ There are       21 alpha and       21 beta electrons
+
+                       Distance Matrix (Angstroms)
+             H (  1)   C (  2)   C (  3)   H (  4)   C (  5)   H (  6)
+   C (  2)  1.097737
+   C (  3)  2.173461  1.405302
+   H (  4)  2.503815  2.173626  1.098329
+   C (  5)  3.432756  2.437423  1.409138  2.177050
+   H (  6)  4.338660  3.431720  2.176198  2.506447  1.097825
+   C (  7)  3.911733  2.813998  2.437247  3.432443  1.405601  2.174289
+   H (  8)  5.008222  3.910487  3.432310  4.339694  2.173957  2.506441
+   C (  9)  3.431129  2.436523  2.812865  3.911193  2.435598  3.431149
+   H ( 10)  4.338125  3.431842  3.910717  5.009044  3.429954  4.337106
+   C ( 11)  2.175162  1.407795  2.436102  3.431735  2.813657  3.911475
+   H ( 12)  2.505903  2.176574  3.432130  4.339271  3.912831  5.010649
+             C (  7)   H (  8)   C (  9)   H ( 10)   C ( 11)
+   H (  8)  1.096493
+   C (  9)  1.406809  2.171906
+   H ( 10)  2.173770  2.500297  1.097853
+   C ( 11)  2.436518  3.428955  1.405877  2.174001
+   H ( 12)  3.432709  4.336259  2.175018  2.505027  1.099175
+
+ Applying Cartesian multipole field
+    Component          Value
+    ---------          -----
+     (2,0,0)        1.00000E-11
+     (0,2,0)        2.00000E-10
+     (0,0,2)       -3.00000E-11
+ Nucleus-field energy     =-3.2463002025e-09 hartrees
+ Requested basis set is def2-SVP
+ There are 54 shells and 114 basis functions
+ A cutoff of  1.0D-14 yielded   1467 shell pairs
+ There are      6615 function pairs (      7350 Cartesian)
+ Smallest overlap matrix eigenvalue = 3.41E-04
+ Guess MOs from SCF MO coefficient file
+
+ -----------------------------------------------------------------------
+  General SCF calculation program by
+  Eric Jon Sundstrom, Paul Horn, Yuezhi Mao, Dmitri Zuev, Alec White,
+  David Stuck, Shaama M.S., Shane Yost, Joonho Lee, David Small,
+  Daniel Levine, Susi Lehtola, Hugh Burton, Evgeny Epifanovsky,
+  Bang C. Huynh
+ -----------------------------------------------------------------------
+ Exchange:  B97-D      Correlation:  B97-D
+ Using SG-2 standard quadrature grid
+ Dispersion:   Grimme D3
+ A restricted SCF calculation will be
+ performed using DIIS
+ SCF converges when DIIS error is below 1.0e-08
+ User-specified cutoff of 10e-14
+ used for neglect of 2-electron integrals.
+ A cutoff of 10e-14
+ used for neglect of overlap integrals.
+ Incremental Fock algorithm is on at the start.
+ ---------------------------------------
+  Cycle       Energy         DIIS error
+ ---------------------------------------
+    1    -231.9066922557      1.76e-04  
+    2    -231.9067627345      7.88e-05  
+    3    -231.9067564394      9.35e-05  
+    4    -231.9067719998      2.73e-05  
+    5    -231.9067734137      7.91e-06  
+    6    -231.9067735239      1.74e-06  
+    7    -231.9067735291      3.39e-07  
+    8    -231.9067735293      6.64e-08  
+    9    -231.9067735293      4.00e-08  
+   10    -231.9067735293      3.16e-09  Convergence criterion met
+ ---------------------------------------
+ SCF time:   CPU 2.58s  wall 1.00s 
+ SCF   energy =  -231.90677353
+ Total energy =  -231.90677353
+ Integrated density by DFT XC:
+   Number of electrons = 42
+   Numerical integral  =    41.999307256359
+   Relative error      =     0.0016493896 %
+
+ --------------------------------------------------------------
+
+                    Orbital Energies (a.u.)
+ --------------------------------------------------------------
+
+ Alpha MOs
+ -- Occupied --
+ -9.9207  -9.9206  -9.9205  -9.9203  -9.9203  -9.9201  -0.7655  -0.6657
+ -0.6652  -0.5354  -0.5352  -0.4646  -0.4058  -0.3952  -0.3720  -0.3716
+ -0.3225  -0.3014  -0.3013  -0.2243  -0.2240
+ -- Virtual --
+ -0.0354  -0.0352   0.0400   0.0826   0.0827   0.1062   0.1194   0.1198
+  0.1384   0.2519   0.2524   0.2633   0.2636   0.3406   0.3850   0.3911
+  0.3913   0.3976   0.4164   0.4406   0.4656   0.4660   0.4916   0.5080
+  0.5081   0.5677   0.5678   0.5882   0.5884   0.6262   0.6266   0.6373
+  0.6816   0.6820   0.6831   0.6985   0.7317   0.7322   0.7894   0.8456
+  0.9778   0.9784   1.0960   1.1811   1.1813   1.1860   1.2178   1.2180
+  1.2391   1.2392   1.4632   1.5708   1.5758   1.6017   1.6628   1.6674
+  1.6681   1.6813   1.6820   1.6851   1.6860   1.7541   1.7560   1.8563
+  1.8969   1.8998   1.9003   1.9032   1.9035   2.0484   2.0565   2.0624
+  2.0626   2.2117   2.2129   2.2176   2.2182   2.2602   2.2615   2.4602
+  2.5086   2.5097   2.5445   2.6332   2.6342   2.6361   2.7606   2.7618
+  2.7942   3.0147   3.0164   3.1395   3.5345
+ --------------------------------------------------------------
+
+          Ground-State Mulliken Net Atomic Charges
+
+     Atom                 Charge (a.u.)
+  ----------------------------------------
+      1 H                    -0.012373
+      2 C                     0.012249
+      3 C                     0.011943
+      4 H                    -0.012108
+      5 C                     0.012799
+      6 H                    -0.012451
+      7 C                     0.013017
+      8 H                    -0.012943
+      9 C                     0.012145
+     10 H                    -0.012481
+     11 C                     0.012216
+     12 H                    -0.012012
+  ----------------------------------------
+  Sum of atomic charges =     0.000000
+
+ -----------------------------------------------------------------
+                    Cartesian Multipole Moments
+ -----------------------------------------------------------------
+    Charge (ESU x 10^10)
+                -0.0000
+    Dipole Moment (Debye)
+         X      -0.0002      Y       0.0005      Z      -0.0013
+       Tot       0.0014
+    Quadrupole Moments (Debye-Ang)
+        XX     -32.0950     XY      -0.4098     YY     -38.9491
+        XZ      -0.0298     YZ      -0.5334     ZZ     -32.0954
+    Octopole Moments (Debye-Ang^2)
+       XXX       2.7361    XXY       3.5570    XYY       1.2009
+       YYY      12.9108    XXZ      -5.4284    XYZ      -0.0604
+       YYZ      -6.4977    XZZ       0.8998    YZZ       3.3796
+       ZZZ     -16.3558
+    Hexadecapole Moments (Debye-Ang^3)
+      XXXX    -278.3869   XXXY       5.3612   XXYY     -62.6808
+      XYYY       8.3080   YYYY     -48.2288   XXXZ       0.8719
+      XXYZ       3.0073   XYYZ       0.5835   YYYZ      13.2941
+      XXZZ     -93.6778   XYZZ       1.7667   YYZZ     -63.5367
+      XZZZ       0.8828   YZZZ       8.9526   ZZZZ    -283.3616
+ -----------------------------------------------------------------
+ Calculating analytic gradient of the SCF energy
+ Gradient of SCF Energy
+            1           2           3           4           5           6
+    1  -0.0000146  -0.0005833   0.0013174  -0.0000979  -0.0010685  -0.0000200
+    2   0.0000809  -0.0002856  -0.0002510   0.0000429   0.0003226  -0.0001600
+    3  -0.0000799   0.0010478   0.0015902   0.0003189  -0.0018688   0.0000379
+            7           8           9          10          11          12
+    1  -0.0010937   0.0006461   0.0001869  -0.0000528  -0.0000975   0.0008778
+    2   0.0001913  -0.0001232   0.0000501   0.0000650   0.0000997  -0.0000328
+    3  -0.0007391   0.0006570  -0.0001846  -0.0000170  -0.0007148  -0.0000476
+ Max gradient component =       1.869E-03
+ RMS gradient           =       6.404E-04
+ Gradient time:  CPU 0.65 s  wall 0.23 s
+
+     Step 6	:
+        Energy is -231.9067735293
+                            Maximum         Tolerance       Converged?
+         Gradient           1.10574363e-03	3.00000000e-04	false
+         Displacement       2.64187605e-02	1.20000000e-03	false
+         Energy change      1.31375655e-04	1.00000000e-06	false
+
+
+	OPTIMIZATION CYCLE:	7
+
+ Scaling Magnitude of Eigenvalues
+ 	Minimum: -25.00000000	 Maximum: 25.00000000
+ 30 Hessian Eigenvalues to form next step
+   0.00879767   0.01032198   0.01490749   0.01943880   0.02017052
+   0.02109560   0.02230877   0.02420330   0.02586255   0.10889324
+   0.14884416   0.15306525   0.15466791   0.15947414   0.16006720
+   0.16277762   0.18561539   0.20664557   0.21509527   0.21699548
+   0.22089348   0.24952385   0.30383691   0.35318022   0.35734836
+   0.35917952   0.44582814   0.47454251   0.48133926   0.50864033
+
+
+ Minimum Search taking a RFO step
+ Searching for Lambda that minimizes along all modes
+	Value of Lambda   -0.00003793
+	Norm  of Stepsize  0.02023004
+	RMS   of Stepsize  0.00369348
+
+	Performing Iterative Coordinate Back-Transformation
+
+	  Starting from Previous Position
+
+	  iter:	0	rms: 3.4135141340e-03	maxdev: 8.3082628220e-03
+	  iter:	1	rms: 5.4278105828e-06	maxdev: 1.5548964730e-05
+	  iter:	2	rms: 0.0000000000e+00	maxdev: 0.0000000000e+00	 Success!
+
+	Finished Iterative Coordinate Back-Transformation
+ Adding empirical dispersion correction 
+ ----------------------------------------------------------------
+ Doing -D3(0) with
+ s6  =   1.00000e+00
+ s8  =   9.09000e-01
+ rs6 =   8.92000e-01
+ rs8 =   1.00000e+00
+ ----------------------------------------------------------------
+ -D3 energy without 3body term =     -1.0543404424e-02 hartrees
+ ----------------------------------------------------------------
+             Standard Nuclear Orientation (Angstroms)
+    I     Atom           X                Y                Z
+ ----------------------------------------------------------------
+    1      H       1.2117489160    -0.3539841043     2.3301359523
+    2      C       0.6677611511    -0.2468019075     1.3827049275
+    3      C      -0.7351309445    -0.1622639154     1.3832158389
+    4      H      -1.2879552477    -0.2041422844     2.3312230305
+    5      C      -1.4305600156    -0.0246925249     0.1713448994
+    6      H      -2.5264184875     0.0419251633     0.1733112800
+    7      C      -0.7245353225     0.0264425647    -1.0434549098
+    8      H      -1.2686728263     0.1320436489    -1.9923158942
+    9      C       0.6792234854    -0.0592272167    -1.0447860451
+   10      H       1.2304872676    -0.0184839946    -1.9934544172
+   11      C       1.3754048651    -0.1947443605     0.1686124536
+   12      H       2.4701399178    -0.2614374039     0.1688376759
+ ----------------------------------------------------------------
+ Nuclear Repulsion Energy =         201.77110149 hartrees
+ There are       21 alpha and       21 beta electrons
+
+                       Distance Matrix (Angstroms)
+             H (  1)   C (  2)   C (  3)   H (  4)   C (  5)   H (  6)
+   C (  2)  1.097741
+   C (  3)  2.173420  1.405437
+   H (  4)  2.504191  2.174013  1.098220
+   C (  5)  3.427916  2.433039  1.403987  2.172006
+   H (  6)  4.333882  3.427649  2.171238  2.500185  1.097883
+   C (  7)  3.908329  2.810588  2.434020  3.429149  1.405996  2.174291
+   H (  8)  5.007225  3.909484  3.430087  4.336633  2.175362  2.505990
+   C (  9)  3.429368  2.434754  2.811798  3.910017  2.435437  3.430763
+   H ( 10)  4.336628  3.430341  3.909761  5.007979  3.430389  4.337380
+   C ( 11)  2.173551  1.406233  2.435298  3.430810  2.811114  3.908997
+   H ( 12)  2.502663  2.173075  3.429039  4.336182  3.907879  5.005761
+             C (  7)   H (  8)   C (  9)   H ( 10)   C ( 11)
+   H (  8)  1.098897
+   C (  9)  1.406371  2.174557
+   H ( 10)  2.174082  2.503689  1.097963
+   C ( 11)  2.434703  3.430386  1.405478  2.174075
+   H ( 12)  3.429064  4.336373  2.172821  2.504251  1.096765
+
+ Applying Cartesian multipole field
+    Component          Value
+    ---------          -----
+     (2,0,0)        1.00000E-11
+     (0,2,0)        2.00000E-10
+     (0,0,2)       -3.00000E-11
+ Nucleus-field energy     =-3.2440221962e-09 hartrees
+ Requested basis set is def2-SVP
+ There are 54 shells and 114 basis functions
+ A cutoff of  1.0D-14 yielded   1467 shell pairs
+ There are      6615 function pairs (      7350 Cartesian)
+ Smallest overlap matrix eigenvalue = 3.39E-04
+ Guess MOs from SCF MO coefficient file
+
+ -----------------------------------------------------------------------
+  General SCF calculation program by
+  Eric Jon Sundstrom, Paul Horn, Yuezhi Mao, Dmitri Zuev, Alec White,
+  David Stuck, Shaama M.S., Shane Yost, Joonho Lee, David Small,
+  Daniel Levine, Susi Lehtola, Hugh Burton, Evgeny Epifanovsky,
+  Bang C. Huynh
+ -----------------------------------------------------------------------
+ Exchange:  B97-D      Correlation:  B97-D
+ Using SG-2 standard quadrature grid
+ Dispersion:   Grimme D3
+ A restricted SCF calculation will be
+ performed using DIIS
+ SCF converges when DIIS error is below 1.0e-08
+ User-specified cutoff of 10e-14
+ used for neglect of 2-electron integrals.
+ A cutoff of 10e-14
+ used for neglect of overlap integrals.
+ Incremental Fock algorithm is on at the start.
+ ---------------------------------------
+  Cycle       Energy         DIIS error
+ ---------------------------------------
+    1    -231.9067620341      7.94e-05  
+    2    -231.9067763058      4.16e-05  
+    3    -231.9067757109      4.36e-05  
+    4    -231.9067789569      1.26e-05  
+    5    -231.9067792602      4.04e-06  
+    6    -231.9067792891      7.55e-07  
+    7    -231.9067792901      1.80e-07  
+    8    -231.9067792902      8.81e-09  Convergence criterion met
+ ---------------------------------------
+ SCF time:   CPU 2.08s  wall 1.00s 
+ SCF   energy =  -231.90677929
+ Total energy =  -231.90677929
+ Integrated density by DFT XC:
+   Number of electrons = 42
+   Numerical integral  =    41.999301621342
+   Relative error      =     0.0016628063 %
+
+ --------------------------------------------------------------
+
+                    Orbital Energies (a.u.)
+ --------------------------------------------------------------
+
+ Alpha MOs
+ -- Occupied --
+ -9.9204  -9.9202  -9.9202  -9.9200  -9.9200  -9.9199  -0.7660  -0.6659
+ -0.6655  -0.5355  -0.5353  -0.4648  -0.4056  -0.3955  -0.3720  -0.3716
+ -0.3229  -0.3013  -0.3012  -0.2244  -0.2241
+ -- Virtual --
+ -0.0352  -0.0349   0.0399   0.0825   0.0827   0.1068   0.1197   0.1198
+  0.1386   0.2525   0.2530   0.2639   0.2643   0.3404   0.3848   0.3910
+  0.3910   0.3978   0.4172   0.4405   0.4657   0.4661   0.4927   0.5078
+  0.5080   0.5677   0.5680   0.5883   0.5886   0.6263   0.6267   0.6375
+  0.6821   0.6826   0.6839   0.6988   0.7321   0.7327   0.7900   0.8465
+  0.9784   0.9788   1.0958   1.1814   1.1815   1.1860   1.2182   1.2186
+  1.2394   1.2395   1.4638   1.5703   1.5767   1.6023   1.6637   1.6676
+  1.6682   1.6818   1.6824   1.6863   1.6868   1.7554   1.7564   1.8560
+  1.8975   1.9003   1.9009   1.9031   1.9035   2.0491   2.0565   2.0631
+  2.0633   2.2129   2.2139   2.2187   2.2191   2.2609   2.2620   2.4616
+  2.5101   2.5109   2.5468   2.6334   2.6342   2.6358   2.7622   2.7634
+  2.7957   3.0165   3.0176   3.1414   3.5379
+ --------------------------------------------------------------
+
+          Ground-State Mulliken Net Atomic Charges
+
+     Atom                 Charge (a.u.)
+  ----------------------------------------
+      1 H                    -0.012632
+      2 C                     0.012334
+      3 C                     0.012783
+      4 H                    -0.012589
+      5 C                     0.013043
+      6 H                    -0.012846
+      7 C                     0.011897
+      8 H                    -0.012087
+      9 C                     0.012364
+     10 H                    -0.012513
+     11 C                     0.013429
+     12 H                    -0.013183
+  ----------------------------------------
+  Sum of atomic charges =     0.000000
+
+ -----------------------------------------------------------------
+                    Cartesian Multipole Moments
+ -----------------------------------------------------------------
+    Charge (ESU x 10^10)
+                -0.0000
+    Dipole Moment (Debye)
+         X       0.0007      Y      -0.0017      Z       0.0006
+       Tot       0.0019
+    Quadrupole Moments (Debye-Ang)
+        XX     -32.0933     XY      -0.4142     YY     -38.9317
+        XZ      -0.0404     YZ      -0.5353     ZZ     -32.1103
+    Octopole Moments (Debye-Ang^2)
+       XXX       2.7151    XXY       3.5593    XYY       1.1833
+       YYY      12.8758    XXZ      -5.4217    XYZ      -0.0507
+       YYZ      -6.4767    XZZ       0.8856    YZZ       3.3492
+       ZZZ     -16.3577
+    Hexadecapole Moments (Debye-Ang^3)
+      XXXX    -278.1658   XXXY       5.2487   XXYY     -62.5823
+      XYYY       8.2347   YYYY     -48.1472   XXXZ       0.9244
+      XXYZ       2.9814   XYYZ       0.6009   YYYZ      13.2175
+      XXZZ     -93.5340   XYZZ       1.7687   YYZZ     -63.4400
+      XZZZ       0.9506   YZZZ       8.8715   ZZZZ    -283.1328
+ -----------------------------------------------------------------
+ Calculating analytic gradient of the SCF energy
+ Gradient of SCF Energy
+            1           2           3           4           5           6
+    1  -0.0000118  -0.0005431  -0.0003042  -0.0002172   0.0010271   0.0000018
+    2   0.0000165   0.0001802  -0.0000790  -0.0000943  -0.0000923   0.0000572
+    3  -0.0001042  -0.0000605  -0.0014763   0.0001323   0.0012826   0.0002014
+            7           8           9          10          11          12
+    1  -0.0001454  -0.0002694   0.0005642   0.0000198   0.0005797  -0.0007013
+    2  -0.0000986  -0.0000120  -0.0000728   0.0000982   0.0001429  -0.0000461
+    3   0.0008106  -0.0006232   0.0003656  -0.0000725  -0.0004301  -0.0000258
+ Max gradient component =       1.476E-03
+ RMS gradient           =       4.745E-04
+ Gradient time:  CPU 0.65 s  wall 0.23 s
+
+     Step 7	:
+        Energy is -231.9067792902
+                            Maximum         Tolerance       Converged?
+         Gradient           8.71223981e-04	3.00000000e-04	false
+         Displacement       8.81366170e-03	1.20000000e-03	false
+         Energy change      5.76084003e-06	1.00000000e-06	false
+
+
+	OPTIMIZATION CYCLE:	8
+
+ Scaling Magnitude of Eigenvalues
+ 	Minimum: -25.00000000	 Maximum: 25.00000000
+ 30 Hessian Eigenvalues to form next step
+   0.00911996   0.01043475   0.01485685   0.01944667   0.02021311
+   0.02121257   0.02239723   0.02430475   0.02589609   0.10940013
+   0.14762635   0.15122667   0.15434178   0.15888503   0.16211998
+   0.16264506   0.18981452   0.21462519   0.21678886   0.21978907
+   0.23348374   0.30348949   0.33668983   0.34924568   0.35793589
+   0.35936258   0.44446485   0.47454025   0.47612312   0.54498833
+
+
+ Minimum Search taking a RFO step
+ Searching for Lambda that minimizes along all modes
+	Value of Lambda   -0.00001464
+	Norm  of Stepsize  0.01296010
+	RMS   of Stepsize  0.00236618
+
+	Performing Iterative Coordinate Back-Transformation
+
+	  Starting from Previous Position
+
+	  iter:	0	rms: 2.0104207848e-03	maxdev: 4.8197352360e-03
+	  iter:	1	rms: 2.3888186948e-06	maxdev: 6.7313609811e-06
+	  iter:	2	rms: 0.0000000000e+00	maxdev: 0.0000000000e+00	 Success!
+
+	Finished Iterative Coordinate Back-Transformation
+ Adding empirical dispersion correction 
+ ----------------------------------------------------------------
+ Doing -D3(0) with
+ s6  =   1.00000e+00
+ s8  =   9.09000e-01
+ rs6 =   8.92000e-01
+ rs8 =   1.00000e+00
+ ----------------------------------------------------------------
+ -D3 energy without 3body term =     -1.0546657831e-02 hartrees
+ ----------------------------------------------------------------
+             Standard Nuclear Orientation (Angstroms)
+    I     Atom           X                Y                Z
+ ----------------------------------------------------------------
+    1      H       1.2125440650    -0.3555479750     2.3305074655
+    2      C       0.6683182357    -0.2479632814     1.3831060513
+    3      C      -0.7347171685    -0.1610193980     1.3840261178
+    4      H      -1.2860627896    -0.2015903199     2.3321549328
+    5      C      -1.4317563652    -0.0252339523     0.1701688854
+    6      H      -2.5276984536     0.0395518688     0.1709639254
+    7      C      -0.7248935049     0.0268612698    -1.0440420376
+    8      H      -1.2684341051     0.1334747894    -1.9920820221
+    9      C       0.6785848198    -0.0592925033    -1.0445277845
+   10      H       1.2301511825    -0.0187349084    -1.9929255874
+   11      C       1.3749834547    -0.1956331061     0.1690768208
+   12      H       2.4704733882    -0.2602388192     0.1689480246
+ ----------------------------------------------------------------
+ Nuclear Repulsion Energy =         201.73168820 hartrees
+ There are       21 alpha and       21 beta electrons
+
+                       Distance Matrix (Angstroms)
+             H (  1)   C (  2)   C (  3)   H (  4)   C (  5)   H (  6)
+   C (  2)  1.097873
+   C (  3)  2.173820  1.405727
+   H (  4)  2.503346  2.173120  1.097532
+   C (  5)  3.430524  2.435393  1.406325  2.174054
+   H (  6)  4.336951  3.430230  2.174059  2.504108  1.097856
+   C (  7)  3.909921  2.812048  2.435346  3.430132  1.405944  2.174053
+   H (  8)  5.007911  3.910038  3.430698  4.337235  2.174211  2.504663
+   C (  9)  3.429831  2.434976  2.811698  3.909229  2.435198  3.430371
+   H ( 10)  4.336569  3.430130  3.909572  5.007104  3.429981  4.336733
+   C ( 11)  2.173417  1.405696  2.434777  3.429302  2.811908  3.909762
+   H ( 12)  2.502760  2.173038  3.429214  4.335259  3.909300  5.007155
+             C (  7)   H (  8)   C (  9)   H ( 10)   C ( 11)
+   H (  8)  1.097990
+   C (  9)  1.406120  2.173914
+   H ( 10)  2.173628  2.503217  1.097875
+   C ( 11)  2.435291  3.430244  1.405844  2.174057
+   H ( 12)  3.429889  4.336414  2.173423  2.504081  1.097393
+
+ Applying Cartesian multipole field
+    Component          Value
+    ---------          -----
+     (2,0,0)        1.00000E-11
+     (0,2,0)        2.00000E-10
+     (0,0,2)       -3.00000E-11
+ Nucleus-field energy     =-3.2439134868e-09 hartrees
+ Requested basis set is def2-SVP
+ There are 54 shells and 114 basis functions
+ A cutoff of  1.0D-14 yielded   1467 shell pairs
+ There are      6615 function pairs (      7350 Cartesian)
+ Smallest overlap matrix eigenvalue = 3.40E-04
+ Guess MOs from SCF MO coefficient file
+
+ -----------------------------------------------------------------------
+  General SCF calculation program by
+  Eric Jon Sundstrom, Paul Horn, Yuezhi Mao, Dmitri Zuev, Alec White,
+  David Stuck, Shaama M.S., Shane Yost, Joonho Lee, David Small,
+  Daniel Levine, Susi Lehtola, Hugh Burton, Evgeny Epifanovsky,
+  Bang C. Huynh
+ -----------------------------------------------------------------------
+ Exchange:  B97-D      Correlation:  B97-D
+ Using SG-2 standard quadrature grid
+ Dispersion:   Grimme D3
+ A restricted SCF calculation will be
+ performed using DIIS
+ SCF converges when DIIS error is below 1.0e-08
+ User-specified cutoff of 10e-14
+ used for neglect of 2-electron integrals.
+ A cutoff of 10e-14
+ used for neglect of overlap integrals.
+ Incremental Fock algorithm is on at the start.
+ ---------------------------------------
+  Cycle       Energy         DIIS error
+ ---------------------------------------
+    1    -231.9067802966      4.38e-05  
+    2    -231.9067849863      2.00e-05  
+    3    -231.9067843700      2.61e-05  
+    4    -231.9067855922      5.86e-06  
+    5    -231.9067856615      1.75e-06  
+    6    -231.9067856668      2.93e-07  
+    7    -231.9067856669      6.92e-08  
+    8    -231.9067856669      1.00e-08  
+    9    -231.9067856669      5.70e-09  Convergence criterion met
+ ---------------------------------------
+ SCF time:   CPU 2.31s  wall 1.00s 
+ SCF   energy =  -231.90678567
+ Total energy =  -231.90678567
+ Integrated density by DFT XC:
+   Number of electrons = 42
+   Numerical integral  =    41.999309450435
+   Relative error      =     0.0016441656 %
+
+ --------------------------------------------------------------
+
+                    Orbital Energies (a.u.)
+ --------------------------------------------------------------
+
+ Alpha MOs
+ -- Occupied --
+ -9.9204  -9.9203  -9.9203  -9.9201  -9.9201  -9.9200  -0.7659  -0.6657
+ -0.6656  -0.5354  -0.5354  -0.4648  -0.4057  -0.3954  -0.3718  -0.3718
+ -0.3228  -0.3013  -0.3013  -0.2243  -0.2242
+ -- Virtual --
+ -0.0352  -0.0351   0.0400   0.0826   0.0827   0.1066   0.1197   0.1198
+  0.1386   0.2525   0.2526   0.2639   0.2639   0.3405   0.3849   0.3910
+  0.3911   0.3978   0.4170   0.4405   0.4658   0.4660   0.4923   0.5079
+  0.5081   0.5677   0.5679   0.5884   0.5886   0.6265   0.6266   0.6375
+  0.6821   0.6823   0.6837   0.6987   0.7322   0.7323   0.7898   0.8462
+  0.9783   0.9786   1.0959   1.1813   1.1814   1.1860   1.2182   1.2184
+  1.2393   1.2394   1.4636   1.5706   1.5764   1.6021   1.6635   1.6679
+  1.6681   1.6820   1.6821   1.6862   1.6863   1.7554   1.7558   1.8562
+  1.8975   1.9005   1.9007   1.9033   1.9036   2.0491   2.0564   2.0630
+  2.0630   2.2130   2.2132   2.2186   2.2189   2.2613   2.2614   2.4613
+  2.5101   2.5102   2.5461   2.6342   2.6346   2.6356   2.7623   2.7626
+  2.7954   3.0168   3.0169   3.1410   3.5370
+ --------------------------------------------------------------
+
+          Ground-State Mulliken Net Atomic Charges
+
+     Atom                 Charge (a.u.)
+  ----------------------------------------
+      1 H                    -0.012538
+      2 C                     0.012427
+      3 C                     0.012598
+      4 H                    -0.012682
+      5 C                     0.012918
+      6 H                    -0.012677
+      7 C                     0.012251
+      8 H                    -0.012434
+      9 C                     0.012495
+     10 H                    -0.012550
+     11 C                     0.013125
+     12 H                    -0.012933
+  ----------------------------------------
+  Sum of atomic charges =     0.000000
+
+ -----------------------------------------------------------------
+                    Cartesian Multipole Moments
+ -----------------------------------------------------------------
+    Charge (ESU x 10^10)
+                -0.0000
+    Dipole Moment (Debye)
+         X       0.0004      Y      -0.0005      Z       0.0003
+       Tot       0.0007
+    Quadrupole Moments (Debye-Ang)
+        XX     -32.0926     XY      -0.4117     YY     -38.9361
+        XZ      -0.0304     YZ      -0.5363     ZZ     -32.1058
+    Octopole Moments (Debye-Ang^2)
+       XXX       2.7195    XXY       3.5656    XYY       1.1937
+       YYY      12.8937    XXZ      -5.4360    XYZ      -0.0545
+       YYZ      -6.4836    XZZ       0.8973    YZZ       3.3600
+       ZZZ     -16.3431
+    Hexadecapole Moments (Debye-Ang^3)
+      XXXX    -278.2089   XXXY       5.3300   XXYY     -62.6132
+      XYYY       8.2774   YYYY     -48.1752   XXXZ       0.8853
+      XXYZ       2.9848   XYYZ       0.5777   YYYZ      13.2315
+      XXZZ     -93.5784   XYZZ       1.7549   YYZZ     -63.4611
+      XZZZ       0.8734   YZZZ       8.8819   ZZZZ    -283.1818
+ -----------------------------------------------------------------
+ Calculating analytic gradient of the SCF energy
+ Gradient of SCF Energy
+            1           2           3           4           5           6
+    1   0.0000462   0.0000567   0.0001711   0.0001354  -0.0000876  -0.0000155
+    2  -0.0000293  -0.0000999   0.0001181  -0.0000411  -0.0001095  -0.0000429
+    3  -0.0000350  -0.0002722   0.0002867  -0.0001669  -0.0002513   0.0000393
+            7           8           9          10          11          12
+    1  -0.0001610  -0.0000254   0.0001633  -0.0000252   0.0000353  -0.0002934
+    2   0.0000972   0.0000052  -0.0000652   0.0000355   0.0000533   0.0000787
+    3   0.0001481  -0.0000740   0.0001556  -0.0000280   0.0001875   0.0000100
+ Max gradient component =       2.934E-04
+ RMS gradient           =       1.295E-04
+ Gradient time:  CPU 0.65 s  wall 0.23 s
+
+     Step 8	:
+        Energy is -231.9067856669
+                            Maximum         Tolerance       Converged?
+         Gradient           2.79717434e-04	3.00000000e-04	true
+         Displacement       6.96622788e-03	1.20000000e-03	false
+         Energy change      6.37675834e-06	1.00000000e-06	false
+
+
+	OPTIMIZATION CYCLE:	9
+
+ Scaling Magnitude of Eigenvalues
+ 	Minimum: -25.00000000	 Maximum: 25.00000000
+ 30 Hessian Eigenvalues to form next step
+   0.00980360   0.01042807   0.01502718   0.01943309   0.02007908
+   0.02124673   0.02241064   0.02441635   0.02578808   0.10949450
+   0.14759542   0.15096462   0.15454759   0.15857333   0.16157943
+   0.16923977   0.19289144   0.21462422   0.21670193   0.22017214
+   0.23900874   0.30354745   0.33982902   0.35490167   0.35820760
+   0.36391969   0.44659147   0.47425890   0.47601618   0.50484709
+
+
+ Minimum Search taking a RFO step
+ Searching for Lambda that minimizes along all modes
+	Value of Lambda   -0.00000262
+	Norm  of Stepsize  0.00864053
+	RMS   of Stepsize  0.00157754
+
+	Performing Iterative Coordinate Back-Transformation
+
+	  Starting from Previous Position
+
+	  iter:	0	rms: 1.3476401463e-03	maxdev: 4.1837785222e-03
+	  iter:	1	rms: 1.4146661050e-06	maxdev: 3.7270893520e-06
+	  iter:	2	rms: 0.0000000000e+00	maxdev: 0.0000000000e+00	 Success!
+
+	Finished Iterative Coordinate Back-Transformation
+ Adding empirical dispersion correction 
+ ----------------------------------------------------------------
+ Doing -D3(0) with
+ s6  =   1.00000e+00
+ s8  =   9.09000e-01
+ rs6 =   8.92000e-01
+ rs8 =   1.00000e+00
+ ----------------------------------------------------------------
+ -D3 energy without 3body term =     -1.0548716594e-02 hartrees
+ ----------------------------------------------------------------
+             Standard Nuclear Orientation (Angstroms)
+    I     Atom           X                Y                Z
+ ----------------------------------------------------------------
+    1      H       1.2120054410    -0.3533328741     2.3314187192
+    2      C       0.6682568285    -0.2470013020     1.3835782700
+    3      C      -0.7350851342    -0.1623698743     1.3841063526
+    4      H      -1.2869382836    -0.2028482927     2.3323312059
+    5      C      -1.4316523881    -0.0252514239     0.1702718268
+    6      H      -2.5275509501     0.0398361006     0.1707813445
+    7      C      -0.7247910128     0.0269410352    -1.0440199813
+    8      H      -1.2683407649     0.1345090688    -1.9913928078
+    9      C       0.6785437098    -0.0592953532    -1.0448920258
+   10      H       1.2299425208    -0.0190648086    -1.9933609212
+   11      C       1.3753149668    -0.1961683637     0.1686604377
+   12      H       2.4717878257    -0.2613202478     0.1678923714
+ ----------------------------------------------------------------
+ Nuclear Repulsion Energy =         201.70597992 hartrees
+ There are       21 alpha and       21 beta electrons
+
+                       Distance Matrix (Angstroms)
+             H (  1)   C (  2)   C (  3)   H (  4)   C (  5)   H (  6)
+   C (  2)  1.097894
+   C (  3)  2.173713  1.405892
+   H (  4)  2.503471  2.173677  1.097866
+   C (  5)  3.430324  2.435345  1.406201  2.174163
+   H (  6)  4.336729  3.430210  2.173932  2.504059  1.097830
+   C (  7)  3.910163  2.812270  2.435517  3.430533  1.406016  2.173902
+   H (  8)  5.007675  3.909781  3.430232  4.336905  2.173704  2.503911
+   C (  9)  3.430818  2.435735  2.812295  3.910162  2.435305  3.430267
+   H ( 10)  4.337716  3.430913  3.910135  5.008001  3.430078  4.336558
+   C ( 11)  2.174602  1.406606  2.435619  3.430613  2.812167  3.909996
+   H ( 12)  2.505267  2.175045  3.431181  4.337769  3.910573  5.008402
+             C (  7)   H (  8)   C (  9)   H ( 10)   C ( 11)
+   H (  8)  1.097512
+   C (  9)  1.405982  2.173427
+   H ( 10)  2.173557  2.503000  1.097840
+   C ( 11)  2.435327  3.429882  1.406035  2.174129
+   H ( 12)  3.430735  4.336791  2.174255  2.504373  1.098407
+
+ Applying Cartesian multipole field
+    Component          Value
+    ---------          -----
+     (2,0,0)        1.00000E-11
+     (0,2,0)        2.00000E-10
+     (0,0,2)       -3.00000E-11
+ Nucleus-field energy     =-3.2446584359e-09 hartrees
+ Requested basis set is def2-SVP
+ There are 54 shells and 114 basis functions
+ A cutoff of  1.0D-14 yielded   1467 shell pairs
+ There are      6615 function pairs (      7350 Cartesian)
+ Smallest overlap matrix eigenvalue = 3.40E-04
+ Guess MOs from SCF MO coefficient file
+
+ -----------------------------------------------------------------------
+  General SCF calculation program by
+  Eric Jon Sundstrom, Paul Horn, Yuezhi Mao, Dmitri Zuev, Alec White,
+  David Stuck, Shaama M.S., Shane Yost, Joonho Lee, David Small,
+  Daniel Levine, Susi Lehtola, Hugh Burton, Evgeny Epifanovsky,
+  Bang C. Huynh
+ -----------------------------------------------------------------------
+ Exchange:  B97-D      Correlation:  B97-D
+ Using SG-2 standard quadrature grid
+ Dispersion:   Grimme D3
+ A restricted SCF calculation will be
+ performed using DIIS
+ SCF converges when DIIS error is below 1.0e-08
+ User-specified cutoff of 10e-14
+ used for neglect of 2-electron integrals.
+ A cutoff of 10e-14
+ used for neglect of overlap integrals.
+ Incremental Fock algorithm is on at the start.
+ ---------------------------------------
+  Cycle       Energy         DIIS error
+ ---------------------------------------
+    1    -231.9067829067      3.01e-05  
+    2    -231.9067853899      1.01e-05  
+    3    -231.9067849017      1.84e-05  
+    4    -231.9067855674      2.51e-06  
+    5    -231.9067855796      6.69e-07  
+    6    -231.9067855803      1.51e-07  
+    7    -231.9067855803      2.72e-08  
+    8    -231.9067855803      7.70e-09  Convergence criterion met
+ ---------------------------------------
+ SCF time:   CPU 2.06s  wall 1.00s 
+ SCF   energy =  -231.90678558
+ Total energy =  -231.90678558
+ Integrated density by DFT XC:
+   Number of electrons = 42
+   Numerical integral  =    41.999303475927
+   Relative error      =     0.0016583906 %
+
+ --------------------------------------------------------------
+
+                    Orbital Energies (a.u.)
+ --------------------------------------------------------------
+
+ Alpha MOs
+ -- Occupied --
+ -9.9205  -9.9204  -9.9203  -9.9202  -9.9201  -9.9201  -0.7658  -0.6656
+ -0.6655  -0.5354  -0.5353  -0.4647  -0.4057  -0.3954  -0.3718  -0.3718
+ -0.3227  -0.3013  -0.3013  -0.2242  -0.2242
+ -- Virtual --
+ -0.0352  -0.0351   0.0400   0.0826   0.0826   0.1065   0.1196   0.1198
+  0.1385   0.2524   0.2525   0.2638   0.2638   0.3405   0.3849   0.3910
+  0.3911   0.3977   0.4168   0.4405   0.4659   0.4659   0.4922   0.5080
+  0.5080   0.5677   0.5679   0.5883   0.5884   0.6264   0.6265   0.6375
+  0.6821   0.6822   0.6835   0.6986   0.7321   0.7322   0.7897   0.8461
+  0.9783   0.9785   1.0959   1.1813   1.1814   1.1860   1.2181   1.2182
+  1.2393   1.2394   1.4635   1.5705   1.5763   1.6020   1.6633   1.6677
+  1.6680   1.6818   1.6820   1.6860   1.6862   1.7552   1.7558   1.8561
+  1.8973   1.9003   1.9004   1.9033   1.9034   2.0488   2.0565   2.0629
+  2.0629   2.2128   2.2131   2.2183   2.2186   2.2610   2.2613   2.4609
+  2.5097   2.5101   2.5457   2.6338   2.6344   2.6354   2.7620   2.7621
+  2.7950   3.0162   3.0166   3.1405   3.5363
+ --------------------------------------------------------------
+
+          Ground-State Mulliken Net Atomic Charges
+
+     Atom                 Charge (a.u.)
+  ----------------------------------------
+      1 H                    -0.012424
+      2 C                     0.012255
+      3 C                     0.012484
+      4 H                    -0.012514
+      5 C                     0.012890
+      6 H                    -0.012693
+      7 C                     0.012485
+      8 H                    -0.012630
+      9 C                     0.012468
+     10 H                    -0.012534
+     11 C                     0.012629
+     12 H                    -0.012415
+  ----------------------------------------
+  Sum of atomic charges =     0.000000
+
+ -----------------------------------------------------------------
+                    Cartesian Multipole Moments
+ -----------------------------------------------------------------
+    Charge (ESU x 10^10)
+                 0.0000
+    Dipole Moment (Debye)
+         X      -0.0005      Y       0.0006      Z      -0.0003
+       Tot       0.0008
+    Quadrupole Moments (Debye-Ang)
+        XX     -32.0940     XY      -0.4128     YY     -38.9396
+        XZ      -0.0333     YZ      -0.5355     ZZ     -32.1036
+    Octopole Moments (Debye-Ang^2)
+       XXX       2.7142    XXY       3.5696    XYY       1.1865
+       YYY      12.9108    XXZ      -5.4418    XYZ      -0.0461
+       YYZ      -6.4895    XZZ       0.8942    YZZ       3.3701
+       ZZZ     -16.3371
+    Hexadecapole Moments (Debye-Ang^3)
+      XXXX    -278.2724   XXXY       5.3015   XXYY     -62.6319
+      XYYY       8.2668   YYYY     -48.1885   XXXZ       0.9008
+      XXYZ       2.9901   XYYZ       0.5854   YYYZ      13.2456
+      XXZZ     -93.6034   XYZZ       1.7618   YYZZ     -63.4821
+      XZZZ       0.9018   YZZZ       8.8963   ZZZZ    -283.2280
+ -----------------------------------------------------------------
+ Calculating analytic gradient of the SCF energy
+ Gradient of SCF Energy
+            1           2           3           4           5           6
+    1  -0.0000073  -0.0001383   0.0000313   0.0000004  -0.0000399   0.0000072
+    2   0.0000095   0.0001741  -0.0002213  -0.0000316   0.0000583  -0.0000208
+    3   0.0000244   0.0002930   0.0000976   0.0000096  -0.0001012   0.0000329
+            7           8           9          10          11          12
+    1  -0.0001671   0.0001208  -0.0000122  -0.0000323  -0.0001354   0.0003727
+    2  -0.0000087  -0.0000121   0.0001065   0.0000354  -0.0000943   0.0000050
+    3  -0.0001600   0.0002032  -0.0000568  -0.0000063  -0.0002735  -0.0000631
+ Max gradient component =       3.727E-04
+ RMS gradient           =       1.275E-04
+ Gradient time:  CPU 0.65 s  wall 0.23 s
+
+     Step 9	:
+        Energy is -231.9067855803
+                            Maximum         Tolerance       Converged?
+         Gradient           3.13894561e-04	3.00000000e-04	false
+         Displacement       4.23046955e-03	1.20000000e-03	false
+         Energy change      8.65925642e-08	1.00000000e-06	true
+
+
+	OPTIMIZATION CYCLE:	10
+
+ Scaling Magnitude of Eigenvalues
+ 	Minimum: -25.00000000	 Maximum: 25.00000000
+ 30 Hessian Eigenvalues to form next step
+   0.01040787   0.01165913   0.01628708   0.01938375   0.02090269
+   0.02123332   0.02246044   0.02433159   0.02594658   0.10941961
+   0.14685453   0.14994770   0.15473592   0.15807308   0.16204843
+   0.18765636   0.21460391   0.21629760   0.21808701   0.23231810
+   0.28600553   0.30349938   0.34415816   0.35022361   0.35785013
+   0.35946415   0.44297575   0.47392321   0.47606583   0.50908116
+
+
+ Minimum Search taking a RFO step
+ Searching for Lambda that minimizes along all modes
+	Value of Lambda   -0.00000171
+	Norm  of Stepsize  0.00592809
+	RMS   of Stepsize  0.00108232
+
+	Performing Iterative Coordinate Back-Transformation
+
+	  Starting from Previous Position
+
+	  iter:	0	rms: 9.0957865443e-04	maxdev: 3.0565009111e-03
+	  iter:	1	rms: 7.3951237406e-07	maxdev: 1.7834311698e-06	 Success!
+
+	Finished Iterative Coordinate Back-Transformation
+ Adding empirical dispersion correction 
+ ----------------------------------------------------------------
+ Doing -D3(0) with
+ s6  =   1.00000e+00
+ s8  =   9.09000e-01
+ rs6 =   8.92000e-01
+ rs8 =   1.00000e+00
+ ----------------------------------------------------------------
+ -D3 energy without 3body term =     -1.0547592808e-02 hartrees
+ ----------------------------------------------------------------
+             Standard Nuclear Orientation (Angstroms)
+    I     Atom           X                Y                Z
+ ----------------------------------------------------------------
+    1      H       1.2122268752    -0.3549497964     2.3308138447
+    2      C       0.6682159062    -0.2478128483     1.3832480382
+    3      C      -0.7350023445    -0.1614536748     1.3840229621
+    4      H      -1.2867026507    -0.2019255735     2.3324419142
+    5      C      -1.4315764343    -0.0250468555     0.1703803374
+    6      H      -2.5275099559     0.0396725166     0.1708481056
+    7      C      -0.7247412767     0.0266823684    -1.0440066184
+    8      H      -1.2685867953     0.1337027067    -1.9916669389
+    9      C       0.6786057109    -0.0592603477    -1.0448274496
+   10      H       1.2301561618    -0.0187911474    -1.9932180885
+   11      C       1.3751980530    -0.1956678912     0.1688124438
+   12      H       2.4712095092    -0.2605157924     0.1685262412
+ ----------------------------------------------------------------
+ Nuclear Repulsion Energy =         201.71976955 hartrees
+ There are       21 alpha and       21 beta electrons
+
+                       Distance Matrix (Angstroms)
+             H (  1)   C (  2)   C (  3)   H (  4)   C (  5)   H (  6)
+   C (  2)  1.097865
+   C (  3)  2.173834  1.405873
+   H (  4)  2.503611  2.173656  1.097957
+   C (  5)  3.430161  2.435118  1.405970  2.174117
+   H (  6)  4.336682  3.430047  2.173782  2.504089  1.097843
+   C (  7)  3.909847  2.811982  2.435329  3.430520  1.406068  2.173940
+   H (  8)  5.007700  3.909835  3.430322  4.337153  2.173986  2.504037
+   C (  9)  3.430326  2.435408  2.812125  3.910082  2.435317  3.430282
+   H ( 10)  4.337116  3.430561  3.909982  5.007939  3.430163  4.336664
+   C ( 11)  2.173978  1.406199  2.435334  3.430313  2.811956  3.909798
+   H ( 12)  2.503886  2.174051  3.430312  4.336804  3.909883  5.007726
+             C (  7)   H (  8)   C (  9)   H ( 10)   C ( 11)
+   H (  8)  1.097853
+   C (  9)  1.405976  2.173775
+   H ( 10)  2.173636  2.503392  1.097857
+   C ( 11)  2.435183  3.430125  1.405976  2.174097
+   H ( 12)  3.430280  4.336810  2.173973  2.504353  1.097928
+
+ Applying Cartesian multipole field
+    Component          Value
+    ---------          -----
+     (2,0,0)        1.00000E-11
+     (0,2,0)        2.00000E-10
+     (0,0,2)       -3.00000E-11
+ Nucleus-field energy     =-3.2443629222e-09 hartrees
+ Requested basis set is def2-SVP
+ There are 54 shells and 114 basis functions
+ A cutoff of  1.0D-14 yielded   1467 shell pairs
+ There are      6615 function pairs (      7350 Cartesian)
+ Smallest overlap matrix eigenvalue = 3.40E-04
+ Guess MOs from SCF MO coefficient file
+
+ -----------------------------------------------------------------------
+  General SCF calculation program by
+  Eric Jon Sundstrom, Paul Horn, Yuezhi Mao, Dmitri Zuev, Alec White,
+  David Stuck, Shaama M.S., Shane Yost, Joonho Lee, David Small,
+  Daniel Levine, Susi Lehtola, Hugh Burton, Evgeny Epifanovsky,
+  Bang C. Huynh
+ -----------------------------------------------------------------------
+ Exchange:  B97-D      Correlation:  B97-D
+ Using SG-2 standard quadrature grid
+ Dispersion:   Grimme D3
+ A restricted SCF calculation will be
+ performed using DIIS
+ SCF converges when DIIS error is below 1.0e-08
+ User-specified cutoff of 10e-14
+ used for neglect of 2-electron integrals.
+ A cutoff of 10e-14
+ used for neglect of overlap integrals.
+ Incremental Fock algorithm is on at the start.
+ ---------------------------------------
+  Cycle       Energy         DIIS error
+ ---------------------------------------
+    1    -231.9067849886      2.08e-05  
+    2    -231.9067863308      4.56e-06  
+    3    -231.9067862262      8.52e-06  
+    4    -231.9067863646      1.49e-06  
+    5    -231.9067863688      4.13e-07  
+    6    -231.9067863691      8.78e-08  
+    7    -231.9067863691      2.13e-08  
+    8    -231.9067863691      2.10e-09  Convergence criterion met
+ ---------------------------------------
+ SCF time:   CPU 2.05s  wall 1.00s 
+ SCF   energy =  -231.90678637
+ Total energy =  -231.90678637
+ Integrated density by DFT XC:
+   Number of electrons = 42
+   Numerical integral  =    41.999307500744
+   Relative error      =     0.0016488078 %
+
+ --------------------------------------------------------------
+
+                    Orbital Energies (a.u.)
+ --------------------------------------------------------------
+
+ Alpha MOs
+ -- Occupied --
+ -9.9204  -9.9203  -9.9203  -9.9201  -9.9201  -9.9201  -0.7658  -0.6656
+ -0.6656  -0.5354  -0.5354  -0.4647  -0.4057  -0.3954  -0.3718  -0.3718
+ -0.3228  -0.3013  -0.3013  -0.2242  -0.2242
+ -- Virtual --
+ -0.0352  -0.0351   0.0400   0.0826   0.0826   0.1066   0.1197   0.1198
+  0.1385   0.2525   0.2526   0.2638   0.2639   0.3405   0.3849   0.3910
+  0.3911   0.3977   0.4169   0.4405   0.4658   0.4659   0.4923   0.5079
+  0.5080   0.5677   0.5679   0.5884   0.5884   0.6265   0.6265   0.6375
+  0.6821   0.6822   0.6836   0.6987   0.7322   0.7323   0.7898   0.8462
+  0.9784   0.9785   1.0959   1.1814   1.1814   1.1860   1.2181   1.2183
+  1.2393   1.2394   1.4636   1.5705   1.5764   1.6021   1.6634   1.6678
+  1.6679   1.6819   1.6820   1.6861   1.6862   1.7554   1.7557   1.8561
+  1.8973   1.9004   1.9005   1.9033   1.9034   2.0489   2.0565   2.0629
+  2.0630   2.2129   2.2131   2.2184   2.2187   2.2612   2.2613   2.4611
+  2.5099   2.5101   2.5459   2.6341   2.6342   2.6353   2.7622   2.7623
+  2.7952   3.0164   3.0167   3.1407   3.5367
+ --------------------------------------------------------------
+
+          Ground-State Mulliken Net Atomic Charges
+
+     Atom                 Charge (a.u.)
+  ----------------------------------------
+      1 H                    -0.012486
+      2 C                     0.012291
+      3 C                     0.012507
+      4 H                    -0.012503
+      5 C                     0.012903
+      6 H                    -0.012699
+      7 C                     0.012315
+      8 H                    -0.012492
+      9 C                     0.012521
+     10 H                    -0.012537
+     11 C                     0.012835
+     12 H                    -0.012656
+  ----------------------------------------
+  Sum of atomic charges =     0.000000
+
+ -----------------------------------------------------------------
+                    Cartesian Multipole Moments
+ -----------------------------------------------------------------
+    Charge (ESU x 10^10)
+                 0.0000
+    Dipole Moment (Debye)
+         X      -0.0000      Y      -0.0001      Z      -0.0001
+       Tot       0.0001
+    Quadrupole Moments (Debye-Ang)
+        XX     -32.0931     XY      -0.4119     YY     -38.9380
+        XZ      -0.0322     YZ      -0.5360     ZZ     -32.1056
+    Octopole Moments (Debye-Ang^2)
+       XXX       2.7167    XXY       3.5668    XYY       1.1893
+       YYY      12.8999    XXZ      -5.4398    XYZ      -0.0521
+       YYZ      -6.4857    XZZ       0.8948    YZZ       3.3631
+       ZZZ     -16.3387
+    Hexadecapole Moments (Debye-Ang^3)
+      XXXX    -278.2386   XXXY       5.3214   XXYY     -62.6224
+      XYYY       8.2747   YYYY     -48.1809   XXXZ       0.9093
+      XXYZ       2.9863   XYYZ       0.5870   YYYZ      13.2358
+      XXZZ     -93.5883   XYZZ       1.7572   YYZZ     -63.4719
+      XZZZ       0.8958   YZZZ       8.8859   ZZZZ    -283.2137
+ -----------------------------------------------------------------
+ Calculating analytic gradient of the SCF energy
+ Gradient of SCF Energy
+            1           2           3           4           5           6
+    1   0.0000186  -0.0000631   0.0000377  -0.0000181   0.0000372  -0.0000032
+    2  -0.0000072  -0.0000575   0.0000240  -0.0000409  -0.0000102  -0.0000521
+    3  -0.0000184   0.0000410  -0.0001020   0.0000647   0.0000421   0.0000309
+            7           8           9          10          11          12
+    1  -0.0000644   0.0000027   0.0000325  -0.0000184  -0.0000209   0.0000593
+    2  -0.0000048   0.0000124   0.0000093   0.0000349   0.0000536   0.0000385
+    3   0.0000283   0.0000159   0.0000187  -0.0000125  -0.0000914  -0.0000174
+ Max gradient component =       1.020E-04
+ RMS gradient           =       4.108E-05
+ Gradient time:  CPU 0.65 s  wall 0.23 s
+
+     Step 10	:
+        Energy is -231.9067863691
+                            Maximum         Tolerance       Converged?
+         Gradient           5.53204154e-05	3.00000000e-04	true
+         Displacement       3.21286800e-03	1.20000000e-03	false
+         Energy change      7.88797564e-07	1.00000000e-06	true
+
+	 Optimization Converged in 10 cycles
+
+ *****************************************************
+             End of BFGS Algorithm
+ *****************************************************
+		----------------------------------
+		   Verification of Optimization
+		----------------------------------
+
+ Eigenvalues of Hessian in Optimization Verification
+   0.01038542   0.01314474   0.01721132   0.01946601   0.02116148
+   0.02186835   0.02384209   0.02445962   0.02612694   0.10945159
+   0.14621612   0.14999257   0.15483106   0.15803072   0.16213019
+   0.18929067   0.21039309   0.21491147   0.21749101   0.23002841
+   0.23606159   0.30352381   0.33907112   0.35104494   0.35803169
+   0.35992053   0.44286517   0.47420720   0.47604392   0.51839852
+
+
+ Found a minimum
+		---------------------------------
+		       End of Verification
+		---------------------------------
+
+ Final energy is -231.906786369136
+
+	******************************
+	**  OPTIMIZATION CONVERGED  **
+	******************************
+ Adding empirical dispersion correction 
+ ----------------------------------------------------------------
+ Doing -D3(0) with
+ s6  =   1.00000
+ s8  =   0.90900
+ rs6 =   0.89200
+ rs8 =   1.00000
+ ----------------------------------------------------------------
+ -D3 energy without 3body term =     -0.0105475928 hartrees
+ ----------------------------------------------------------------
+             Standard Nuclear Orientation (Angstroms)
+    I     Atom           X                Y                Z
+ ----------------------------------------------------------------
+    1      H       1.2122268752    -0.3549497964     2.3308138447
+    2      C       0.6682159062    -0.2478128483     1.3832480382
+    3      C      -0.7350023445    -0.1614536748     1.3840229621
+    4      H      -1.2867026507    -0.2019255735     2.3324419142
+    5      C      -1.4315764343    -0.0250468555     0.1703803374
+    6      H      -2.5275099559     0.0396725166     0.1708481056
+    7      C      -0.7247412767     0.0266823684    -1.0440066184
+    8      H      -1.2685867953     0.1337027067    -1.9916669389
+    9      C       0.6786057109    -0.0592603477    -1.0448274496
+   10      H       1.2301561618    -0.0187911474    -1.9932180885
+   11      C       1.3751980530    -0.1956678912     0.1688124438
+   12      H       2.4712095092    -0.2605157924     0.1685262412
+ ----------------------------------------------------------------
+ Nuclear Repulsion Energy =         201.71976955 hartrees
+ There are       21 alpha and       21 beta electrons
+
+Z-matrix Print:
+$molecule
+0 1
+C 
+H  1 1.097957
+C  1 1.405873 2 119.982920
+H  3 1.097865 1 120.006627 2 -0.044949 0
+C  1 1.405970 2 120.017788 3 179.917472 0
+H  5 1.097843 1 119.995389 2 -0.081713 0
+C  5 1.406068 1 120.002690 2 -179.996862 0
+H  7 1.097853 5 120.005365 1 -179.969260 0
+C  7 1.405976 5 120.001230 1 0.059700 0
+H  9 1.097857 7 119.980133 5 -179.997461 0
+C  9 1.405976 7 119.996753 5 -0.059705 0
+H  11 1.097928 9 120.006042 7 -179.862029 0
+$end
+
+ -----------------------------------------------------------------------
+                  END OF GEOMETRY OPTIMIZER USING LIBOPT3               
+ -----------------------------------------------------------------------
+ Total job time:  12.74s(wall), 38.28s(cpu) 
+ Thu Dec 17 21:40:27 2026
+
+        *************************************************************
+        *                                                           *
+        *  Thank you very much for using Q-Chem.  Have a nice day.  *
+        *                                                           *
+        *************************************************************
+
+

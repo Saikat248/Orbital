@@ -16,17 +16,28 @@ Run from the repository root. CMake 3.25 or newer is required.
 
 ```bash
 ./scripts/build.sh
-./build/Orbital trj.xyz
+./build/Orbital data/trj.xyz
 ```
 
 - **Ubuntu:** Use `./scripts/build.sh --install-deps` for the first build. Use `--wayland` or `--x11` to select a backend explicitly. The build script registers Orbital and its icon in the desktop app menu.
 - **macOS:** Install the Xcode Command Line Tools before building.
 - **Editing demo:** Run `./scripts/build.sh --demo`.
 
-Use **+** to create a blank tab. Drop an XYZ, ORCA output, or Gaussian cube file
+Use **+** to create a blank tab. Drop an XYZ, ORCA output, Q-Chem output, or Gaussian cube file
 onto Orbital or select **File → Open** to load it into the active blank tab.
 When a molecule is already open in the active tab, the next file opens in a new tab.
 Click a tab's close button to remove it. Orbital asks before discarding edits.
+
+Open `data/qchem/qchem-benzene-opt.out` to view a Q-Chem optimization.
+Use the trajectory controls to step through geometries or click either the
+energy or RMS gradient plot to jump to a frame.
+Open `data/qchem/qchem-benzene-freq.out` and choose **Frequency** or **IR Spectrum**
+from the analysis menu. Select a mode in the frequency table and start the
+animation, or click an IR peak to animate its mode.
+Open `data/qchem/qchem-benzene-uv.out` and choose **UV/Vis Spectrum** from the
+analysis menu to view the broadened spectrum and its transition table.
+Open `data/qchem/qchem-print-mo.out` and choose **MO** from the analysis menu.
+Select an orbital and click **Render** to display its isosurface.
 
 In desktop builds with libssh, use **File → Open Remote by SFTP…** to connect to an
 SSH host and browse its output files in the left sidebar. Expand folders in the file

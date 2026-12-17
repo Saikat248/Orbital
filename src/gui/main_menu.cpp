@@ -222,7 +222,7 @@ struct OpenMoleculeDialog {
             ImGui::OpenPopup(ErrorTitle);
             if (ImGui::BeginPopupModal(ErrorTitle, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
                 ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 360.0f);
-                ImGui::TextWrapped("Choose a readable XYZ, ORCA output, or Gaussian cube file.");
+                ImGui::TextWrapped("Choose a readable XYZ, ORCA output, Q-Chem output, or Gaussian cube file.");
                 for (const auto& path : failedPaths) ImGui::TextWrapped("%s", path.c_str());
                 ImGui::PopTextWrapPos();
                 if (ImGui::Button("Close")) {
@@ -628,9 +628,9 @@ bool DrawMenus(MoleculeTabs& tabs) {
     }
     if (ImGui::BeginMenu("View", view != nullptr)) {
         ImGui::MenuItem("Atom labels", nullptr, &view->showLabels);
-        if (ImGui::MenuItem("Energy plot", nullptr,
-                            view->CurrentAnalysisPanel() == OrbViewWindow::AnalysisPanel::EnergyConvergence)) {
-            view->ToggleEnergyPlot();
+        if (ImGui::MenuItem("Trajectory", nullptr,
+                            view->CurrentAnalysisPanel() == OrbViewWindow::AnalysisPanel::Trajectory)) {
+            view->ToggleTrajectoryPanel();
         }
         if (ImGui::BeginMenu("Style")) {
             for (const auto style : {MoleculeStyle::Default, MoleculeStyle::VmdCpk, MoleculeStyle::PyMol}) {
@@ -692,9 +692,11 @@ bool DrawMenus(MoleculeTabs& tabs) {
             ImGui::TextWrapped("Filename: %s", filename.empty() ? "No file" :
                 reinterpret_cast<const char*>(filename.c_str()));
             ImGui::Text("File type: %s", MoleculeFileTypeName(view ? view->CurrentFileType() : MoleculeFileType::Unknown));
-            if (view && view->CurrentFileType() == MoleculeFileType::OrcaOutput) {
+            if (view && (view->CurrentFileType() == MoleculeFileType::OrcaOutput ||
+                         view->CurrentFileType() == MoleculeFileType::QchemOutput)) {
+                const char* program = view->CurrentFileType() == MoleculeFileType::OrcaOutput ? "ORCA" : "Q-Chem";
                 const auto& version = view->CurrentFileVersion();
-                ImGui::Text("ORCA version: %s", version.empty() ? "Unavailable" : version.c_str());
+                ImGui::Text("%s version: %s", program, version.empty() ? "Unavailable" : version.c_str());
             }
         }
         ImGui::End();

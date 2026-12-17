@@ -1,0 +1,9 @@
+Launcher output. Starting calculation.
+
+        * O   R   C   A *
+Program Version 5.0.4
+CARTESIAN COORDINATES (ANGSTROEM)
+-----
+H 0 0 0
+
+FINAL SINGLE POINT ENERGY -0.5

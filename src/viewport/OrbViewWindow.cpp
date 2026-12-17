@@ -555,9 +555,8 @@ void OrbViewWindow::DrawLabels(const std::vector<Atom>& atoms, int width, int he
     }
 }
 
-void OrbViewWindow::ToggleEnergyPlot() {
-    SetAnalysisPanel(analysisPanel == AnalysisPanel::EnergyConvergence
-        ? AnalysisPanel::None : AnalysisPanel::EnergyConvergence);
+void OrbViewWindow::ToggleTrajectoryPanel() {
+    SetAnalysisPanel(analysisPanel == AnalysisPanel::Trajectory ? AnalysisPanel::None : AnalysisPanel::Trajectory);
 }
 
 std::span<const OrbitalWavefunction> OrbViewWindow::OrbitalWavefunctions() const {

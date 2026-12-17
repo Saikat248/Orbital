@@ -219,7 +219,7 @@ public:
             const auto& name = connection->DownloadedName();
             try {
                 if (tabs.Open(connection->DownloadedFile().string(), name)) selectedFile = downloadingFile;
-                else error = "Could not open " + name + ". Orbital can visualize XYZ, ORCA output, and Gaussian cube files.";
+                else error = "Could not open " + name + ". Orbital can visualize XYZ, ORCA output, Q-Chem output, and Gaussian cube files.";
             } catch (const std::exception& exception) {
                 error = exception.what();
             }

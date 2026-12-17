@@ -24,13 +24,14 @@ struct Bond {
 struct MoleculeFrame {
     std::vector<Atom> atoms;
     std::optional<double> energyHartree;
+    std::optional<double> rmsGradientHartreePerBohr;
 };
 
 struct MoleculeTrajectory {
     std::vector<MoleculeFrame> frames;
 };
 
-enum class MoleculeFileType { Unknown, Xyz, OrcaOutput, Cube };
+enum class MoleculeFileType { Unknown, Xyz, OrcaOutput, Cube, QchemOutput };
 
 struct VibrationalMode {
     int number;

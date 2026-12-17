@@ -1,0 +1,11 @@
+Launcher output containing Q-Chem and ORCA names, with no program banner.
+This line mentions Welcome to Q-Chem without being the banner.
+CARTESIAN COORDINATES (ANGSTROEM)
+-----
+H 0 0 0
+
+ Standard Nuclear Orientation (Angstroms)
+ I Atom X Y Z
+ -----
+ 1 H 0 0 0
+ -----

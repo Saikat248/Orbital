@@ -27,7 +27,7 @@ class OrbViewWindow : public DefaultViewWindow {
 public:
     enum class DisplayType { BallAndStick, Wireframe };
     enum class Background { Dark, White };
-    enum class AnalysisPanel { None, EnergyConvergence, Frequency, Occupation, IrSpectrum, MolecularOrbitals, UvVisSpectrum };
+    enum class AnalysisPanel { None, Trajectory, Frequency, Occupation, IrSpectrum, MolecularOrbitals, UvVisSpectrum };
 
     explicit OrbViewWindow(ShaderAssets& sharedAssets);
     static void RegisterSettings();
@@ -36,7 +36,7 @@ public:
     void ReleaseViewport();
     void Show() override;
     void Update() override;
-    void ToggleEnergyPlot();
+    void ToggleTrajectoryPanel();
     void SetAnalysisPanel(AnalysisPanel panel);
     AnalysisPanel CurrentAnalysisPanel() const { return analysisPanel; }
     void StepFrame(int offset);

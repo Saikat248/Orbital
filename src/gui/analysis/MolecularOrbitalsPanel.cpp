@@ -97,7 +97,8 @@ void DrawMolecularOrbitalsPanel(OrbViewWindow& view) {
     ImGui::SeparatorText("Molecular Orbitals");
     const auto orbitals = view.OrbitalWavefunctions();
     if (orbitals.empty()) {
-        ImGui::TextWrapped("Open an ORCA output with PrintBasis and PrintMOs. The MO viewer supports spherical s, p, and d shells.");
+        ImGui::TextWrapped("Open an ORCA output with PrintBasis and PrintMOs, or a Q-Chem output with "
+                           "PRINT_GENERAL_BASIS and SCF_FINAL_PRINT 2. The MO viewer supports spherical s, p, and d shells.");
         return;
     }
 

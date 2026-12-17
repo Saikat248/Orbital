@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -35,8 +37,7 @@ def read_xyz_trajectory(filename):
                 file.readline()
     return energies
 
-# Replace with your file path
-filename = "trj.xyz"
+filename = Path(__file__).resolve().parents[1] / "data" / "trj.xyz"
 energies = read_xyz_trajectory(filename)
 
 # Plotting

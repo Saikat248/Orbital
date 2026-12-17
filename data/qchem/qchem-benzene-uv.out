@@ -1,0 +1,917 @@
+                  Welcome to Q-Chem
+     A Quantum Leap Into The Future Of Chemistry
+
+
+ Q-Chem 6.3 (devel), Q-Chem, Inc., Pleasanton, CA (2025)
+
+putenv() failed setting QCLOCALSCR 
+ E. Epifanovsky,  A. T. B. Gilbert,  Xintian Feng,  Joonho Lee,  Yuezhi Mao,  
+ N. Mardirossian,  P. Pokhilko,  A. White,  M. Wormit,  M. P. Coons,  
+ A. L. Dempwolff,  Zhengting Gan,  D. Hait,  P. R. Horn,  L. D. Jacobson,  
+ I. Kaliman,  J. Kussmann,  A. W. Lange,  Ka Un Lao,  D. S. Levine,  Jie Liu,  
+ S. C. McKenzie,  A. F. Morrison,  K. D. Nanda,  F. Plasser,  D. R. Rehn,  
+ M. L. Vidal,  Zhi-Qiang You,  Ying Zhu,  Huseyin Aksu,  B. Alam,  
+ B. Albrecht,  A. Aldossary,  E. Alguire,  J. H. Andersen,  
+ J. E. Arias-Martinez,  V. Athavale,  F. Ballesteros,  D. Barton,  K. Begam,  
+ A. Behn,  N. Bellonzi,  Y. A. Bernard,  E. J. Berquist,  H. Burton,  
+ S. Camps,  A. Carreras,  K. Carter-Fenk,  Mathew Chow,  Romit Chakraborty,  
+ Chandrima Chakravarty,  Junhan Chen,  A. D. Chien,  K. D. Closser,  
+ V. Cofer-Shabica,  L. Cunha,  S. Dasgupta,  Jia Deng,  Joseph Dickinson,  
+ M. de Wergifosse,  M. Diedenhofen,  L. B. Dittmer,  Hainam Do,  Wenjie Dou,  
+ S. Ehlert,  Po-Tung Fang,  S. Fatehi,  Qingguo Feng,  Jonathan Fetherolf,  
+ T. Friedhoff,  Thomas Froitzheim,  Sarai Folkestad,  B. Ganoe,  J. Gayvert,  
+ Qinghui Ge,  G. Gidofalvi,  M. Gimferrer,  G. Giudetti,  M. Goldey,  
+ Montgomery Gray,  J. Gomes,  C. Gonzalez-Espinoza,  S. Gulania,  A. Gunina,  
+ J. A. Gyamfi,  M. W. D. Hanson-Heine,  P. H. P. Harbach,  A. W. Hauser,  
+ M. F. Herbst,  M. Hernandez Vera,  M. Hodecker,  Z. C. Holden,  S. Houck,  
+ Xunkun Huang,  Kerwin Hui,  B. C. Huynh,  K. Ikeda,  M. Ivanov,  
+ Nayanthara K. Jayadev,  Hyunjun Ji,  Zuxin Jin,  Hanjie Jiang,  
+ Subrata Jana,  B. Kaduk,  S. Kaehler,  R. Kang,  Richard Kang,  
+ K. Khistyaev,  Jaehoon Kim,  Yongbin Kim,  P. Klunzinger,  Z. Koczor-Benda,  
+ Joong Hoon Koh,  D. Kosenkov,  Saikiran Kotaru,  L. Koulias,  T. Kowalczyk,  
+ C. M. Krauter,  K. Kue,  A. Kunitsa,  T. Kus,  A. Landau,  C. W. Lander,  
+ K. V. Lawler,  D. Lefrancois,  S. Lehtola,  Rain Li,  Shaozhi Li,  
+ Tao E. Li,  Yi-Pei Li,  Jiashu Liang,  M. Liebenthal,  Hung-Hsuan Lin,  
+ You-Sheng Lin,  Fenglai Liu,  Kuan-Yu Liu,  Xiao Liu,  M. Loipersberger,  
+ A. Luenser,  C. Malbon,  Aniket Mandal,  Manisha,  A. Manjanath,  
+ P. Manohar,  E. Mansoor,  S. F. Manzer,  Shan-Ping Mao,  A. V. Marenich,  
+ T. Markovich,  S. Mason,  F. Matz,  S. A. Maurer,  Samuel May,  
+ Alexandra McIsaac,  P. F. McLaughlin,  M. F. S. J. Menger,  J.-M. Mewes,  
+ S. A. Mewes,  R. E. Moorby,  P. Morgante,  Mohammad Mostafanejad,  
+ Madhubani Mukherjee,  J. W. Mullinax,  Quyen Nguyen,  Avik Kumar Ojha,  
+ K. J. Oosterbaan,  Eno Paenurk,  Xiaoliang Pan,  G. Paran,  V. Parravicini,  
+ R. L. Patterson,  Alexander C. Paul,  Suranjan K. Paul,  F. Pavosevic,  
+ Zheng Pei,  P. Pokhilko,  S. Prager,  E. I. Proynov,  E. Ramos,  B. Rana,  
+ A. E. Rask,  A. Rettig,  R. M. Richard,  F. Rob,  E. Rossomme,  S. Roy,  
+ T. Scheele,  M. Scheurer,  M. Schneider,  P. E. Schneider,  Tim K. Schramm,  
+ N. Sergueev,  S. M. Sharada,  Hengyuan Shen,  W. Skomorowski,  D. W. Small,  
+ C. J. Stein,  Alistair J. Sterling,  Yingli Su,  Yu-Chuan Su,  
+ E. J. Sundstrom,  J. Talbot,  J. A. Tan,  Zhen Tao,  Hung-Hsuan Teh,  
+ J. Thirman,  C. Titeca,  N. Tkachenko,  Hung-Yi Tsai,  T. Tsuchimochi,  
+ N. M. Tubman,  C. Utku,  S. P. Veccham,  O. Vydrov,  Z. Wang,  Rahel Weiss,  
+ J. Wenzel,  Jonathan Wong,  J. Witte,  H. Wu,  Yanze Wu,  A. Yamada,  
+ Chou-Hsun Yang,  Kun Yao,  S. Yeganeh,  S. R. Yost,  Qi Yu,  A. Zech,  
+ F. Zeller,  Chongxiao Zhao,  T. Zhao,  Igor Ying Zhang,  Xing Zhang,  
+ Yu Zhang,  D. Zuev,  A. Aspuru-Guzik,  A. T. Bell,  N. A. Besley,  
+ K. B. Bravaya,  B. R. Brooks,  D. Casanova,  Jeng-Da Chai,  Hsing-Ta Chen,  
+ S. Coriani,  C. J. Cramer,  A. E. DePrince, III,  R. A. DiStasio Jr.,  
+ A. Dreuw,  B. D. Dunietz,  T. R. Furlani,  W. A. Goddard III,  S. Grimme,  
+ S. Hammes-Schiffer,  T. Head-Gordon,  W. J. Hehre,  Chao-Ping Hsu,  
+ T.-C. Jagau,  Yousung Jung,  A. Klamt,  Jing Kong,  D. S. Lambrecht,  
+ Xiangyuan Li,  WanZhen Liang,  N. J. Mayhall,  C. W. McCurdy,  J. B. Neaton,  
+ T. Neudecker,  C. Ochsenfeld,  J. A. Parkhill,  R. Peverati,  
+ V. A. Rassolov,  Haisheng Ren,  Yihan Shao,  L. V. Slipchenko,  
+ R. P. Steele,  J. E. Subotnik,  A. J. W. Thom,  A. Tkatchenko,  
+ D. G. Truhlar,  T. Van Voorhis,  Fan Wang,  T. A. Wesolowski,  K. B. Whaley,  
+ H. L. Woodcock III,  P. M. Zimmerman,  S. Faraji,  P. M. W. Gill,  
+ M. Head-Gordon,  J. M. Herbert,  A. I. Krylov
+
+ Contributors to earlier versions of Q-Chem not listed above: 
+ R. D. Adamson,  B. Austin,  R. Baer,  J. Baker,  G. J. O. Beran,  
+ K. Brandhorst,  S. T. Brown,  E. F. C. Byrd,  Arup K. Chakraborty,  
+ G. K. L. Chan,  Chun-Min Chang,  Yunqing Chen,  C.-L. Cheng,  
+ Siu Hung Chien,  D. M. Chipman,  D. L. Crittenden,  H. Dachsel,  
+ R. J. Doerksen,  A. D. Dutoi,  R. G. Edgar,  J. Fosso-Tande,  
+ L. Fusti-Molnar,  D. Ghosh,  A. Ghysels,  A. Golubeva-Zadorozhnaya,  
+ J. Gonthier,  M. S. Gordon,  S. R. Gwaltney,  G. Hawkins,  J. E. Herr,  
+ A. Heyden,  S. Hirata,  E. G. Hohenstein,  G. Kedziora,  F. J. Keil,  
+ C. Kelley,  Jihan Kim,  R. A. King,  R. Z. Khaliullin,  P. P. Korambath,  
+ W. Kurlancheek,  A. Laurent,  A. M. Lee,  M. S. Lee,  S. V. Levchenko,  
+ Ching Yeh Lin,  D. Liotard,  E. Livshits,  R. C. Lochan,  I. Lotan,  
+ L. A. Martinez-Martinez,  P. E. Maslen,  N. Nair,  D. P. O'Neill,  
+ D. Neuhauser,  E. Neuscamman,  C. M. Oana,  R. Olivares-Amaya,  R. Olson,  
+ T. M. Perrine,  B. Peters,  P. A. Pieniazek,  A. Prociuk,  Y. M. Rhee,  
+ J. Ritchie,  M. A. Rohrdanz,  E. Rosta,  N. J. Russ,  H. F. Schaefer III,  
+ M. W. Schmidt,  N. E. Schultz,  S. Sharma,  N. Shenvi,  C. D. Sherrill,  
+ A. C. Simmonett,  A. Sodt,  T. Stein,  D. Stuck,  K. S. Thanthiriwatte,  
+ V. Vanovschi,  L. Vogt,  Tao Wang,  A. Warshel,  M. A. Watson,  
+ C. F. Williams,  Q. Wu,  X. Xu,  Jun Yang,  W. Zhang,  Yan Zhao
+
+   Please cite Q-Chem as follows:
+  "Software for the frontiers of quantum chemistry:
+   An overview of developments in the Q-Chem 5 package"
+   J. Chem. Phys. 155, 084801 (2021)
+   https://doi.org/10.1063/5.0055522 (open access)
+
+ Q-Chem 6.3.0 for Mac (Intel) OS X
+
+ Parts of Q-Chem use Armadillo 12.8.2 (Cortisol Injector).
+ http://arma.sourceforge.net/
+
+ Q-Chem begins on Thu Dec 17 21:44:37 2026  
+
+ Host: Saikats-Mac-mini.local
+0
+
+ Scratch files written to /Users/saikat/scratch/qchem36064//
+ Executable: /Users/saikat/qchem_builds/qchems/pw_test_new/exe/qcprog.exe
+ Number of threads = 8
+ Processing $rem in /Users/saikat/qchem_builds/qchems/pw_test_new/config/preferences:
+ Processing $rem in /Users/saikat/.qchemrc:
+
+ Checking the input file for inconsistencies... 	...done.
+
+--------------------------------------------------------------
+User input:
+--------------------------------------------------------------
+$comment
+B97-D3(0)/def2-SVP. Gas phase.
+Full linear-response TDDFT: 30 singlet excited states. Replace example geometry with your optimized geometry; closed-shell singlet assumed.
+$end
+
+$molecule
+0 1
+H       1.2122268752    -0.3549497964     2.3308138447
+C       0.6682159062    -0.2478128483     1.3832480382
+C      -0.7350023445    -0.1614536748     1.3840229621
+H      -1.2867026507    -0.2019255735     2.3324419142
+C      -1.4315764343    -0.0250468555     0.1703803374
+H      -2.5275099559     0.0396725166     0.1708481056
+C      -0.7247412767     0.0266823684    -1.0440066184
+H      -1.2685867953     0.1337027067    -1.9916669389
+C       0.6786057109    -0.0592603477    -1.0448274496
+H       1.2301561618    -0.0187911474    -1.9932180885
+C       1.3751980530    -0.1956678912     0.1688124438
+H       2.4712095092    -0.2605157924     0.1685262412
+$end
+
+$rem
+JOBTYPE             SP
+METHOD              B97-D3
+BASIS               DEF2-SVP
+SCF_CONVERGENCE     8
+THRESH              14
+MAX_SCF_CYCLES      200
+SYM_IGNORE          TRUE
+RPA                 TRUE
+CIS_N_ROOTS         30
+CIS_SINGLETS        TRUE
+CIS_TRIPLETS        FALSE
+$end
+--------------------------------------------------------------
+ Adding empirical dispersion correction 
+ ----------------------------------------------------------------
+ Doing -D3(0) with
+ s6  =   1.00000
+ s8  =   0.90900
+ rs6 =   0.89200
+ rs8 =   1.00000
+ ----------------------------------------------------------------
+ -D3 energy without 3body term =     -0.0105475928 hartrees
+ ----------------------------------------------------------------
+             Standard Nuclear Orientation (Angstroms)
+    I     Atom           X                Y                Z
+ ----------------------------------------------------------------
+    1      H       1.2122268752    -0.3549497964     2.3308138447
+    2      C       0.6682159062    -0.2478128483     1.3832480382
+    3      C      -0.7350023445    -0.1614536748     1.3840229621
+    4      H      -1.2867026507    -0.2019255735     2.3324419142
+    5      C      -1.4315764343    -0.0250468555     0.1703803374
+    6      H      -2.5275099559     0.0396725166     0.1708481056
+    7      C      -0.7247412767     0.0266823684    -1.0440066184
+    8      H      -1.2685867953     0.1337027067    -1.9916669389
+    9      C       0.6786057109    -0.0592603477    -1.0448274496
+   10      H       1.2301561618    -0.0187911474    -1.9932180885
+   11      C       1.3751980530    -0.1956678912     0.1688124438
+   12      H       2.4712095092    -0.2605157924     0.1685262412
+ ----------------------------------------------------------------
+ Nuclear Repulsion Energy =         201.71976955 hartrees
+ There are       21 alpha and       21 beta electrons
+ Requested basis set is def2-SVP
+ There are 54 shells and 114 basis functions
+
+ Total QAlloc Memory Limit   2000 MB
+ Mega-Array Size       188 MB
+ MEM_STATIC part       192 MB
+
+
+                       Distance Matrix (Angstroms)
+             H (  1)   C (  2)   C (  3)   H (  4)   C (  5)   H (  6)
+   C (  2)  1.097865
+   C (  3)  2.173834  1.405873
+   H (  4)  2.503611  2.173656  1.097957
+   C (  5)  3.430161  2.435118  1.405970  2.174117
+   H (  6)  4.336682  3.430047  2.173782  2.504089  1.097843
+   C (  7)  3.909847  2.811982  2.435329  3.430520  1.406068  2.173940
+   H (  8)  5.007700  3.909835  3.430322  4.337153  2.173986  2.504037
+   C (  9)  3.430326  2.435408  2.812125  3.910082  2.435317  3.430282
+   H ( 10)  4.337116  3.430561  3.909982  5.007939  3.430163  4.336664
+   C ( 11)  2.173978  1.406199  2.435334  3.430313  2.811956  3.909798
+   H ( 12)  2.503886  2.174051  3.430312  4.336804  3.909883  5.007726
+             C (  7)   H (  8)   C (  9)   H ( 10)   C ( 11)
+   H (  8)  1.097853
+   C (  9)  1.405976  2.173775
+   H ( 10)  2.173636  2.503392  1.097857
+   C ( 11)  2.435183  3.430125  1.405976  2.174097
+   H ( 12)  3.430280  4.336810  2.173973  2.504353  1.097928
+
+ A cutoff of  1.0D-14 yielded   1467 shell pairs
+ There are      6615 function pairs (      7350 Cartesian)
+ Smallest overlap matrix eigenvalue = 3.40E-04
+
+ Scale SEOQF with 1.000000e-01/1.000000e+00/1.000000e-01
+
+ Standard Electronic Orientation quadrupole field applied
+ Nucleus-field energy     =    -0.0000000032 hartrees
+ Guess from superposition of atomic densities
+ Warning:  Energy on first SCF cycle will be non-variational
+ SAD guess density has 42.000000 electrons
+
+ -----------------------------------------------------------------------
+  General SCF calculation program by
+  Eric Jon Sundstrom, Paul Horn, Yuezhi Mao, Dmitri Zuev, Alec White,
+  David Stuck, Shaama M.S., Shane Yost, Joonho Lee, David Small,
+  Daniel Levine, Susi Lehtola, Hugh Burton, Evgeny Epifanovsky,
+  Bang C. Huynh
+ -----------------------------------------------------------------------
+ Exchange:  B97-D      Correlation:  B97-D
+ Using SG-2 standard quadrature grid
+ Dispersion:   Grimme D3
+ using 8 threads for integral computing
+ -------------------------------------------------------
+ OpenMP Integral computing Module                
+ Release: version 1.0, May 2013, Q-Chem Inc. Pittsburgh 
+ -------------------------------------------------------
+ A restricted SCF calculation will be
+ performed using DIIS
+ SCF converges when DIIS error is below 1.0e-08
+ User-specified cutoff of 10e-14
+ used for neglect of 2-electron integrals.
+ A cutoff of 10e-14
+ used for neglect of overlap integrals.
+ Incremental Fock algorithm is on at the start.
+ ---------------------------------------
+  Cycle       Energy         DIIS error
+ ---------------------------------------
+    1    -232.8126171367      6.94e-02  
+    2    -231.7560380992      8.51e-03  
+    3    -231.6773755765      1.11e-02  
+    4    -231.9059600748      7.21e-04  
+    5    -231.9067752161      8.23e-05  
+    6    -231.9067860839      1.19e-05  
+    7    -231.9067861339      1.06e-05  
+    8    -231.9067863508      2.96e-06  
+    9    -231.9067863689      3.38e-07  
+   10    -231.9067863691      4.92e-08  
+   11    -231.9067863691      3.71e-09  Convergence criterion met
+ ---------------------------------------
+ SCF time:   CPU 2.96s  wall 1.00s 
+ SCF   energy =  -231.90678637
+ Total energy =  -231.90678637
+ Integrated density by DFT XC:
+   Number of electrons = 42
+   Numerical integral  =    41.999307500749
+   Relative error      =     0.0016488077 %
+
+ CIS/TDDFT Memory Preview
+ --------------------------
+ 	O*V dim = 3906
+ 	Mem per subspace vector = 0.0 Mb
+ 	Max subspace size fits in available memory
+ Direct TDDFT/TDA calculation will be performed
+ Exchange:  B97-D      Correlation:  B97-D
+ Using SG-2 standard quadrature grid
+ Dispersion:   Grimme D3
+ Singlet excitation energies requested
+ CIS energy converged when residual is below 10e- 6
+ ---------------------------------------------------
+ Iter    Rts Conv    Rts Left    Ttl Dev     Max Dev
+ ---------------------------------------------------
+   1         0          30      0.028670    0.003738
+   2         1          29      0.002442    0.000474
+   3        12          18      0.003095    0.001433
+   4        23           7      0.000221    0.000124
+   5        28           2      0.000035    0.000017
+   6        28           2      0.000047    0.000023
+   7        28           2      0.000104    0.000098
+   8        29           1      0.000010    0.000006
+   9        30           0      0.000004    0.000001    Roots Converged
+ ---------------------------------------------------
+
+ ---------------------------------------------------
+         TDDFT/TDA Excitation Energies              
+ ---------------------------------------------------
+
+ Excited state   1: excitation energy (eV) =       5.2639
+ Total energy for state   1:                  -231.71334314 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0001 X  -0.0000 Y  -0.0006 Z
+    Strength   :     0.0000000439
+    D(   20) --> V(    1) amplitude = -0.6125
+    D(   20) --> V(    2) amplitude =  0.3516
+    D(   21) --> V(    1) amplitude =  0.3519
+    D(   21) --> V(    2) amplitude =  0.6126
+
+ Excited state   2: excitation energy (eV) =       6.2794
+ Total energy for state   2:                  -231.67602304 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0002 X   0.0000 Y  -0.0009 Z
+    Strength   :     0.0000001255
+    D(   20) --> V(    1) amplitude =  0.3441
+    D(   20) --> V(    2) amplitude =  0.5989
+    D(   21) --> V(    1) amplitude =  0.5994
+    D(   21) --> V(    2) amplitude = -0.3440
+
+ Excited state   3: excitation energy (eV) =       7.2176
+ Total energy for state   3:                  -231.64154429 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0001 X   0.0000 Y  -0.0001 Z
+    Strength   :     0.0000000044
+    D(   21) --> V(    3) amplitude =  0.9987
+
+ Excited state   4: excitation energy (eV) =       7.2184
+ Total energy for state   4:                  -231.64151512 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0001 X   0.0000 Y   0.0001 Z
+    Strength   :     0.0000000059
+    D(   20) --> V(    3) amplitude =  0.9987
+
+ Excited state   5: excitation energy (eV) =       7.2233
+ Total energy for state   5:                  -231.64133432 au
+    Multiplicity: Singlet
+    Trans. Mom.:  0.0015 X  -0.0007 Y   0.0066 Z
+    Strength   :     0.0000081393
+    D(   18) --> V(    1) amplitude =  0.2148
+    D(   18) --> V(    2) amplitude =  0.6687
+    D(   19) --> V(    1) amplitude =  0.6785
+    D(   19) --> V(    2) amplitude = -0.2150
+
+ Excited state   6: excitation energy (eV) =       7.3384
+ Total energy for state   6:                  -231.63710688 au
+    Multiplicity: Singlet
+    Trans. Mom.:  0.0196 X  -0.0002 Y   0.0026 Z
+    Strength   :     0.0000699374
+    D(   18) --> V(    1) amplitude =  0.2894
+    D(   18) --> V(    2) amplitude =  0.6495
+    D(   19) --> V(    1) amplitude = -0.6438
+    D(   19) --> V(    2) amplitude =  0.2776
+
+ Excited state   7: excitation energy (eV) =       7.3384
+ Total energy for state   7:                  -231.63710594 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0034 X  -0.0020 Y   0.0184 Z
+    Strength   :     0.0000637058
+    D(   18) --> V(    1) amplitude =  0.6431
+    D(   18) --> V(    2) amplitude = -0.2843
+    D(   19) --> V(    1) amplitude =  0.2826
+    D(   19) --> V(    2) amplitude =  0.6502
+
+ Excited state   8: excitation energy (eV) =       7.3675
+ Total energy for state   8:                  -231.63603548 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0006 X   0.1810 Y   0.0158 Z
+    Strength   :     0.0059579973
+    D(   18) --> V(    1) amplitude =  0.6740
+    D(   18) --> V(    2) amplitude = -0.2203
+    D(   19) --> V(    2) amplitude = -0.6720
+
+ Excited state   9: excitation energy (eV) =       7.7252
+ Total energy for state   9:                  -231.62288977 au
+    Multiplicity: Singlet
+    Trans. Mom.: -2.1492 X   0.1108 Y   0.2512 Z
+    Strength   :     0.8884675071
+    D(   20) --> V(    1) amplitude =  0.6751
+    D(   21) --> V(    2) amplitude =  0.6751
+
+ Excited state  10: excitation energy (eV) =       7.7256
+ Total energy for state  10:                  -231.62287495 au
+    Multiplicity: Singlet
+    Trans. Mom.:  0.2414 X  -0.1818 Y   2.1455 Z
+    Strength   :     0.8885450952
+    D(   20) --> V(    2) amplitude =  0.6754
+    D(   21) --> V(    1) amplitude = -0.6748
+
+ Excited state  11: excitation energy (eV) =       8.3003
+ Total energy for state  11:                  -231.60175624 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0003 X   0.0001 Y   0.0002 Z
+    Strength   :     0.0000000329
+    D(   17) --> V(    1) amplitude =  0.8542
+    D(   20) --> V(    6) amplitude = -0.2126
+    D(   21) --> V(    6) amplitude = -0.4601
+
+ Excited state  12: excitation energy (eV) =       8.3010
+ Total energy for state  12:                  -231.60172978 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0001 X   0.0000 Y  -0.0002 Z
+    Strength   :     0.0000000077
+    D(   17) --> V(    2) amplitude =  0.8541
+    D(   20) --> V(    6) amplitude = -0.4600
+    D(   21) --> V(    6) amplitude =  0.2128
+
+ Excited state  13: excitation energy (eV) =       8.3485
+ Total energy for state  13:                  -231.59998308 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0012 X   0.0004 Y   0.0017 Z
+    Strength   :     0.0000008988
+    D(   20) --> V(    5) amplitude = -0.3399
+    D(   21) --> V(    4) amplitude =  0.9074
+
+ Excited state  14: excitation energy (eV) =       8.3501
+ Total energy for state  14:                  -231.59992651 au
+    Multiplicity: Singlet
+    Trans. Mom.:  0.0011 X  -0.0000 Y  -0.0070 Z
+    Strength   :     0.0000102015
+    D(   20) --> V(    4) amplitude = -0.6986
+    D(   21) --> V(    5) amplitude =  0.7126
+
+ Excited state  15: excitation energy (eV) =       8.3504
+ Total energy for state  15:                  -231.59991619 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0033 X   0.0014 Y  -0.0018 Z
+    Strength   :     0.0000032419
+    D(   20) --> V(    5) amplitude =  0.9176
+    D(   21) --> V(    4) amplitude =  0.3749
+
+ Excited state  16: excitation energy (eV) =       8.3769
+ Total energy for state  16:                  -231.59893933 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0058 X  -0.1424 Y  -0.0115 Z
+    Strength   :     0.0041961187
+    D(   20) --> V(    4) amplitude =  0.6813
+    D(   21) --> V(    5) amplitude =  0.6776
+
+ Excited state  17: excitation energy (eV) =       9.1709
+ Total energy for state  17:                  -231.56976336 au
+    Multiplicity: Singlet
+    Trans. Mom.:  0.0006 X   0.0000 Y  -0.0002 Z
+    Strength   :     0.0000000841
+    D(   15) --> V(    1) amplitude = -0.5535
+    D(   15) --> V(    2) amplitude =  0.4263
+    D(   16) --> V(    1) amplitude =  0.4401
+    D(   16) --> V(    2) amplitude =  0.5575
+
+ Excited state  18: excitation energy (eV) =       9.2161
+ Total energy for state  18:                  -231.56809948 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0000 X   0.0000 Y   0.0000 Z
+    Strength   :     0.0000000005
+    D(   15) --> V(    1) amplitude =  0.4244
+    D(   15) --> V(    2) amplitude =  0.5238
+    D(   16) --> V(    1) amplitude =  0.5750
+    D(   16) --> V(    2) amplitude = -0.4331
+
+ Excited state  19: excitation energy (eV) =       9.2393
+ Total energy for state  19:                  -231.56724802 au
+    Multiplicity: Singlet
+    Trans. Mom.:  0.0000 X   0.0000 Y   0.0001 Z
+    Strength   :     0.0000000015
+    D(   15) --> V(    1) amplitude =  0.7058
+    D(   16) --> V(    2) amplitude =  0.6953
+
+ Excited state  20: excitation energy (eV) =       9.2394
+ Total energy for state  20:                  -231.56724512 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0001 X   0.0000 Y  -0.0001 Z
+    Strength   :     0.0000000031
+    D(   15) --> V(    2) amplitude =  0.7238
+    D(   16) --> V(    1) amplitude = -0.6763
+
+ Excited state  21: excitation energy (eV) =       9.3563
+ Total energy for state  21:                  -231.56294703 au
+    Multiplicity: Singlet
+    Trans. Mom.:  0.0004 X  -0.0000 Y  -0.0002 Z
+    Strength   :     0.0000000483
+    D(   20) --> V(    7) amplitude =  0.5994
+    D(   20) --> V(    8) amplitude =  0.3792
+    D(   21) --> V(    7) amplitude =  0.4355
+    D(   21) --> V(    8) amplitude = -0.5476
+
+ Excited state  22: excitation energy (eV) =       9.3879
+ Total energy for state  22:                  -231.56178559 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0000 X  -0.0000 Y   0.0001 Z
+    Strength   :     0.0000000026
+    D(   20) --> V(    7) amplitude = -0.3967
+    D(   20) --> V(    8) amplitude = -0.5806
+    D(   21) --> V(    7) amplitude =  0.5958
+    D(   21) --> V(    8) amplitude = -0.3621
+
+ Excited state  23: excitation energy (eV) =       9.3881
+ Total energy for state  23:                  -231.56177829 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0001 X   0.0000 Y  -0.0001 Z
+    Strength   :     0.0000000055
+    D(   20) --> V(    7) amplitude =  0.5565
+    D(   20) --> V(    8) amplitude = -0.3986
+    D(   21) --> V(    7) amplitude =  0.3584
+    D(   21) --> V(    8) amplitude =  0.6193
+
+ Excited state  24: excitation energy (eV) =       9.4520
+ Total energy for state  24:                  -231.55943080 au
+    Multiplicity: Singlet
+    Trans. Mom.:  0.0004 X  -0.0000 Y  -0.0000 Z
+    Strength   :     0.0000000403
+    D(   19) --> V(    3) amplitude =  0.9787
+
+ Excited state  25: excitation energy (eV) =       9.4529
+ Total energy for state  25:                  -231.55939757 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0001 X  -0.0000 Y   0.0002 Z
+    Strength   :     0.0000000104
+    D(   18) --> V(    3) amplitude =  0.9787
+
+ Excited state  26: excitation energy (eV) =       9.4712
+ Total energy for state  26:                  -231.55872677 au
+    Multiplicity: Singlet
+    Trans. Mom.:  0.0001 X  -0.0001 Y   0.0001 Z
+    Strength   :     0.0000000069
+    D(   20) --> V(    7) amplitude = -0.3953
+    D(   20) --> V(    8) amplitude =  0.5823
+    D(   21) --> V(    7) amplitude =  0.5526
+    D(   21) --> V(    8) amplitude =  0.4100
+
+ Excited state  27: excitation energy (eV) =       9.8778
+ Total energy for state  27:                  -231.54378336 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0001 X  -0.0000 Y   0.0000 Z
+    Strength   :     0.0000000049
+    D(   13) --> V(    2) amplitude = -0.2503
+    D(   14) --> V(    1) amplitude =  0.9630
+
+ Excited state  28: excitation energy (eV) =       9.8784
+ Total energy for state  28:                  -231.54376124 au
+    Multiplicity: Singlet
+    Trans. Mom.:  0.0001 X  -0.0000 Y   0.0002 Z
+    Strength   :     0.0000000124
+    D(   13) --> V(    1) amplitude =  0.2511
+    D(   14) --> V(    2) amplitude =  0.9628
+
+ Excited state  29: excitation energy (eV) =       9.8993
+ Total energy for state  29:                  -231.54299240 au
+    Multiplicity: Singlet
+    Trans. Mom.:  0.0012 X   0.0587 Y   0.0050 Z
+    Strength   :     0.0008407076
+    D(   17) --> V(    3) amplitude =  0.9987
+
+ Excited state  30: excitation energy (eV) =       9.9288
+ Total energy for state  30:                  -231.54190888 au
+    Multiplicity: Singlet
+    Trans. Mom.: -0.0035 X  -0.0000 Y  -0.0004 Z
+    Strength   :     0.0000029856
+    D(   21) --> V(    9) amplitude =  0.9977
+
+ ---------------------------------------------------
+
+ Direct TDDFT calculation will be performed
+ Exchange:  B97-D      Correlation:  B97-D
+ Using SG-2 standard quadrature grid
+ Dispersion:   Grimme D3
+ ---------------------------------------------------
+ Iter    Rts Conv    Rts Left    Ttl Dev     Max Dev
+ ---------------------------------------------------
+   1         0          30      0.015075    0.002421
+   2         0          30      0.005346    0.000540
+   3         0          30      0.001916    0.000232
+   4         0          30      0.000875    0.000111
+   5         1          29      0.000401    0.000059
+   6         5          25      0.000209    0.000028
+   7        15          15      0.000088    0.000011
+   8        20          10      0.000045    0.000006
+   9        23           7      0.000026    0.000003
+  10        28           2      0.000019    0.000001
+  11        30           0      0.000018    0.000001    Roots Converged
+ ---------------------------------------------------
+
+ ---------------------------------------------------
+             TDDFT Excitation Energies              
+ ---------------------------------------------------
+
+ Excited state   1: excitation energy (eV) =        5.2417
+ Total energy for state   1:                  -231.71415630 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0001 X  -0.0000 Y  -0.0006 Z
+    Strength   :     0.0000000455
+    X: D(   20) --> V(    1) amplitude = -0.6129
+    X: D(   20) --> V(    2) amplitude =  0.3518
+    X: D(   21) --> V(    1) amplitude =  0.3522
+    X: D(   21) --> V(    2) amplitude =  0.6129
+
+ Excited state   2: excitation energy (eV) =        6.0065
+ Total energy for state   2:                  -231.68605235 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0002 X  -0.0000 Y  -0.0010 Z
+    Strength   :     0.0000001658
+    X: D(   20) --> V(    1) amplitude =  0.3498
+    X: D(   20) --> V(    2) amplitude =  0.6086
+    X: D(   21) --> V(    1) amplitude =  0.6094
+    X: D(   21) --> V(    2) amplitude = -0.3497
+
+ Excited state   3: excitation energy (eV) =        7.0770
+ Total energy for state   3:                  -231.64671250 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -1.7656 X   0.0947 Y   0.1887 Z
+    Strength   :     0.5482374573
+    X: D(   20) --> V(    1) amplitude =  0.7026
+    X: D(   21) --> V(    2) amplitude =  0.7026
+
+ Excited state   4: excitation energy (eV) =        7.0773
+ Total energy for state   4:                  -231.64670073 au
+    Multiplicity: Singlet 
+    Trans. Mom.:  0.1804 X  -0.1482 Y   1.7628 Z
+    Strength   :     0.5482706941
+    X: D(   20) --> V(    2) amplitude =  0.7030
+    X: D(   21) --> V(    1) amplitude = -0.7021
+
+ Excited state   5: excitation energy (eV) =        7.2130
+ Total energy for state   5:                  -231.64171222 au
+    Multiplicity: Singlet 
+    Trans. Mom.:  0.0004 X  -0.0001 Y   0.0007 Z
+    Strength   :     0.0000001012
+    X: D(   21) --> V(    3) amplitude =  0.9990
+
+ Excited state   6: excitation energy (eV) =        7.2138
+ Total energy for state   6:                  -231.64168310 au
+    Multiplicity: Singlet 
+    Trans. Mom.:  0.0007 X   0.0000 Y  -0.0004 Z
+    Strength   :     0.0000001158
+    X: D(   20) --> V(    3) amplitude =  0.9990
+
+ Excited state   7: excitation energy (eV) =        7.2232
+ Total energy for state   7:                  -231.64134015 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0039 X   0.0016 Y  -0.0187 Z
+    Strength   :     0.0000650771
+    X: D(   18) --> V(    1) amplitude =  0.2145
+    X: D(   18) --> V(    2) amplitude =  0.6683
+    X: D(   19) --> V(    1) amplitude =  0.6789
+    X: D(   19) --> V(    2) amplitude = -0.2153
+
+ Excited state   8: excitation energy (eV) =        7.3299
+ Total energy for state   8:                  -231.63741815 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0240 X   0.0034 Y  -0.0090 Z
+    Strength   :     0.0001202610
+    X: D(   18) --> V(    1) amplitude =  0.4349
+    X: D(   18) --> V(    2) amplitude =  0.5639
+    X: D(   19) --> V(    1) amplitude = -0.5585
+    X: D(   19) --> V(    2) amplitude =  0.4229
+
+ Excited state   9: excitation energy (eV) =        7.3299
+ Total energy for state   9:                  -231.63741759 au
+    Multiplicity: Singlet 
+    Trans. Mom.:  0.0103 X  -0.0001 Y  -0.0227 Z
+    Strength   :     0.0001110722
+    X: D(   18) --> V(    1) amplitude =  0.5558
+    X: D(   18) --> V(    2) amplitude = -0.4302
+    X: D(   19) --> V(    1) amplitude =  0.4275
+    X: D(   19) --> V(    2) amplitude =  0.5668
+
+ Excited state  10: excitation energy (eV) =        7.3590
+ Total energy for state  10:                  -231.63634764 au
+    Multiplicity: Singlet 
+    Trans. Mom.:  0.0245 X   0.1802 Y   0.0118 Z
+    Strength   :     0.0059858684
+    X: D(   18) --> V(    1) amplitude =  0.6740
+    X: D(   18) --> V(    2) amplitude = -0.2215
+    X: D(   19) --> V(    2) amplitude = -0.6723
+
+ Excited state  11: excitation energy (eV) =        8.2578
+ Total energy for state  11:                  -231.60331747 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0001 X   0.0001 Y   0.0001 Z
+    Strength   :     0.0000000090
+    X: D(   17) --> V(    1) amplitude =  0.8868
+    X: D(   21) --> V(    6) amplitude = -0.4068
+
+ Excited state  12: excitation energy (eV) =        8.2586
+ Total energy for state  12:                  -231.60329015 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0000 X   0.0000 Y  -0.0001 Z
+    Strength   :     0.0000000008
+    X: D(   17) --> V(    2) amplitude =  0.8867
+    X: D(   20) --> V(    6) amplitude = -0.4067
+
+ Excited state  13: excitation energy (eV) =        8.3479
+ Total energy for state  13:                  -231.60000585 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0016 X   0.0011 Y   0.0001 Z
+    Strength   :     0.0000008051
+    X: D(   21) --> V(    4) amplitude =  0.9729
+
+ Excited state  14: excitation energy (eV) =        8.3484
+ Total energy for state  14:                  -231.59998711 au
+    Multiplicity: Singlet 
+    Trans. Mom.:  0.0005 X  -0.0002 Y  -0.0041 Z
+    Strength   :     0.0000035432
+    X: D(   20) --> V(    4) amplitude = -0.6990
+    X: D(   21) --> V(    5) amplitude =  0.7135
+
+ Excited state  15: excitation energy (eV) =        8.3493
+ Total energy for state  15:                  -231.59995429 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0012 X   0.0009 Y  -0.0007 Z
+    Strength   :     0.0000005507
+    X: D(   20) --> V(    5) amplitude =  0.9656
+
+ Excited state  16: excitation energy (eV) =        8.3740
+ Total energy for state  16:                  -231.59904767 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0080 X  -0.1542 Y  -0.0122 Z
+    Strength   :     0.0049219268
+    X: D(   20) --> V(    4) amplitude =  0.6815
+    X: D(   21) --> V(    5) amplitude =  0.6777
+
+ Excited state  17: excitation energy (eV) =        9.1704
+ Total energy for state  17:                  -231.56978181 au
+    Multiplicity: Singlet 
+    Trans. Mom.:  0.0004 X   0.0000 Y  -0.0001 Z
+    Strength   :     0.0000000349
+    X: D(   15) --> V(    1) amplitude = -0.5535
+    X: D(   15) --> V(    2) amplitude =  0.4261
+    X: D(   16) --> V(    1) amplitude =  0.4405
+    X: D(   16) --> V(    2) amplitude =  0.5577
+
+ Excited state  18: excitation energy (eV) =        9.2133
+ Total energy for state  18:                  -231.56820523 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0000 X   0.0000 Y   0.0000 Z
+    Strength   :     0.0000000002
+    X: D(   15) --> V(    1) amplitude =  0.4252
+    X: D(   15) --> V(    2) amplitude =  0.5241
+    X: D(   16) --> V(    1) amplitude =  0.5771
+    X: D(   16) --> V(    2) amplitude = -0.4343
+
+ Excited state  19: excitation energy (eV) =        9.2357
+ Total energy for state  19:                  -231.56738203 au
+    Multiplicity: Singlet 
+    Trans. Mom.:  0.0000 X   0.0000 Y   0.0001 Z
+    Strength   :     0.0000000007
+    X: D(   15) --> V(    1) amplitude =  0.7069
+    X: D(   16) --> V(    2) amplitude =  0.6961
+
+ Excited state  20: excitation energy (eV) =        9.2357
+ Total energy for state  20:                  -231.56737917 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0000 X   0.0000 Y  -0.0001 Z
+    Strength   :     0.0000000013
+    X: D(   15) --> V(    2) amplitude =  0.7258
+    X: D(   16) --> V(    1) amplitude = -0.6763
+
+ Excited state  21: excitation energy (eV) =        9.3560
+ Total energy for state  21:                  -231.56295960 au
+    Multiplicity: Singlet 
+    Trans. Mom.:  0.0002 X  -0.0000 Y  -0.0002 Z
+    Strength   :     0.0000000198
+    X: D(   20) --> V(    7) amplitude =  0.6018
+    X: D(   20) --> V(    8) amplitude =  0.3764
+    X: D(   21) --> V(    7) amplitude =  0.4382
+    X: D(   21) --> V(    8) amplitude = -0.5450
+
+ Excited state  22: excitation energy (eV) =        9.3849
+ Total energy for state  22:                  -231.56189853 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0000 X  -0.0000 Y   0.0001 Z
+    Strength   :     0.0000000026
+    X: D(   20) --> V(    7) amplitude = -0.4063
+    X: D(   20) --> V(    8) amplitude = -0.5754
+    X: D(   21) --> V(    7) amplitude =  0.5934
+    X: D(   21) --> V(    8) amplitude = -0.3687
+
+ Excited state  23: excitation energy (eV) =        9.3851
+ Total energy for state  23:                  -231.56189080 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0001 X   0.0000 Y  -0.0001 Z
+    Strength   :     0.0000000042
+    X: D(   20) --> V(    7) amplitude =  0.5493
+    X: D(   20) --> V(    8) amplitude = -0.4083
+    X: D(   21) --> V(    7) amplitude =  0.3646
+    X: D(   21) --> V(    8) amplitude =  0.6188
+
+ Excited state  24: excitation energy (eV) =        9.4299
+ Total energy for state  24:                  -231.56024514 au
+    Multiplicity: Singlet 
+    Trans. Mom.:  0.0004 X  -0.0000 Y  -0.0000 Z
+    Strength   :     0.0000000308
+    X: D(   19) --> V(    3) amplitude =  0.9753
+
+ Excited state  25: excitation energy (eV) =        9.4308
+ Total energy for state  25:                  -231.56021219 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0001 X  -0.0000 Y   0.0001 Z
+    Strength   :     0.0000000054
+    X: D(   18) --> V(    3) amplitude =  0.9752
+
+ Excited state  26: excitation energy (eV) =        9.4592
+ Total energy for state  26:                  -231.55916663 au
+    Multiplicity: Singlet 
+    Trans. Mom.:  0.0000 X  -0.0001 Y   0.0001 Z
+    Strength   :     0.0000000018
+    X: D(   20) --> V(    7) amplitude = -0.3955
+    X: D(   20) --> V(    8) amplitude =  0.5857
+    X: D(   21) --> V(    7) amplitude =  0.5522
+    X: D(   21) --> V(    8) amplitude =  0.4120
+
+ Excited state  27: excitation energy (eV) =        9.8726
+ Total energy for state  27:                  -231.54397672 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0001 X  -0.0000 Y   0.0000 Z
+    Strength   :     0.0000000031
+    X: D(   13) --> V(    2) amplitude = -0.2268
+    X: D(   14) --> V(    1) amplitude =  0.9695
+
+ Excited state  28: excitation energy (eV) =        9.8732
+ Total energy for state  28:                  -231.54395375 au
+    Multiplicity: Singlet 
+    Trans. Mom.:  0.0001 X  -0.0000 Y   0.0001 Z
+    Strength   :     0.0000000064
+    X: D(   13) --> V(    1) amplitude =  0.2276
+    X: D(   14) --> V(    2) amplitude =  0.9694
+
+ Excited state  29: excitation energy (eV) =        9.8965
+ Total energy for state  29:                  -231.54309691 au
+    Multiplicity: Singlet 
+    Trans. Mom.:  0.0022 X   0.0689 Y   0.0057 Z
+    Strength   :     0.0011590333
+    X: D(   17) --> V(    3) amplitude =  0.9990
+
+ Excited state  30: excitation energy (eV) =        9.9225
+ Total energy for state  30:                  -231.54214159 au
+    Multiplicity: Singlet 
+    Trans. Mom.: -0.0029 X  -0.0001 Y  -0.0004 Z
+    Strength   :     0.0000020440
+    X: D(   21) --> V(    9) amplitude =  0.9983
+
+ ---------------------------------------------------
+  SETman timing summary (seconds)
+  CPU time                32.53s
+  System time              0.00s
+  Wall time                5.51s
+
+ --------------------------------------------------------------
+
+                    Orbital Energies (a.u.)
+ --------------------------------------------------------------
+
+ Alpha MOs
+ -- Occupied --
+ -9.9204  -9.9203  -9.9203  -9.9201  -9.9201  -9.9201  -0.7658  -0.6656
+ -0.6656  -0.5354  -0.5354  -0.4647  -0.4057  -0.3954  -0.3718  -0.3718
+ -0.3228  -0.3013  -0.3013  -0.2242  -0.2242
+ -- Virtual --
+ -0.0352  -0.0351   0.0400   0.0826   0.0826   0.1066   0.1197   0.1198
+  0.1385   0.2525   0.2526   0.2638   0.2639   0.3405   0.3849   0.3910
+  0.3911   0.3977   0.4169   0.4405   0.4658   0.4659   0.4923   0.5079
+  0.5080   0.5677   0.5679   0.5884   0.5884   0.6265   0.6265   0.6375
+  0.6821   0.6822   0.6836   0.6987   0.7322   0.7323   0.7898   0.8462
+  0.9784   0.9785   1.0959   1.1814   1.1814   1.1860   1.2181   1.2183
+  1.2393   1.2394   1.4636   1.5705   1.5764   1.6021   1.6634   1.6678
+  1.6679   1.6819   1.6820   1.6861   1.6862   1.7554   1.7557   1.8561
+  1.8973   1.9004   1.9005   1.9033   1.9034   2.0489   2.0565   2.0629
+  2.0630   2.2129   2.2131   2.2184   2.2187   2.2612   2.2613   2.4611
+  2.5099   2.5101   2.5459   2.6341   2.6342   2.6353   2.7622   2.7623
+  2.7952   3.0164   3.0167   3.1407   3.5367
+ --------------------------------------------------------------
+
+          Ground-State Mulliken Net Atomic Charges
+
+     Atom                 Charge (a.u.)
+  ----------------------------------------
+      1 H                    -0.012486
+      2 C                     0.012291
+      3 C                     0.012507
+      4 H                    -0.012503
+      5 C                     0.012903
+      6 H                    -0.012699
+      7 C                     0.012315
+      8 H                    -0.012492
+      9 C                     0.012522
+     10 H                    -0.012537
+     11 C                     0.012835
+     12 H                    -0.012656
+  ----------------------------------------
+  Sum of atomic charges =     0.000000
+
+ -----------------------------------------------------------------
+                    Cartesian Multipole Moments
+ -----------------------------------------------------------------
+    Charge (ESU x 10^10)
+                 0.0000
+    Dipole Moment (Debye)
+         X      -0.0000      Y      -0.0001      Z      -0.0001
+       Tot       0.0001
+    Quadrupole Moments (Debye-Ang)
+        XX     -32.0931     XY      -0.4119     YY     -38.9380
+        XZ      -0.0322     YZ      -0.5360     ZZ     -32.1056
+    Octopole Moments (Debye-Ang^2)
+       XXX       2.7167    XXY       3.5668    XYY       1.1893
+       YYY      12.8999    XXZ      -5.4398    XYZ      -0.0521
+       YYZ      -6.4857    XZZ       0.8948    YZZ       3.3631
+       ZZZ     -16.3387
+    Hexadecapole Moments (Debye-Ang^3)
+      XXXX    -278.2386   XXXY       5.3214   XXYY     -62.6224
+      XYYY       8.2747   YYYY     -48.1809   XXXZ       0.9093
+      XXYZ       2.9863   XYYZ       0.5870   YYYZ      13.2358
+      XXZZ     -93.5883   XYZZ       1.7572   YYZZ     -63.4719
+      XZZZ       0.8958   YZZZ       8.8859   ZZZZ    -283.2137
+ -----------------------------------------------------------------
+ Total job time:  6.19s(wall), 35.58s(cpu) 
+ Thu Dec 17 21:44:43 2026
+
+        *************************************************************
+        *                                                           *
+        *  Thank you very much for using Q-Chem.  Have a nice day.  *
+        *                                                           *
+        *************************************************************
+
+

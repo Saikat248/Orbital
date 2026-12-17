@@ -34,12 +34,20 @@ done
 cmake_args=(-DCMAKE_BUILD_TYPE=Release)
 if [[ "$(uname -s)" == Linux ]]; then
     if [[ -z "$backend" ]]; then
-        if [[ "${XDG_SESSION_TYPE:-}" == wayland || -n "${WAYLAND_DISPLAY:-}" ]]; then
-            backend=wayland
-        else
-            backend=x11
-        fi
+        case "${XDG_SESSION_TYPE:-}" in
+            wayland) backend=wayland ;;
+            x11) backend=x11 ;;
+            *)
+                if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+                    backend=wayland
+                else
+                    backend=x11
+                fi
+                ;;
+        esac
     fi
+
+    printf 'Linux display backend: %s\n' "$backend"
 
     packages=(build-essential cmake pkg-config libgl1-mesa-dev libssh-dev)
     cmake_args+=(-DUSE_EXTERNAL_GLFW=OFF)

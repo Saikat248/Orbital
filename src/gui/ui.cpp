@@ -1,7 +1,7 @@
 #include "ui.h"
 
 #include "MoleculeTabs.h"
-#include "analysis/EnergyConvergencePanel.h"
+#include "analysis/TrajectoryPanel.h"
 #include "analysis/FrequencyPanel.h"
 #include "analysis/IrSpectrumPanel.h"
 #include "analysis/MolecularOrbitalsPanel.h"
@@ -107,7 +107,7 @@ void DrawToolbar(OrbViewWindow* view) {
         Tool{Rotation, ICON_FA_ROTATE "###rotation", "Left-drag to rotate; right-drag to pan", view && view->rotationMode && !view->selectionMode, [](OrbViewWindow& v) { v.ToggleRotation(); }},
         Tool{Label, ICON_FA_TAG "###labels", "Atom labels", view && view->showLabels, [](OrbViewWindow& v) { v.showLabels = !v.showLabels; }},
         Tool{Measurement, ICON_FA_RULER "###measurement", "Measurement\nPick 2 atoms for distance, 3 for angle, or 4 for dihedral\nDouble-click an atom to start over", view && view->measurementMode, [](OrbViewWindow& v) { v.ToggleMeasurement(); }},
-        Tool{Trajectory, ICON_FA_CHART_LINE "###energy", "Toggle energy convergence sidebar\nClick the plot to jump to a frame", view && view->CurrentAnalysisPanel() == AnalysisPanel::EnergyConvergence, [](OrbViewWindow& v) { v.ToggleEnergyPlot(); }},
+        Tool{Trajectory, ICON_FA_CHART_LINE "###trajectory", "Toggle trajectory sidebar\nClick a plot to jump to a frame", view && view->CurrentAnalysisPanel() == AnalysisPanel::Trajectory, [](OrbViewWindow& v) { v.ToggleTrajectoryPanel(); }},
         Tool{Analysis, ICON_FA_MICROSCOPE "###analysis", "Analysis", false, [](OrbViewWindow&) { ImGui::OpenPopup("Analysis"); }},
     };
 
@@ -131,8 +131,8 @@ void DrawToolbar(OrbViewWindow* view) {
         }
         ImGui::EndDisabled();
         if (view && ImGui::BeginPopup("Analysis")) {
-            if (ImGui::MenuItem("Energy Convergence", nullptr, view->CurrentAnalysisPanel() == AnalysisPanel::EnergyConvergence)) {
-                view->ToggleEnergyPlot();
+            if (ImGui::MenuItem("Trajectory", nullptr, view->CurrentAnalysisPanel() == AnalysisPanel::Trajectory)) {
+                view->ToggleTrajectoryPanel();
             }
             const bool showingFrequencies = view->CurrentAnalysisPanel() == AnalysisPanel::Frequency;
             if (ImGui::MenuItem("Frequency", nullptr, showingFrequencies)) {
@@ -307,8 +307,8 @@ void DrawMoleculeWorkspace(OrbViewWindow& view) {
                 ImGui::SeparatorText("UV/Vis Spectrum");
                 DrawUvVisSpectrumPanel(view);
             } else {
-                ImGui::SeparatorText("Energy Convergence");
-                if (const auto frame = DrawEnergyConvergencePanel(view.TrajectoryFrames(), view.CurrentFrame())) {
+                ImGui::SeparatorText("Trajectory");
+                if (const auto frame = DrawTrajectoryPanel(view.TrajectoryFrames(), view.CurrentFrame())) {
                     view.SetFrame(*frame);
                 }
             }

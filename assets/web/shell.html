@@ -58,8 +58,8 @@
 <body>
     <canvas id="canvas" aria-label="Orbital molecular workspace" oncontextmenu="event.preventDefault()"></canvas>
     <div id="status" role="status">Loading Orbital…</div>
-    <input id="molecule-file" type="file" accept=".xyz,.out,.cube,.cub" hidden>
     <dialog id="file-picker" aria-label="Open molecule">
+        <input id="molecule-file" type="file" accept=".xyz,.out,.cube,.cub" hidden>
         <form method="dialog">
             <button id="choose-molecule" type="button">Choose file…</button>
             <button>Cancel</button>
@@ -134,9 +134,15 @@
                     if (file) enqueueMoleculeFiles([file]);
                 };
 
-                // ImGui dispatches this after the browser's click event, so showPicker()
-                // may reject the lost user activation. Keep the explicit button click
-                // inside a browser-owned dialog to open the native picker reliably.
+                if (typeof moleculeFile.showPicker === 'function') {
+                    try {
+                        moleculeFile.showPicker();
+                        return;
+                    } catch (error) {
+                        if (error.name !== 'NotAllowedError') console.error(error);
+                    }
+                }
+                // Keep the fallback input inside the modal dialog so it is not inert.
                 filePicker.showModal();
             },
             async chooseExportDestination(filename, mimeType, extension) {

@@ -165,7 +165,10 @@
                     .map(item => item.getAsFile())
                     .filter(Boolean);
             }
-            if (files.length === 0) return;
+            if (files.length === 0) {
+                debugMoleculeImport('drop ignored: no files', Array.from(transfer?.types ?? []));
+                return;
+            }
             debugMoleculeImport('drop received', files.map(file => file.name));
             event.preventDefault();
             // Handle browser file drops before the GLFW canvas listener can stage them a second time.
@@ -174,7 +177,10 @@
             enqueueMoleculeFiles(files);
         }, true);
 
-        document.getElementById('choose-molecule').onclick = () => moleculeFile.click();
+        document.getElementById('choose-molecule').onclick = () => {
+            debugMoleculeImport('fallback choose clicked');
+            moleculeFile.click();
+        };
         moleculeFile.addEventListener('cancel', () => {
             if (filePicker.open) filePicker.close();
         });
@@ -231,14 +237,17 @@
                 if (typeof moleculeFile.showPicker === 'function') {
                     try {
                         moleculeFile.showPicker();
+                        debugMoleculeImport('showPicker invoked');
                         return;
                     } catch (error) {
+                        debugMoleculeImport('showPicker fallback', error.name, error.message);
                         if (error.name !== 'NotAllowedError') console.error(error);
                     }
                 }
                 // Move the input into the modal dialog only while open so it is neither inert nor trapped inside a closed dialog.
                 filePicker.append(moleculeFile);
                 filePicker.showModal();
+                debugMoleculeImport('fallback dialog opened');
             },
             async chooseExportDestination(filename, mimeType, extension) {
                 exportHandle = undefined;

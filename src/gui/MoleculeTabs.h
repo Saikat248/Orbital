@@ -13,6 +13,7 @@ public:
     void Setup();
     void Shutdown();
     bool Open(const std::string& path, std::string_view displayName = {});
+    bool PasteXyz(std::string text);
     OrbViewWindow* Active() const {
         return activeView && activeView->CurrentFileType() != MoleculeFileType::Unknown ? activeView : nullptr;
     }
@@ -26,6 +27,7 @@ private:
         std::string label;
     };
 
+    void Load(ParsedMolecule molecule, std::string path, std::string_view title);
     void AddTab(std::unique_ptr<OrbViewWindow> view, std::string_view title);
     void Select(OrbViewWindow* view);
     void Close(OrbViewWindow* view);

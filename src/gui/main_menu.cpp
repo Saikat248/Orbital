@@ -1,6 +1,7 @@
 #include "main_menu.h"
 
 #include "MoleculeTabs.h"
+#include "core/OptimizationInput.h"
 #include "imgui.h"
 #include "parser/MoleculeParser.h"
 #include "raylib.h"
@@ -16,6 +17,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -36,6 +38,69 @@ struct BrowserMoleculeSelection {
 std::vector<BrowserMoleculeSelection> browserMoleculeSelections;
 bool browserUndoAllowed = false;
 bool browserUndoRequested = false;
+MoleculeTabs* browserClipboardTabs = nullptr;
+std::optional<std::string> browserPastedCoordinates;
+bool browserDeckEditorActive = false;
+std::string browserPastedDeckText;
+std::string browserClipboardError;
+
+EM_JS(void, WriteBrowserMoleculeClipboard, (const char* text), {
+    const xyz = UTF8ToString(text);
+    if (!navigator.clipboard?.writeText) {
+        _OrbitalBrowserClipboardFailed(0);
+        return;
+    }
+    navigator.clipboard.writeText(xyz).catch(() => _OrbitalBrowserClipboardFailed(0));
+});
+
+EM_JS(void, InstallBrowserClipboardHandlers, (), {
+    function handlesClipboardEvent(event) {
+        return !event.defaultPrevented && event.clipboardData &&
+            !(event.target instanceof HTMLElement &&
+              (event.target.isContentEditable || event.target.closest('input, textarea, dialog[open]')));
+    }
+
+    function queuePaste(text, allowDeckEditor = false) {
+        // Clipboard text can be larger than the WebAssembly stack.
+        const size = lengthBytesUTF8(text) + 1;
+        const buffer = _malloc(size);
+        if (!buffer) {
+            _OrbitalBrowserClipboardFailed(1);
+            return false;
+        }
+        try {
+            stringToUTF8(text, buffer, size);
+            return _OrbitalBrowserPasteText(buffer, Number(allowDeckEditor)) !== 0;
+        } finally {
+            _free(buffer);
+        }
+    }
+
+    window.addEventListener('copy', event => {
+        if (!handlesClipboardEvent(event)) return;
+        const xyz = _OrbitalBrowserCopyCoordinates();
+        if (!xyz) return;
+        event.clipboardData.setData('text/plain', UTF8ToString(xyz));
+        event.preventDefault();
+    });
+
+    window.addEventListener('paste', event => {
+        if (!handlesClipboardEvent(event) || !event.clipboardData.types.includes('text/plain')) return;
+        if (queuePaste(event.clipboardData.getData('text/plain'), true)) event.preventDefault();
+    });
+
+    Module['readMoleculeClipboard'] = async () => {
+        try {
+            queuePaste(await navigator.clipboard.readText());
+        } catch {
+            _OrbitalBrowserClipboardFailed(1);
+        }
+    };
+});
+
+EM_JS(void, ReadBrowserMoleculeClipboard, (), {
+    Module['readMoleculeClipboard']();
+});
 
 enum class BrowserExportState { Idle, Choosing, Ready, Writing, Saved, Downloaded, Cancelled, Failed };
 BrowserExportState browserExportState = BrowserExportState::Idle;
@@ -220,6 +285,108 @@ OpenMoleculeDialog& MoleculePicker() {
     static OpenMoleculeDialog picker;
     return picker;
 }
+
+void CopyTextToClipboard(const char* text) {
+#ifdef __EMSCRIPTEN__
+    WriteBrowserMoleculeClipboard(text);
+#else
+    ImGui::SetClipboardText(text);
+#endif
+}
+
+void CopyMoleculeSelection(const OrbViewWindow& view) {
+    const auto xyz = view.SelectedCoordinatesXyz();
+    if (!xyz.empty()) CopyTextToClipboard(xyz.c_str());
+}
+
+struct OptimizationInputWindow {
+    bool open = false;
+    bool templateAvailable = false;
+    OptimizationProgram program = OptimizationProgram::Orca;
+    std::string source;
+    std::string input;
+    int editorRevision = 0;
+
+    static int EditText(ImGuiInputTextCallbackData* data) {
+        if (data->EventFlag == ImGuiInputTextFlags_CallbackResize) {
+            auto& text = *static_cast<std::string*>(data->UserData);
+            text.resize(data->BufTextLen);
+            data->Buf = text.data();
+            return 0;
+        }
+#ifdef __EMSCRIPTEN__
+        if (!browserPastedDeckText.empty()) {
+            // The browser delivers clipboard text through its paste event.
+            auto pasted = std::exchange(browserPastedDeckText, {});
+            std::erase(pasted, '\r');
+            const auto [start, end] = std::minmax(data->SelectionStart, data->SelectionEnd);
+            const int insertionPoint = start == end ? data->CursorPos : start;
+            if (start < end) data->DeleteChars(start, end - start);
+            data->InsertChars(insertionPoint, pasted.data(), pasted.data() + pasted.size());
+        }
+#endif
+        return 0;
+    }
+
+    void Open(OptimizationProgram chosenProgram, const MoleculeFrame& frame, int frameIndex,
+              const std::string& filePath) {
+        program = chosenProgram;
+        auto filename = std::filesystem::path(filePath).filename().u8string();
+        source.assign(filename.begin(), filename.end());
+        if (!source.empty()) source += " · ";
+        source += "Frame " + std::to_string(frameIndex + 1);
+        input = BuildOptimizationInput(program, frame.atoms, 0, 1);
+        templateAvailable = !input.empty();
+        ++editorRevision;
+        open = true;
+    }
+
+    void Draw() {
+#ifdef __EMSCRIPTEN__
+        browserDeckEditorActive = false;
+#endif
+        if (!open) return;
+        const char* title = program == OptimizationProgram::Orca
+            ? "ORCA optimization input###optimization-input"
+            : "Q-Chem optimization input###optimization-input";
+        ImGui::SetNextWindowSize({530.0f, 400.0f}, ImGuiCond_FirstUseEver);
+        if (ImGui::Begin(title, &open)) {
+            ImGui::TextUnformatted(source.c_str());
+            ImGui::BeginDisabled(input.empty());
+            if (ImGui::Button("Copy input")) CopyTextToClipboard(input.c_str());
+            ImGui::EndDisabled();
+            if (!templateAvailable && input.empty()) {
+                ImGui::TextWrapped("Could not generate input from this frame. Check its atom labels and coordinates.");
+            }
+
+            ImGui::PushID(editorRevision);
+            // rlImGui loads the built-in monospace font before Orbital loads Inter.
+            ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[0]);
+            ImGuiInputTextFlags flags = ImGuiInputTextFlags_CallbackResize;
+#ifdef __EMSCRIPTEN__
+            if (!browserPastedDeckText.empty()) flags |= ImGuiInputTextFlags_CallbackAlways;
+            auto& platform = ImGui::GetPlatformIO();
+            const auto getClipboard = platform.Platform_GetClipboardTextFn;
+            const auto setClipboard = platform.Platform_SetClipboardTextFn;
+            platform.Platform_GetClipboardTextFn = [](ImGuiContext*) -> const char* { return nullptr; };
+            platform.Platform_SetClipboardTextFn = [](ImGuiContext*, const char* text) { CopyTextToClipboard(text); };
+#endif
+            ImGui::InputTextMultiline("##input-deck", input.data(), input.capacity() + 1,
+                                      ImGui::GetContentRegionAvail(), flags, EditText, &input);
+#ifdef __EMSCRIPTEN__
+            platform.Platform_GetClipboardTextFn = getClipboard;
+            platform.Platform_SetClipboardTextFn = setClipboard;
+            browserDeckEditorActive = open && ImGui::IsItemActive();
+#endif
+            ImGui::PopFont();
+            ImGui::PopID();
+        }
+        ImGui::End();
+#ifdef __EMSCRIPTEN__
+        if (!browserDeckEditorActive) browserPastedDeckText.clear();
+#endif
+    }
+};
 
 struct ExportDialog {
     SceneExportFormat format = SceneExportFormat::Png;
@@ -514,6 +681,30 @@ extern "C" EMSCRIPTEN_KEEPALIVE int OrbitalBrowserRequestUndo() {
     return 1;
 }
 
+extern "C" EMSCRIPTEN_KEEPALIVE const char* OrbitalBrowserCopyCoordinates() {
+    const auto* view = browserClipboardTabs ? browserClipboardTabs->Active() : nullptr;
+    if (!view || !view->HasSelection()) return nullptr;
+    static std::string xyz;
+    xyz = view->SelectedCoordinatesXyz();
+    return xyz.c_str();
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE int OrbitalBrowserPasteText(const char* text, int allowDeckEditor) {
+    if (!text) return 0;
+    if (allowDeckEditor && browserDeckEditorActive) {
+        browserPastedDeckText = text;
+        return 1;
+    }
+    if (!browserClipboardTabs) return 0;
+    browserPastedCoordinates = text;
+    return 1;
+}
+
+extern "C" EMSCRIPTEN_KEEPALIVE void OrbitalBrowserClipboardFailed(int reading) {
+    browserClipboardError = reading ? "Could not read the clipboard. Try the paste shortcut."
+                                    : "Could not write to the clipboard. Try the copy shortcut.";
+}
+
 extern "C" EMSCRIPTEN_KEEPALIVE void OrbitalBrowserExportDestination(int result) {
     if (result > 0) browserExportState = BrowserExportState::Ready;
     else browserExportState = result == 0 ? BrowserExportState::Cancelled : BrowserExportState::Failed;
@@ -537,19 +728,40 @@ void OpenMoleculePicker([[maybe_unused]] const OrbViewWindow* view) {
 
 bool DrawMenus(MoleculeTabs& tabs) {
     static ExportDialog exportDialog;
+    static OptimizationInputWindow optimizationInput;
     auto& openDialog = MoleculePicker();
     static bool showDebugLog = false;
     static bool showCoordinates = false;
+    static std::string clipboardError;
     const auto& io = ImGui::GetIO();
     auto* view = tabs.Active();
     const bool exporting = view && view->IsExportPreviewActive();
-    const bool modalActive = exporting || tabs.IsClosingTab() || openDialog.IsActive();
+    const bool modalActive = exporting || tabs.IsClosingTab() || openDialog.IsActive() || !clipboardError.empty();
+    const auto pasteCoordinates = [&](std::string xyz) {
+        if (tabs.PasteXyz(std::move(xyz))) view = tabs.Active();
+        else clipboardError = "The clipboard does not contain valid XYZ coordinates.";
+    };
+    const auto pasteFromMenu = [&] {
 #ifdef __EMSCRIPTEN__
+        ReadBrowserMoleculeClipboard();
+#else
+        const char* text = ImGui::GetClipboardText();
+        pasteCoordinates(text ? text : "");
+#endif
+    };
+#ifdef __EMSCRIPTEN__
+    static const bool clipboardHandlersInstalled = (InstallBrowserClipboardHandlers(), true);
+    (void)clipboardHandlersInstalled;
     if (std::exchange(browserUndoRequested, false) && view && !io.WantTextInput && !modalActive)
         view->Undo();
     if (!modalActive) {
         openDialog.LoadBrowserSelections(tabs);
         view = tabs.Active();
+        if (browserPastedCoordinates && !io.WantTextInput) {
+            auto xyz = std::exchange(browserPastedCoordinates, std::nullopt);
+            pasteCoordinates(std::move(*xyz));
+        }
+        if (!browserClipboardError.empty()) clipboardError = std::exchange(browserClipboardError, {});
     }
 #else
     if (IsFileDropped()) {
@@ -562,16 +774,23 @@ bool DrawMenus(MoleculeTabs& tabs) {
         view = tabs.Active();
     }
 #endif
-    if (!io.WantTextInput && !modalActive && !openDialog.IsActive()) {
+    const bool shortcutsAllowed = !io.WantTextInput && !modalActive && !openDialog.IsActive() && clipboardError.empty();
+    if (shortcutsAllowed) {
         // ImGui maps the physical Command key to ImGuiMod_Ctrl on macOS.
         if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_O, ImGuiInputFlags_RouteGlobal))
             OpenMoleculePicker(view);
         if (view) {
 #ifndef __EMSCRIPTEN__
             if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_Z, ImGuiInputFlags_RouteGlobal)) view->Undo();
+            if (view->HasSelection() && ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_C, ImGuiInputFlags_RouteGlobal))
+                CopyMoleculeSelection(*view);
 #endif
             if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_R, ImGuiInputFlags_RouteGlobal)) view->Redo();
         }
+#ifndef __EMSCRIPTEN__
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_V, ImGuiInputFlags_RouteGlobal))
+            pasteFromMenu();
+#endif
     }
 
     bool exitRequested = false;
@@ -597,15 +816,18 @@ bool DrawMenus(MoleculeTabs& tabs) {
         exitRequested = ImGui::MenuItem("Exit");
         ImGui::EndMenu();
     }
-    if (ImGui::BeginMenu("Edit", view != nullptr)) {
+    if (ImGui::BeginMenu("Edit")) {
         const char* undoShortcut = io.ConfigMacOSXBehaviors ? "Cmd+Z" : "Ctrl+Z";
         const char* redoShortcut = io.ConfigMacOSXBehaviors ? "Cmd+R" : "Ctrl+R";
-        if (ImGui::MenuItem("Undo", undoShortcut, false, view->CanUndo())) view->Undo();
-        if (ImGui::MenuItem("Redo", redoShortcut, false, view->CanRedo())) view->Redo();
+        const char* copyShortcut = io.ConfigMacOSXBehaviors ? "Cmd+C" : "Ctrl+C";
+        const char* pasteShortcut = io.ConfigMacOSXBehaviors ? "Cmd+V" : "Ctrl+V";
+        if (ImGui::MenuItem("Undo", undoShortcut, false, view && view->CanUndo())) view->Undo();
+        if (ImGui::MenuItem("Redo", redoShortcut, false, view && view->CanRedo())) view->Redo();
         ImGui::Separator();
         ImGui::MenuItem("Cut", nullptr, false, false);
-        ImGui::MenuItem("Copy", nullptr, false, false);
-        ImGui::MenuItem("Paste", nullptr, false, false);
+        if (ImGui::MenuItem("Copy", copyShortcut, false, shortcutsAllowed && view && view->HasSelection()))
+            CopyMoleculeSelection(*view);
+        if (ImGui::MenuItem("Paste", pasteShortcut, false, shortcutsAllowed)) pasteFromMenu();
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("View", view != nullptr)) {
@@ -645,7 +867,16 @@ bool DrawMenus(MoleculeTabs& tabs) {
     if (ImGui::BeginMenu("Extension")) {
         if (ImGui::MenuItem("Coordinates...", nullptr, false, view != nullptr && !view->DisplayedCoordinatesXyz().empty()))
             showCoordinates = true;
-        ImGui::MenuItem("Q-Chem", nullptr, false, false);
+        const int frameIndex = view ? view->CurrentFrame() : -1;
+        const MoleculeFrame* frame = frameIndex >= 0 ? &view->TrajectoryFrames()[frameIndex] : nullptr;
+        for (const auto program : {OptimizationProgram::QChem, OptimizationProgram::Orca}) {
+            const char* name = program == OptimizationProgram::Orca ? "ORCA" : "Q-Chem";
+            if (ImGui::BeginMenu(name, frame && !frame->atoms.empty())) {
+                if (ImGui::MenuItem("Input"))
+                    optimizationInput.Open(program, *frame, frameIndex, view->CurrentFilePath());
+                ImGui::EndMenu();
+            }
+        }
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("About")) {
@@ -658,6 +889,18 @@ bool DrawMenus(MoleculeTabs& tabs) {
     }
     if (view) exportDialog.Draw(*view);
     openDialog.Draw(tabs);
+    if (!clipboardError.empty()) {
+        ImGui::OpenPopup("Clipboard");
+        if (ImGui::BeginPopupModal("Clipboard", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+            ImGui::TextUnformatted(clipboardError.c_str());
+            if (ImGui::Button("Close")) {
+                clipboardError.clear();
+                ImGui::CloseCurrentPopup();
+            }
+            ImGui::EndPopup();
+        }
+    }
+    optimizationInput.Draw();
 #ifdef ORBITAL_HAS_SFTP
     UpdateRemoteMoleculePanel(tabs, !tabs.IsClosingTab() && !openDialog.IsActive() &&
                               (!tabs.Active() || !tabs.Active()->IsExportPreviewActive()));
@@ -666,6 +909,8 @@ bool DrawMenus(MoleculeTabs& tabs) {
 #ifdef __EMSCRIPTEN__
     browserUndoAllowed = view && !io.WantTextInput && !view->IsExportPreviewActive() &&
                          !tabs.IsClosingTab() && !openDialog.IsActive();
+    browserClipboardTabs = !io.WantTextInput && (!view || !view->IsExportPreviewActive()) &&
+        !tabs.IsClosingTab() && !openDialog.IsActive() && clipboardError.empty() ? &tabs : nullptr;
 #endif
     if (showDebugLog) {
         ImGui::SetNextWindowSize({360.0f, 140.0f}, ImGuiCond_FirstUseEver);

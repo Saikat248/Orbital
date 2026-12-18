@@ -15,6 +15,7 @@ MoleculeTrajectory ReadTrajectory(std::istream& file) {
         if (line.find_first_not_of(" \t\r") == std::string::npos) continue;
         int numAtoms = 0;
         std::istringstream countField(line);
+        countField.imbue(file.getloc());
         if (!(countField >> numAtoms) || numAtoms <= 0 || !(countField >> std::ws).eof()) return {};
 
         // Read comment line and extract energy
@@ -32,6 +33,7 @@ MoleculeTrajectory ReadTrajectory(std::istream& file) {
         // Read atoms
         std::vector<Atom> atoms;
         std::istringstream atomFields;
+        atomFields.imbue(file.getloc());
         for (int i = 0; i < numAtoms; ++i) {
             Atom atom{};
             if (!std::getline(file, line)) return {};

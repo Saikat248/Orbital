@@ -22,6 +22,7 @@ add_library(orbital_core STATIC
     src/core/MoleculeGeometry.cpp
     src/core/MoleculeSelection.cpp
     src/core/Measurement.cpp
+    src/core/OptimizationInput.cpp
     src/core/OrbitalGrid.cpp
     src/core/VibrationPlayback.cpp
     src/parser/MoleculeParser.cpp
@@ -200,6 +201,18 @@ if(BUILD_TESTING)
     add_test(NAME molecule_parser COMMAND molecule_parser_test
         "${orbital_sample_trajectory}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/trajectory.xyz")
+    add_executable(molecule_geometry_test tests/molecule_geometry.cpp)
+    target_link_libraries(molecule_geometry_test PRIVATE orbital_core)
+    set_target_properties(molecule_geometry_test PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME molecule_geometry COMMAND molecule_geometry_test)
+    add_executable(molecule_selection_test tests/molecule_selection.cpp)
+    target_link_libraries(molecule_selection_test PRIVATE orbital_core)
+    set_target_properties(molecule_selection_test PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME molecule_selection COMMAND molecule_selection_test)
+    add_executable(optimization_input_test tests/optimization_input.cpp)
+    target_link_libraries(optimization_input_test PRIVATE orbital_core)
+    set_target_properties(optimization_input_test PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME optimization_input COMMAND optimization_input_test)
     add_executable(vibration_playback_test tests/vibration_playback.cpp)
     target_link_libraries(vibration_playback_test PRIVATE orbital_core)
     set_target_properties(vibration_playback_test PROPERTIES CXX_EXTENSIONS OFF)

@@ -41,9 +41,11 @@ public:
     void SetFrame(int frame);
     int CurrentFrame() const { return currentFrame; }
     const std::vector<MoleculeFrame>& TrajectoryFrames() const { return trajectory.frames; }
-    bool OpenMolecule(const std::string& path);
+    void LoadMolecule(ParsedMolecule molecule, std::string path);
     const std::string& CurrentFilePath() const { return filePath; }
     std::string DisplayedCoordinatesXyz() const;
+    bool HasSelection() const { return !selection.Empty(); }
+    std::string SelectedCoordinatesXyz() const;
     std::span<const Atom> VisibleAtoms() const { return DisplayedAtoms(); }
     MoleculeFileType CurrentFileType() const { return fileType; }
     const std::string& CurrentFileVersion() const { return fileVersion; }

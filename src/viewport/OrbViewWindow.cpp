@@ -2,7 +2,6 @@
 
 #include "MouseControl.h"
 #include "core/MoleculeGeometry.h"
-#include "parser/MoleculeParser.h"
 #include "rendering/BallAndStickRender.h"
 #include "rendering/Geometry.h"
 #include "imgui.h"
@@ -20,11 +19,19 @@
 #include <cstring>
 #include <filesystem>
 #include <limits>
+#include <locale>
 #include <utility>
 
 OrbViewWindow::OrbViewWindow(ShaderAssets& sharedAssets) : assets(sharedAssets) {}
 
 namespace {
+void WriteAtomCoordinates(std::ostream& xyz, std::span<const Atom> atoms) {
+    for (const Atom& atom : atoms) {
+        xyz << atom.type << ' ' << std::setw(12) << atom.x << ' ' << std::setw(12) << atom.y
+            << ' ' << std::setw(12) << atom.z << '\n';
+    }
+}
+
 struct SavedViewSettings {
     MoleculeStyle moleculeStyle = MoleculeStyle::Default;
     int displayType = 0;
@@ -191,9 +198,19 @@ std::string OrbViewWindow::DisplayedCoordinatesXyz() const {
     if (currentFrame >= 0 && trajectory.frames.size() > 1)
         xyz << " | frame " << currentFrame + 1;
     xyz << '\n' << std::fixed << std::setprecision(5);
-    for (const Atom& atom : atoms)
-        xyz << atom.type << ' ' << std::setw(12) << atom.x << ' ' << std::setw(12) << atom.y
-            << ' ' << std::setw(12) << atom.z << '\n';
+    WriteAtomCoordinates(xyz, atoms);
+    return xyz.str();
+}
+
+std::string OrbViewWindow::SelectedCoordinatesXyz() const {
+    if (!HasSelection()) return {};
+    const auto atoms = selection.CopyAtoms(DisplayedAtoms(), CurrentBonds());
+    if (atoms.empty()) return {};
+
+    std::ostringstream xyz;
+    xyz.imbue(std::locale::classic());
+    xyz << atoms.size() << "\nOrbital selection\n" << std::setprecision(std::numeric_limits<float>::max_digits10);
+    WriteAtomCoordinates(xyz, atoms);
     return xyz.str();
 }
 
@@ -250,23 +267,20 @@ void OrbViewWindow::HideOrbitalSurface() {
     exportBoundsDirty = true;
 }
 
-bool OrbViewWindow::OpenMolecule(const std::string& path) {
-    auto loaded = ParseMoleculeFile(path);
-    if (!loaded) return false;
-
+void OrbViewWindow::LoadMolecule(ParsedMolecule molecule, std::string path) {
     batchedMoleculeRenderer.Invalidate();
     HideOrbitalSurface();
     orbitalSurfaces.clear();
     cubeSurface.mesh.Unload();
     cubeSurface.maximum = cubeSurface.cutoff = 0.0f;
-    cubeGrid = std::move(loaded->cube);
+    cubeGrid = std::move(molecule.cube);
     if (cubeGrid) cubeSurface.Load(*cubeGrid, 0.0f, assets.shinyShader);
-    filePath = path;
-    fileType = loaded->type;
-    fileVersion = std::move(loaded->version);
+    filePath = std::move(path);
+    fileType = molecule.type;
+    fileVersion = std::move(molecule.version);
     currentFrame = -1;
-    trajectory = std::move(loaded->trajectory);
-    analysis.Load(std::move(loaded->analysis));
+    trajectory = std::move(molecule.trajectory);
+    analysis.Load(std::move(molecule.analysis));
     showingAnalysisGeometry = false;
     analysisBonds.clear();
     editedBonds.clear();
@@ -289,7 +303,6 @@ bool OrbViewWindow::OpenMolecule(const std::string& path) {
     const float initialDistance = std::max(6.0f, (radius + 0.8f) * 3.0f);
     Camera.position = Vector3Add(com, {0.0f, 0.0f, initialDistance});
     maxZoomDistance = std::max(50.0f, initialDistance * 3.0f);
-    return true;
 }
 
 void OrbViewWindow::SetFrame(int frame) {
@@ -311,8 +324,8 @@ void OrbViewWindow::RefreshGeometry(bool resetMeasurement) {
     const auto& atoms = CurrentAtoms();
     const auto center = CenterOfMolecule(atoms);
     com = {center.x, center.y, center.z};
-    if (showingAnalysisGeometry) CalculateBonds(atoms, analysisBonds, 0.5f);
-    else if (!editedBonds.contains(currentFrame)) CalculateBonds(atoms, inferredBonds, 0.5f);
+    if (showingAnalysisGeometry) CalculateBonds(atoms, analysisBonds);
+    else if (!editedBonds.contains(currentFrame)) CalculateBonds(atoms, inferredBonds);
     selection.Clear();
     selectionGesture.reset();
     lastMeasuredAtom.reset();

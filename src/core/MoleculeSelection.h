@@ -26,6 +26,7 @@ public:
     std::optional<MoleculeItem> ClickedItem() const { return clickedItem; }
     bool Empty() const;
     bool IsHighlighted(MoleculeItemKind kind, std::size_t index) const;
+    std::vector<Atom> CopyAtoms(std::span<const Atom> atoms, std::span<const Bond> bonds) const;
     void DeleteFrom(std::vector<Atom>& atoms, std::vector<Bond>& bonds) const;
 
 private:

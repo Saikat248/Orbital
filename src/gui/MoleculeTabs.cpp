@@ -1,10 +1,14 @@
 #include "MoleculeTabs.h"
 
 #include "imgui.h"
+#include "parser/MoleculeParser.h"
+#include "parser/XyzParser.h"
 
 #include <algorithm>
 #include <filesystem>
 #include <iterator>
+#include <locale>
+#include <sstream>
 #include <utility>
 
 namespace {
@@ -35,22 +39,36 @@ void MoleculeTabs::Shutdown() {
 }
 
 bool MoleculeTabs::Open(const std::string& path, std::string_view displayName) {
+    auto molecule = ParseMoleculeFile(path);
+    if (!molecule) return false;
     const auto localName = std::filesystem::path(path).filename().u8string();
     const auto filename = displayName.empty()
         ? std::string_view(reinterpret_cast<const char*>(localName.data()), localName.size()) : displayName;
+    Load(std::move(*molecule), path, filename);
+    return true;
+}
 
+bool MoleculeTabs::PasteXyz(std::string text) {
+    std::istringstream input(std::move(text));
+    input.imbue(std::locale::classic());
+    auto molecule = ParseXyz(input);
+    if (!molecule) return false;
+    Load(std::move(*molecule), {}, "Untitled");
+    return true;
+}
+
+void MoleculeTabs::Load(ParsedMolecule molecule, std::string path, std::string_view title) {
     if (activeView && !Active()) {
-        if (!activeView->OpenMolecule(path)) return false;
+        activeView->LoadMolecule(std::move(molecule), std::move(path));
         const auto tab = std::ranges::find_if(tabs, [this](const Tab& entry) { return entry.view.get() == activeView; });
-        tab->label = TabLabel(filename, tab->id);
-        return true;
+        tab->label = TabLabel(title, tab->id);
+        return;
     }
 
     auto view = std::make_unique<OrbViewWindow>(assets);
     view->Setup();
-    if (!view->OpenMolecule(path)) return false;
-    AddTab(std::move(view), filename);
-    return true;
+    view->LoadMolecule(std::move(molecule), std::move(path));
+    AddTab(std::move(view), title);
 }
 
 void MoleculeTabs::AddTab(std::unique_ptr<OrbViewWindow> view, std::string_view title) {

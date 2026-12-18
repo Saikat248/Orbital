@@ -88,6 +88,24 @@ bool MoleculeSelection::IsHighlighted(MoleculeItemKind kind, std::size_t index) 
     return Contains(selectedBonds, index) || Contains(connectedBonds, index);
 }
 
+std::vector<Atom> MoleculeSelection::CopyAtoms(std::span<const Atom> atoms, std::span<const Bond> bonds) const {
+    std::vector<bool> included(atoms.size());
+    for (std::size_t i = 0; i < atoms.size(); ++i) {
+        included[i] = IsHighlighted(MoleculeItemKind::Atom, i);
+    }
+    for (std::size_t i = 0; i < bonds.size(); ++i) {
+        if (!IsHighlighted(MoleculeItemKind::Bond, i)) continue;
+        included[bonds[i].atom1] = true;
+        included[bonds[i].atom2] = true;
+    }
+
+    std::vector<Atom> copied;
+    for (std::size_t i = 0; i < atoms.size(); ++i) {
+        if (included[i]) copied.push_back(atoms[i]);
+    }
+    return copied;
+}
+
 void MoleculeSelection::DeleteFrom(std::vector<Atom>& atoms, std::vector<Bond>& bonds) const {
     std::vector<int> remapped(atoms.size(), -1);
     std::size_t atomCount = 0;

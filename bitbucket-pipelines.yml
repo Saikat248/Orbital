@@ -7,6 +7,6 @@ pipelines:
           clone:
             enabled: false
           script:
-            - git clone --bare git@bitbucket.org:Saikat248/orbital.git
+            - git clone --bare git@ssh.bitbucket.org:Saikat248/orbital.git
             - cd orbital.git
             - git push --mirror git@github.com:Saikat248/Orbital.git

@@ -8,5 +8,5 @@ pipelines:
             enabled: false
           script:
             - git clone --bare git@bitbucket.org:Saikat248/orbital.git
-            - cd RepoName.git
+            - cd orbital.git
             - git push --mirror git@github.com:Saikat248/Orbital.git

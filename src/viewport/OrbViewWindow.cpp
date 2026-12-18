@@ -26,8 +26,11 @@ OrbViewWindow::OrbViewWindow(ShaderAssets& sharedAssets) : assets(sharedAssets) 
 
 namespace {
 void WriteAtomCoordinates(std::ostream& xyz, std::span<const Atom> atoms) {
+    int labelWidth = 3;
+    for (const Atom& atom : atoms) labelWidth = std::max(labelWidth, static_cast<int>(atom.type.size()));
     for (const Atom& atom : atoms) {
-        xyz << atom.type << ' ' << std::setw(12) << atom.x << ' ' << std::setw(12) << atom.y
+        xyz << std::left << std::setw(labelWidth) << atom.type << std::right
+            << ' ' << std::setw(12) << atom.x << ' ' << std::setw(12) << atom.y
             << ' ' << std::setw(12) << atom.z << '\n';
     }
 }
@@ -192,12 +195,8 @@ std::string OrbViewWindow::DisplayedCoordinatesXyz() const {
     if (atoms.empty()) return {};
 
     std::ostringstream xyz;
-    xyz << atoms.size() << '\n';
-    const auto filename = std::filesystem::path(filePath).filename().string();
-    xyz << (filename.empty() ? "Orbital coordinates" : filename);
-    if (currentFrame >= 0 && trajectory.frames.size() > 1)
-        xyz << " | frame " << currentFrame + 1;
-    xyz << '\n' << std::fixed << std::setprecision(5);
+    xyz.imbue(std::locale::classic());
+    xyz << atoms.size() << "\nXYZ coordinate from Orbital\n" << std::fixed << std::setprecision(5);
     WriteAtomCoordinates(xyz, atoms);
     return xyz.str();
 }

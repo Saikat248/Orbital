@@ -29,6 +29,8 @@
 #endif
 
 namespace {
+struct EditableTextWindow;
+
 #ifdef __EMSCRIPTEN__
 struct BrowserMoleculeSelection {
     std::string path;
@@ -40,8 +42,7 @@ bool browserUndoAllowed = false;
 bool browserUndoRequested = false;
 MoleculeTabs* browserClipboardTabs = nullptr;
 std::optional<std::string> browserPastedCoordinates;
-bool browserDeckEditorActive = false;
-std::string browserPastedDeckText;
+EditableTextWindow* browserTextEditor = nullptr;
 std::string browserClipboardError;
 
 EM_JS(void, WriteBrowserMoleculeClipboard, (const char* text), {
@@ -60,7 +61,7 @@ EM_JS(void, InstallBrowserClipboardHandlers, (), {
               (event.target.isContentEditable || event.target.closest('input, textarea, dialog[open]')));
     }
 
-    function queuePaste(text, allowDeckEditor = false) {
+    function queuePaste(text, allowTextEditor = false) {
         // Clipboard text can be larger than the WebAssembly stack.
         const size = lengthBytesUTF8(text) + 1;
         const buffer = _malloc(size);
@@ -70,7 +71,7 @@ EM_JS(void, InstallBrowserClipboardHandlers, (), {
         }
         try {
             stringToUTF8(text, buffer, size);
-            return _OrbitalBrowserPasteText(buffer, Number(allowDeckEditor)) !== 0;
+            return _OrbitalBrowserPasteText(buffer, Number(allowTextEditor)) !== 0;
         } finally {
             _free(buffer);
         }
@@ -299,25 +300,29 @@ void CopyMoleculeSelection(const OrbViewWindow& view) {
     if (!xyz.empty()) CopyTextToClipboard(xyz.c_str());
 }
 
-struct OptimizationInputWindow {
+struct EditableTextWindow {
     bool open = false;
+    bool focusRequested = false;
     bool templateAvailable = false;
-    OptimizationProgram program = OptimizationProgram::Orca;
-    std::string source;
+    const char* title = "";
+    std::string caption;
     std::string input;
     int editorRevision = 0;
+#ifdef __EMSCRIPTEN__
+    std::string pastedText;
+#endif
 
     static int EditText(ImGuiInputTextCallbackData* data) {
+        auto& editor = *static_cast<EditableTextWindow*>(data->UserData);
         if (data->EventFlag == ImGuiInputTextFlags_CallbackResize) {
-            auto& text = *static_cast<std::string*>(data->UserData);
-            text.resize(data->BufTextLen);
-            data->Buf = text.data();
+            editor.input.resize(data->BufTextLen);
+            data->Buf = editor.input.data();
             return 0;
         }
 #ifdef __EMSCRIPTEN__
-        if (!browserPastedDeckText.empty()) {
+        if (!editor.pastedText.empty()) {
             // The browser delivers clipboard text through its paste event.
-            auto pasted = std::exchange(browserPastedDeckText, {});
+            auto pasted = std::exchange(editor.pastedText, {});
             std::erase(pasted, '\r');
             const auto [start, end] = std::minmax(data->SelectionStart, data->SelectionEnd);
             const int insertionPoint = start == end ? data->CursorPos : start;
@@ -328,32 +333,27 @@ struct OptimizationInputWindow {
         return 0;
     }
 
-    void Open(OptimizationProgram chosenProgram, const MoleculeFrame& frame, int frameIndex,
-              const std::string& filePath) {
-        program = chosenProgram;
-        auto filename = std::filesystem::path(filePath).filename().u8string();
-        source.assign(filename.begin(), filename.end());
-        if (!source.empty()) source += " · ";
-        source += "Frame " + std::to_string(frameIndex + 1);
-        input = BuildOptimizationInput(program, frame.atoms, 0, 1);
+    void Open(const char* windowTitle, std::string description, std::string text) {
+        title = windowTitle;
+        caption = std::move(description);
+        input = std::move(text);
         templateAvailable = !input.empty();
         ++editorRevision;
         open = true;
+        focusRequested = true;
+#ifdef __EMSCRIPTEN__
+        pastedText.clear();
+#endif
     }
 
-    void Draw() {
-#ifdef __EMSCRIPTEN__
-        browserDeckEditorActive = false;
-#endif
+    void Draw(const char* copyLabel) {
         if (!open) return;
-        const char* title = program == OptimizationProgram::Orca
-            ? "ORCA optimization input###optimization-input"
-            : "Q-Chem optimization input###optimization-input";
+        if (std::exchange(focusRequested, false)) ImGui::SetNextWindowFocus();
         ImGui::SetNextWindowSize({530.0f, 400.0f}, ImGuiCond_FirstUseEver);
         if (ImGui::Begin(title, &open)) {
-            ImGui::TextUnformatted(source.c_str());
+            ImGui::TextUnformatted(caption.c_str());
             ImGui::BeginDisabled(input.empty());
-            if (ImGui::Button("Copy input")) CopyTextToClipboard(input.c_str());
+            if (ImGui::Button(copyLabel)) CopyTextToClipboard(input.c_str());
             ImGui::EndDisabled();
             if (!templateAvailable && input.empty()) {
                 ImGui::TextWrapped("Could not generate input from this frame. Check its atom labels and coordinates.");
@@ -364,26 +364,26 @@ struct OptimizationInputWindow {
             ImGui::PushFont(ImGui::GetIO().Fonts->Fonts[0]);
             ImGuiInputTextFlags flags = ImGuiInputTextFlags_CallbackResize;
 #ifdef __EMSCRIPTEN__
-            if (!browserPastedDeckText.empty()) flags |= ImGuiInputTextFlags_CallbackAlways;
+            if (!pastedText.empty()) flags |= ImGuiInputTextFlags_CallbackAlways;
             auto& platform = ImGui::GetPlatformIO();
             const auto getClipboard = platform.Platform_GetClipboardTextFn;
             const auto setClipboard = platform.Platform_SetClipboardTextFn;
             platform.Platform_GetClipboardTextFn = [](ImGuiContext*) -> const char* { return nullptr; };
             platform.Platform_SetClipboardTextFn = [](ImGuiContext*, const char* text) { CopyTextToClipboard(text); };
 #endif
-            ImGui::InputTextMultiline("##input-deck", input.data(), input.capacity() + 1,
-                                      ImGui::GetContentRegionAvail(), flags, EditText, &input);
+            ImGui::InputTextMultiline("##text-editor", input.data(), input.capacity() + 1,
+                                      ImGui::GetContentRegionAvail(), flags, EditText, this);
 #ifdef __EMSCRIPTEN__
             platform.Platform_GetClipboardTextFn = getClipboard;
             platform.Platform_SetClipboardTextFn = setClipboard;
-            browserDeckEditorActive = open && ImGui::IsItemActive();
+            if (open && ImGui::IsItemActive()) browserTextEditor = this;
 #endif
             ImGui::PopFont();
             ImGui::PopID();
         }
         ImGui::End();
 #ifdef __EMSCRIPTEN__
-        if (!browserDeckEditorActive) browserPastedDeckText.clear();
+        if (browserTextEditor != this) pastedText.clear();
 #endif
     }
 };
@@ -689,10 +689,10 @@ extern "C" EMSCRIPTEN_KEEPALIVE const char* OrbitalBrowserCopyCoordinates() {
     return xyz.c_str();
 }
 
-extern "C" EMSCRIPTEN_KEEPALIVE int OrbitalBrowserPasteText(const char* text, int allowDeckEditor) {
+extern "C" EMSCRIPTEN_KEEPALIVE int OrbitalBrowserPasteText(const char* text, int allowTextEditor) {
     if (!text) return 0;
-    if (allowDeckEditor && browserDeckEditorActive) {
-        browserPastedDeckText = text;
+    if (allowTextEditor && browserTextEditor) {
+        browserTextEditor->pastedText = text;
         return 1;
     }
     if (!browserClipboardTabs) return 0;
@@ -728,10 +728,10 @@ void OpenMoleculePicker([[maybe_unused]] const OrbViewWindow* view) {
 
 bool DrawMenus(MoleculeTabs& tabs) {
     static ExportDialog exportDialog;
-    static OptimizationInputWindow optimizationInput;
+    static EditableTextWindow optimizationInput;
+    static EditableTextWindow coordinates;
     auto& openDialog = MoleculePicker();
     static bool showDebugLog = false;
-    static bool showCoordinates = false;
     static std::string clipboardError;
     const auto& io = ImGui::GetIO();
     auto* view = tabs.Active();
@@ -865,15 +865,25 @@ bool DrawMenus(MoleculeTabs& tabs) {
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Extension")) {
-        if (ImGui::MenuItem("Coordinates...", nullptr, false, view != nullptr && !view->DisplayedCoordinatesXyz().empty()))
-            showCoordinates = true;
+        if (ImGui::MenuItem("Coordinates...", nullptr, false, view && !view->VisibleAtoms().empty()))
+            coordinates.Open("Molecular coordinates", "XYZ format · coordinates in ångströms",
+                             view->DisplayedCoordinatesXyz());
         const int frameIndex = view ? view->CurrentFrame() : -1;
         const MoleculeFrame* frame = frameIndex >= 0 ? &view->TrajectoryFrames()[frameIndex] : nullptr;
         for (const auto program : {OptimizationProgram::QChem, OptimizationProgram::Orca}) {
             const char* name = program == OptimizationProgram::Orca ? "ORCA" : "Q-Chem";
             if (ImGui::BeginMenu(name, frame && !frame->atoms.empty())) {
-                if (ImGui::MenuItem("Input"))
-                    optimizationInput.Open(program, *frame, frameIndex, view->CurrentFilePath());
+                if (ImGui::MenuItem("Input")) {
+                    const char* title = program == OptimizationProgram::Orca
+                        ? "ORCA optimization input###optimization-input"
+                        : "Q-Chem optimization input###optimization-input";
+                    const auto filename = std::filesystem::path(view->CurrentFilePath()).filename().u8string();
+                    std::string source(filename.begin(), filename.end());
+                    if (!source.empty()) source += " · ";
+                    source += "Frame " + std::to_string(frameIndex + 1);
+                    optimizationInput.Open(title, std::move(source),
+                                           BuildOptimizationInput(program, frame->atoms, 0, 1));
+                }
                 ImGui::EndMenu();
             }
         }
@@ -900,16 +910,20 @@ bool DrawMenus(MoleculeTabs& tabs) {
             ImGui::EndPopup();
         }
     }
-    optimizationInput.Draw();
+#ifdef __EMSCRIPTEN__
+    browserTextEditor = nullptr;
+#endif
+    optimizationInput.Draw("Copy input");
+    coordinates.Draw("Copy coordinates");
 #ifdef ORBITAL_HAS_SFTP
     UpdateRemoteMoleculePanel(tabs, !tabs.IsClosingTab() && !openDialog.IsActive() &&
                               (!tabs.Active() || !tabs.Active()->IsExportPreviewActive()));
 #endif
     view = tabs.Active();
 #ifdef __EMSCRIPTEN__
-    browserUndoAllowed = view && !io.WantTextInput && !view->IsExportPreviewActive() &&
+    browserUndoAllowed = view && !browserTextEditor && !io.WantTextInput && !view->IsExportPreviewActive() &&
                          !tabs.IsClosingTab() && !openDialog.IsActive();
-    browserClipboardTabs = !io.WantTextInput && (!view || !view->IsExportPreviewActive()) &&
+    browserClipboardTabs = !browserTextEditor && !io.WantTextInput && (!view || !view->IsExportPreviewActive()) &&
         !tabs.IsClosingTab() && !openDialog.IsActive() && clipboardError.empty() ? &tabs : nullptr;
 #endif
     if (showDebugLog) {
@@ -925,47 +939,6 @@ bool DrawMenus(MoleculeTabs& tabs) {
                 const auto& version = view->CurrentFileVersion();
                 ImGui::Text("%s version: %s", program, version.empty() ? "Unavailable" : version.c_str());
             }
-        }
-        ImGui::End();
-    }
-    if (showCoordinates) {
-        ImGui::SetNextWindowSize({440.0f, 420.0f}, ImGuiCond_FirstUseEver);
-        if (ImGui::Begin("Molecular coordinates", &showCoordinates)) {
-            view = tabs.Active();
-            std::string xyz = view ? view->DisplayedCoordinatesXyz() : std::string{};
-            ImGui::TextDisabled("XYZ format · coordinates in ångströms");
-            if (ImGui::Button("Copy coordinates")) ImGui::SetClipboardText(xyz.c_str());
-            ImGui::SameLine();
-            const auto newlineCount = static_cast<std::size_t>(std::count(xyz.begin(), xyz.end(), '\n'));
-            ImGui::TextDisabled("%zu atoms", !xyz.empty() && newlineCount >= 2 ? newlineCount - 2 : 0);
-            ImGui::Separator();
-            if (ImGui::BeginChild("##xyz-coordinates", ImGui::GetContentRegionAvail(), ImGuiChildFlags_Borders)) {
-                if (view) {
-                    ImGui::Text("%zu", view->VisibleAtoms().size());
-                    const std::string filename = std::filesystem::path(view->CurrentFilePath()).filename().string();
-                    ImGui::TextUnformatted(filename.empty() ? "Orbital coordinates" : filename.c_str());
-                    const float rowHeight = ImGui::GetTextLineHeightWithSpacing();
-                    const float regionWidth = ImGui::GetContentRegionAvail().x;
-                    const float columnWidth = std::max(60.0f, (regionWidth - 130.0f) / 3.0f);
-                    const float rightEdge = ImGui::GetCursorPosX() + regionWidth;
-                    const float firstColumnX = rightEdge - columnWidth * 3.0f;
-                    for (std::size_t i = 0; i < view->VisibleAtoms().size(); ++i) {
-                        const Atom& atom = view->VisibleAtoms()[i];
-                        const float rowY = ImGui::GetCursorPosY();
-                        ImGui::TextUnformatted(atom.type.c_str());
-                        const float values[] = {atom.x, atom.y, atom.z};
-                        for (int column = 0; column < 3; ++column) {
-                            const std::string value = TextFormat("%.5f", values[column]);
-                            const float left = firstColumnX + columnWidth * column;
-                            ImGui::SetCursorPos({left + columnWidth - ImGui::CalcTextSize(value.c_str()).x, rowY});
-                            ImGui::TextUnformatted(value.c_str());
-                        }
-                        ImGui::SetCursorPosY(rowY + rowHeight);
-                    }
-                    ImGui::Dummy({regionWidth, 1.0f});
-                }
-            }
-            ImGui::EndChild();
         }
         ImGui::End();
     }

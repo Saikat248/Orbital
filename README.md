@@ -59,10 +59,10 @@ This GitHub repository is a mirror of my personal Bitbucket project. I develop O
 
 # Mentions
 
-I wanted to make Orbital a lightweight, fast-startup, minimal-dependency software, so I ended up using these awesome libraries:
--	[Raylib](https://github.com/raysan5/raylib)
--	[rlImGui](https://github.com/raylib-extras/rlImGui)
--	[Dear ImGui](https://github.com/ocornut/imgui)
+I wanted to make Orbital a lightweight, fast-startup, minimal-dependency software, so I end up using these awesome libraries:
+-	[Raylib](https://github.com/raysan5/raylib) 
+-	[rlImGui](https://github.com/raylib-extras/rlImGui) 
+-	[Dear ImGui](https://github.com/ocornut/imgui) 
 -	[ImGuiFileDialog](https://github.com/aiekick/ImGuiFileDialog)
 
 Thanks to all the developers and maintainers for their hard work.

@@ -1,14 +1,18 @@
 # About
 
-This is a hobby project to create a molecular editor and lightweight visualizer to analyze common properties of the
-outputs of quantum chemistry softwares. I started this project during the postdoctoral time at the CeNT University of
-Warsaw, Poland. I work on this project on my free time and on stated 07-09-2024.
+This is a computational chemistry tool for quick visualization of molecular geometry and analysis of some common results from computational chemistry software. Currently it has basic support for Q-Chem and ORCA output files. Check [features.md](features.md) for more details.
 
 
-# Dependency 
+# Motivation
 
-For GUI: https://github.com/raylib-extras/rlImGui
-For OpenGL: 
+Visualizing output files from different computational chemistry software packages is basic and necessary for computational chemistry research. I really like [Molden](https://www.theochem.ru.nl/molden/), not because of shiny visualization or specific features, but because of its speed, light weight, ease of use from the terminal, and remote visualization through `ssh -X`. However, Molden uses the X Window System for its GUI, which is a pain to compile on modern M-series Macs, and the binary packages are buggy. Also, X11 is deprecated in most modern Linux desktop environments.
+
+Back in September 2024, I started experimenting wih this idea and made a tiny visualizer to open XYZ coordinates and measure bond distances, dihedral angles, etc. I did this without using any AI tool (AI tools were not good that time). However, due to my limited experience with graphics programming, adding more features needed a lot of work. So I decided to try agentic programming to add features and make it more polished. It's an ongoing experiment to check how far I can go without looking at the codebase!
+
+
+# Dependency
+
+The core dependency of this project is raylib. rlImGui and Dear ImGui are included in the `thirdparty/` directory.
 
 # Build
 
@@ -20,45 +24,45 @@ Run from the repository root. CMake 3.25 or newer is required.
 ```
 
 - **Ubuntu:** Use `./scripts/build.sh --install-deps` for the first build. Use `--wayland` or `--x11` to select a backend explicitly. The build script registers Orbital and its icon in the desktop app menu.
-- **macOS:** Install the Xcode Command Line Tools before building.
-- **Editing demo:** Run `./scripts/build.sh --demo`.
+- **macOS:** Install the Xcode Command Line Tools, and `libssh2` for remote SFTP, before building.
 
-Orbital starts with an empty workspace. To open a molecule from the command line, pass its path,
-for example `./build/Orbital data/trj.xyz`.
+Once compiled, you can alias it
 
-Use **+** to create a blank tab. Drop an XYZ, ORCA output, Q-Chem output, or Gaussian cube file
-onto Orbital or select **File → Open** to load it into the active blank tab.
-When a molecule is already open in the active tab, the next file opens in a new tab.
-Click a tab's close button to remove it. Orbital asks before discarding edits.
+```bash
+alias orbital=/path/to/orbital/root/build/Orbital
+```
+to lauch from terminal `orbital <input file>`
 
-Open `data/qchem/qchem-benzene-opt.out` to view a Q-Chem optimization.
-Use the trajectory controls to step through geometries or click either the
-energy or RMS gradient plot to jump to a frame.
-Open `data/qchem/qchem-benzene-freq.out` and choose **Frequency** or **IR Spectrum**
-from the analysis menu. Select a mode in the frequency table and start the
-animation, or click an IR peak to animate its mode.
-Open `data/qchem/qchem-benzene-uv.out` and choose **UV/Vis Spectrum** from the
-analysis menu to view the broadened spectrum and its transition table.
-Open `data/qchem/qchem-print-mo.out` and choose **MO** from the analysis menu.
-Select an orbital and click **Render** to display its isosurface.
+The Orbital visualizer has a standalone app and a WebAssembly (wasm) app. To build the wasm web app, you need to have [Emscripten](https://emscripten.org/index.html) installed. On Ubuntu:
 
-In desktop builds with libssh, use **File → Open Remote by SFTP…** to connect to an
-SSH host and browse its output files in the left sidebar. Expand folders in the file
-tree and click an output to open it in a molecule tab from a temporary local copy.
-The Ubuntu dependency installer includes `libssh-dev`. On macOS, install `libssh`
-with Homebrew before configuring the build.
+```bash
+sudo apt install emscripten
+```
 
-## Project layout
+On macOS:
 
-The app uses C++20. Its molecular data and geometry library has no graphics
-dependencies. The renderer and ImGui integration build as separate targets.
+```bash
+brew install emscripten
+```
 
-Application code lives under `src/`. The core, parsers, renderer, viewport, and
-GUI have separate directories. Shaders live in `assets/shaders/`, and `examples/`
-contains the standalone demos.
+Then:
 
-After building, run `ctest --test-dir build --output-on-failure` for the parser
-and playback tests.
+```bash
+./scripts/build-wasm.sh
+```
+
+The wasm app is live on GitHub Pages. Check it [here](https://saikat248.github.io/Orbital/). The main difference between the wasm web app and the standalone app is that the standalone app has SFTP support to visualize outputs and geometry from a remote server.
+There are some sample output files in `data/` that you can use for testing.
+
+This GitHub repository is a mirror of my personal Bitbucket project. I develop Orbital mainly for my own research and experiment with agentic (vibe) coding, so I will add features depending on my use cases. If you want more features or support for other computational chemistry packages, feel free to fork the project, connect a coding agent, and implement them yourself. `AGENTS.md` describes the project layout for LLMs.
 
 
+# Mentions
 
+I wanted to make Orbital a lightweight, fast-startup, minimal-dependency software, so I ended up using these awesome libraries:
+-	[Raylib](https://github.com/raysan5/raylib)
+-	[rlImGui](https://github.com/raylib-extras/rlImGui)
+-	[Dear ImGui](https://github.com/ocornut/imgui)
+-	[ImGuiFileDialog](https://github.com/aiekick/ImGuiFileDialog)
+
+Thanks to all the developers and maintainers for their hard work.

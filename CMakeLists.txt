@@ -106,7 +106,6 @@ if(NOT EMSCRIPTEN)
     endif()
 endif()
 set(orbital_font_dir "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/font")
-set(orbital_sample_trajectory "${CMAKE_CURRENT_SOURCE_DIR}/data/trj.xyz")
 set(orbital_toolbar_source_dir "${CMAKE_CURRENT_SOURCE_DIR}/assets/icon")
 find_program(orbital_magick NAMES magick NO_CMAKE_FIND_ROOT_PATH)
 if(orbital_magick)
@@ -149,7 +148,6 @@ if(EMSCRIPTEN)
     target_link_options(Orbital PRIVATE
         "--shell-file=${orbital_web_shell}"
         "-sEXPORTED_RUNTIME_METHODS=FS,ccall"
-        "--preload-file=${orbital_sample_trajectory}@/trj.xyz"
         "--preload-file=${orbital_font_dir}/Inter-Regular.ttf@/Inter-Regular.ttf"
         "--preload-file=${orbital_font_dir}/Inter-Bold.ttf@/Inter-Bold.ttf"
         "-sALLOW_MEMORY_GROWTH=1" "-sMIN_WEBGL_VERSION=2" "-sMAX_WEBGL_VERSION=2" "-sMINIFY_HTML=0"
@@ -171,7 +169,6 @@ else()
         DEPENDS ${orbital_toolbar_icons}
         VERBATIM
     )
-    file(GENERATE OUTPUT "$<TARGET_FILE_DIR:Orbital>/trj.xyz" INPUT "${orbital_sample_trajectory}")
     add_custom_command(TARGET Orbital POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${orbital_font_dir}/Inter-Regular.ttf"
@@ -199,7 +196,7 @@ if(BUILD_TESTING)
     target_link_libraries(molecule_parser_test PRIVATE orbital_core)
     set_target_properties(molecule_parser_test PROPERTIES CXX_EXTENSIONS OFF)
     add_test(NAME molecule_parser COMMAND molecule_parser_test
-        "${orbital_sample_trajectory}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/data/trj.xyz"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/trajectory.xyz")
     add_executable(molecule_geometry_test tests/molecule_geometry.cpp)
     target_link_libraries(molecule_geometry_test PRIVATE orbital_core)

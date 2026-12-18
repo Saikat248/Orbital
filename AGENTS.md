@@ -30,7 +30,7 @@ Prefer a small, working implementation over a generic framework. Measure perform
 - Populate `ParsedMolecule`, `MoleculeTrajectory`, and `MoleculeAnalysis` from `src/core/MoleculeData.h`. Attach energy and RMS gradient to the trajectory frame they describe. Keep normal-mode displacements and orbital data aligned with the atom order and geometry for that analysis. Use the units and orbital component order expected by the shared model and sampler. Leave fields absent when the output does not provide usable data.
 - Keep program-specific conventions in the reader. ORCA and Q-Chem use the same trajectory, frequency, IR, occupation, UV/Vis, and MO panels. A new reader can supply whichever of those data sets its output contains.
 - Each `OrbViewWindow` owns one `AnalysisState` for its molecule tab. Keep panel selection, vibration playback, orbital selection, and spectrum settings in that graphics-independent state. Put analysis menu and sidebar drawing in `src/gui/analysis/AnalysisSidebar.cpp` and individual panel files. Keep scene geometry, render invalidation, and GPU surfaces and caches in the viewport and rendering layer.
-- Keep sample outputs in `data/orca/` and `data/qchem/`. The default desktop and WebAssembly sample comes from `data/trj.xyz`. Use `tests/fixtures/` for small automated regression inputs.
+- Keep sample outputs in `data/orca/` and `data/qchem/` and the sample trajectory in `data/trj.xyz`. Orbital starts with an empty workspace. Use `tests/fixtures/` for small automated regression inputs.
 
 ## Build and verification
 

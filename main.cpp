@@ -98,13 +98,6 @@ int main(int argc, char* argv[]) {
 	#ifndef __EMSCRIPTEN__
 	InitializeRaylibLogging();
 	#endif
-	// Load the xyz file
-	std::string moleculeFile;
-	if (argc > 1) {
-		moleculeFile = argv[1];  // take the first command line argument
-	} else {
-		moleculeFile = std::string(GetApplicationDirectory()) + "trj.xyz";
-	}
 	// Initialization
 	//--------------------------------------------------------------------------------------
 	SetTraceLogLevel(LOG_INFO); // Include raylib's OpenGL renderer in the startup log.
@@ -142,7 +135,7 @@ int main(int argc, char* argv[]) {
 
 	static MoleculeTabs tabs;
 	tabs.Setup();
-	if (!tabs.Open(moleculeFile)) std::cerr << "Failed to load molecule file: " << moleculeFile << '\n';
+	if (argc > 1 && !tabs.Open(argv[1])) std::cerr << "Failed to load molecule file: " << argv[1] << '\n';
 
 	#ifdef __EMSCRIPTEN__
 	emscripten_set_main_loop_arg([](void* context) {

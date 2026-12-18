@@ -16,12 +16,15 @@ Run from the repository root. CMake 3.25 or newer is required.
 
 ```bash
 ./scripts/build.sh
-./build/Orbital data/trj.xyz
+./build/Orbital
 ```
 
 - **Ubuntu:** Use `./scripts/build.sh --install-deps` for the first build. Use `--wayland` or `--x11` to select a backend explicitly. The build script registers Orbital and its icon in the desktop app menu.
 - **macOS:** Install the Xcode Command Line Tools before building.
 - **Editing demo:** Run `./scripts/build.sh --demo`.
+
+Orbital starts with an empty workspace. To open a molecule from the command line, pass its path,
+for example `./build/Orbital data/trj.xyz`.
 
 Use **+** to create a blank tab. Drop an XYZ, ORCA output, Q-Chem output, or Gaussian cube file
 onto Orbital or select **File → Open** to load it into the active blank tab.

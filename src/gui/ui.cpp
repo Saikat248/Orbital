@@ -264,8 +264,15 @@ void DrawMoleculeArea(MoleculeTabs& tabs) {
         DrawMoleculeWorkspace(*view);
         ImGui::PopID();
     } else {
-        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + 12.0f);
-        ImGui::TextDisabled("Drop a molecule file here or use File > Open.");
+        constexpr auto message = "Drop a file here or use File -> Open";
+        const ImVec2 origin = ImGui::GetCursorPos();
+        const ImVec2 available = ImGui::GetContentRegionAvail();
+        const ImVec2 textSize = ImGui::CalcTextSize(message, nullptr, false, available.x);
+        ImGui::SetCursorPos({origin.x + std::max(0.0f, (available.x - textSize.x) * 0.5f),
+                             origin.y + std::max(0.0f, (available.y - textSize.y) * 0.5f)});
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+        ImGui::TextWrapped("%s", message);
+        ImGui::PopStyleColor();
     }
 }
 

@@ -1,36 +1,58 @@
-# ORCA output
+# Orbital features
 
-## Open and browse
+## General features
 
-- Open ORCA output with **File → Open** or drag it into Orbital. The importer recognizes ORCA output by its contents, so ORCA results can also open from a `.log` file or a file with no extension.
-- Use **+** to create an Untitled tab. The next import fills the active blank tab and gives it the filename. If the active tab already contains a molecule, the import opens a new tab. Close tabs individually and confirm before discarding molecule edits.
-- In desktop builds with libssh, **File → Open Remote by SFTP…** opens a resizable left sidebar. Sign in with an SSH key or agent, a password, or server prompts such as MFA. Expand remote folders and click an ORCA output to open it. Orbital removes the temporary local download after import and remembers the last successful hostname, username, and port.
-- In the WebAssembly build, **File → Open** uses the browser’s file picker.
-- **Help → Debug Log** shows the open file’s name, format, and the ORCA version when reported.
+### Open and browse molecules
 
-## View and edit the molecule
+- Orbital starts with an empty workspace. Use **File → Open**, drag a file into the window, or pass a path on the desktop command line. Open single-frame or multi-frame XYZ, ORCA and Q-Chem outputs, and single-grid Gaussian cube files (`.cube` or `.cub`). ORCA and Q-Chem outputs are recognized by their contents, so files with extensions such as `.log` can also open.
+- Use **+** to create an Untitled tab. The next file import fills the active blank tab. If the active tab already contains a molecule, the import opens a new tab. Orbital asks before closing a tab with molecule edits.
+- In desktop builds with libssh, **File → Open Remote by SFTP…** opens a resizable file browser. Sign in with an SSH key or agent, a password, or server prompts such as MFA. Orbital removes the temporary download after import and remembers the last successful hostname, username, and port.
+- The WebAssembly build supports drag-and-drop and uses the browser’s file picker for **File → Open**. **Help → Debug Log** shows the open file’s name, format, and the ORCA or Q-Chem version when reported.
 
-- View single-point geometries and geometry optimization frames in 3D. Left-drag to rotate, right-drag to pan, and scroll to zoom. Use **P** and **N** to step backward and forward through frames.
-- Switch between **Ball and Stick** and **Wireframe**, choose Default, VMD CPK, or PyMOL styling, and toggle a dark or white background. Show atom labels with element symbols and indices. Adjust atom and bond radii and atom opacity.
+### View and inspect molecules
+
+- Left-drag to rotate, right-drag to pan, and scroll to zoom. Use **P** and **N** to step backward and forward through trajectory frames.
+- Switch between **Ball and Stick** and **Wireframe**, choose **Default**, **VMD CPK**, or **PyMOL** styling, and toggle a dark or white background. Show atom labels with element symbols and indices. Adjust atom and bond radii and atom opacity.
+- Orbital infers bonds from interatomic distances and covalent radii. For large, opaque ball-and-stick molecules, it uses batched rendering during camera motion.
+- Open a Gaussian cube file to view its positive and negative isosurfaces alongside the molecular geometry. Use **View → Isosurface** to adjust the cutoff, phase colors, and opacity.
+- Measure distances in ångströms with two atoms, bond angles with three, or dihedral angles with four. Double-click an atom in measurement mode to start over.
+
+### Edit, copy, and generate input
+
 - Click or box-select atoms and bonds. Hold **Cmd** on macOS or **Ctrl** elsewhere to modify a selection. Double-click an atom or bond to highlight its connected fragment.
 - Delete selected atoms or bonds from a trajectory frame. Use **Edit → Undo** and **Redo** to review your changes.
-- Measure a distance with two atoms, an angle with three, or a dihedral with four. Double-click an atom in measurement mode to start over.
+- Use **Edit → Copy** or **Ctrl+C** (**Cmd+C** on macOS) to copy selected atoms as XYZ. Selected bonds contribute both endpoints. Use **Edit → Paste** or **Ctrl+V** (**Cmd+V** on macOS) to load clipboard XYZ into the active blank tab or a new Untitled tab.
+- **Extension → Coordinates…** captures the displayed geometry in an editable, aligned XYZ document. Coordinates are in ångströms and the second line is `XYZ coordinate from Orbital`. **Copy coordinates** includes your edits.
+- **Extension → Q-Chem → Input** and **Extension → ORCA → Input** generate editable B3LYP/def2-SVP geometry optimization templates from the selected trajectory frame. Edit the charge, spin multiplicity, settings, or coordinates in place, then select **Copy input**.
 
-## Analyze results
+### Export the scene
 
-The **Analysis** menu opens each tool in the resizable analysis sidebar. Each tool uses the corresponding data printed in the ORCA output.
-
-| Tool | Features | Required output |
-| --- | --- | --- |
-| **Energy Convergence** | Plot energy in Hartree by geometry frame, see the current frame and energy, and click the plot to jump to a frame. | Energies associated with the printed geometries. |
-| **Frequency** | Browse mode numbers, vibrational frequencies in cm⁻¹, and IR intensities in km/mol when reported. Select a mode, start or stop animation, and adjust its amplitude. | Vibrational frequencies. Animation also requires normal-mode displacements for the analysis geometry. |
-| **IR Spectrum** | Plot individual positive-intensity peaks, hover over a peak to see its mode, frequency, and intensity, and click a peak to animate its mode when displacements are available. | IR intensities paired with the vibrational modes. |
-| **Occupation** | Inspect alpha and beta orbital occupations in **Frontier**, **All levels**, and **Table** views. Hover over a level for its energy and occupation. | The orbital energies and any occupations printed for the analysis geometry. |
-| **MO** | Browse orbital energies and occupations and render the positive and negative isosurfaces of a selected orbital. Set the cutoff in atomic units and choose **Low**, **Medium**, or **High** quality. Rendered rows are highlighted, and selecting a cached orbital at a cached quality restores its isosurface immediately within the tab. Adjust phase colors and opacity from **View → Isosurface**. | Basis functions and molecular orbital coefficients printed with `PrintBasis` and `PrintMOs`. The MO viewer supports spherical **s**, **p**, and **d** shells. |
-| **UV/Vis Spectrum** | Plot oscillator-strength sticks and a smooth Gaussian-broadened curve against wavelength in nm. Adjust the Gaussian FWHM between 0.05 and 1.00 eV. Inspect the transition energies, wavelengths, and oscillator strengths in the **Transitions** tab. | The TD-DFT/TDA electric-dipole absorption table. |
-
-## Export the scene
-
-- Use **File → Export** to save the molecule and any visible orbital isosurface as a PNG or PDF on a white background.
-- Preview the crop in the viewport and adjust padding, render size, and appearance. Ball-and-stick and isosurface exports include controls for shininess, brightness, contrast, fill light, light angle, and depth fade.
+- Use **File → Export** to save the molecule and any visible isosurface as a PNG or PDF on a white background.
+- Preview the crop in the viewport and adjust padding and render size. Ball-and-stick and isosurface exports include controls for shininess, brightness, contrast, fill light, light angle, and depth fade.
 - The WebAssembly build uses the browser’s save dialog when available and offers a download otherwise.
+
+## Q-Chem and ORCA output features
+
+Open single-point results, optimization trajectories, vibrational analyses, orbital data, and electronic excitation spectra from either program. The **Analysis** menu opens each tool in a resizable sidebar. The tools use the data available in the output.
+
+| Tool | Features |
+| --- | --- |
+| **Trajectory** | Browse geometry frames and plot convergence energies in Hartree. For Q-Chem outputs with RMS gradients, plot those values in Hartree per bohr. Read the values for the current frame and click either plot to jump to a frame. |
+| **Frequency** | Browse mode numbers, frequencies in cm⁻¹, and IR intensities in km/mol when reported. Select a mode, start or stop animation, and adjust its amplitude. Animation requires printed normal-mode displacements. |
+| **IR Spectrum** | Plot individual peaks with positive frequencies and intensities. Hover over a peak to see its mode, frequency, and intensity, and click it to animate the mode when displacements are available. |
+| **Occupation** | Inspect alpha and beta orbital energies and occupations in **Frontier**, **All levels**, and **Table** views. Hover over a level to see its energy and occupation when known. |
+| **MO** | Browse orbital energies and occupations and render the positive and negative isosurfaces of a selected orbital. Set the cutoff in atomic units and choose **Low**, **Medium**, or **High** quality. Rendered rows are highlighted, and cached surfaces can be reopened within the same tab. Adjust phase colors and opacity from **View → Isosurface**. |
+| **UV/Vis Spectrum** | Plot oscillator-strength sticks and a Gaussian-broadened curve against wavelength in nm. Adjust the Gaussian FWHM from 0.05 to 1.00 eV. Hover over a transition or use the **Transitions** tab to inspect its energy, wavelength, and oscillator strength. |
+
+The MO viewer supports spherical **s**, **p**, and **d** shells. Print basis functions and MO coefficients with `PRINT_GENERAL_BASIS TRUE` and `SCF_FINAL_PRINT 2` in Q-Chem, or `PrintBasis` and `PrintMOs` in ORCA.
+
+For UV/Vis, Q-Chem provides TDDFT or TDA excitation energies and oscillator strengths. Orbital uses full TDDFT results when both sets are present. ORCA provides the electric-dipole absorption table from TD-DFT or TDA.
+
+### Sample outputs
+
+| Feature | Q-Chem | ORCA |
+| --- | --- | --- |
+| Optimization trajectory | [Benzene optimization](data/qchem/qchem-benzene-opt.out) | [Transition-state optimization](data/orca/result.out) |
+| Vibrations and IR | [Benzene frequencies](data/qchem/qchem-benzene-freq.out) | [Transition-state frequencies](data/orca/result.out) |
+| Occupations and MO isosurfaces | [Printed molecular orbitals](data/qchem/qchem-print-mo.out) | [Benzene orbitals](data/orca/benzene.out) |
+| UV/Vis | [Benzene excitations](data/qchem/qchem-benzene-uv.out) | [Benzene absorption](data/orca/benzene-uv.out) |

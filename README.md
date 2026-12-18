@@ -60,16 +60,5 @@ contains the standalone demos.
 After building, run `ctest --test-dir build --output-on-failure` for the parser
 and playback tests.
 
-## Tested OS: 
-    MacOS:
-        Sequoia 15.4.1 (gcc/g++ 12, clang/clang++ -20.1)
-    Windows:
-        Run through wsl2.
 
-
-# Updates:
-
-- 08-06-2025
-    - Created New git repo.
-    - Load xyz file and smooth rotation along the center of mass of the molecule.
 

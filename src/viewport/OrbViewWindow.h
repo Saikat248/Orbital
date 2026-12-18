@@ -143,6 +143,9 @@ private:
     void DeleteSelection();
     void SwapFrameEdit(FrameEdit& edit);
     void UpdateSelection(const BallAndStickRender& renderer, Vector2 mousePos, bool clicked);
+#ifdef __EMSCRIPTEN__
+    bool UpdatePinchZoom(bool windowHovered);
+#endif
     Ray MoleculeRay(Vector2 mousePos) const;
     void DrawMeasurementReadout() const;
     void DrawLabels(const std::vector<Atom>& atoms, int width, int height, float scale, Color labelColor);
@@ -177,6 +180,16 @@ private:
     std::optional<Vector2> lastRotationPosition;
     bool isDragging = false;
     bool isPanning = false;
+#ifdef __EMSCRIPTEN__
+    struct PinchZoom {
+        int firstTouch;
+        int secondTouch;
+        float distance;
+        bool startedInView;
+    };
+    std::optional<PinchZoom> pinchZoom;
+    bool suppressTouchPointer = false;
+#endif
     Quaternion rotation{0.0f, 0.0f, 0.0f, 1.0f};
     Quaternion targetRotation = rotation;
     Font font{};

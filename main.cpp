@@ -56,11 +56,9 @@ void InitializeRaylibLogging() {
 }
 
 static bool InitOrb(int ScreenWidth, int ScreenHeight) {
-	// do not set the FLAG_WINDOW_HIGHDPI flag, that scales a low res framebuffer up to the native resolution.
-	// use the native resolution and scale your geometry.
 	#ifdef __EMSCRIPTEN__
 	// Some browser graphics backends can create a WebGL 2 context only without multisampling.
-	SetConfigFlags(FLAG_WINDOW_RESIZABLE);
+	SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_WINDOW_HIGHDPI);
 	#else
 	SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT | FLAG_WINDOW_RESIZABLE);
 	#endif

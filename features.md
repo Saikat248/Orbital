@@ -11,7 +11,7 @@
 
 ### View and inspect molecules
 
-- Left-drag to rotate, right-drag to pan, and scroll to zoom. Use **P** and **N** to step backward and forward through trajectory frames.
+- Left-drag to rotate, right-drag to pan, and scroll to zoom. In the browser, pinch with two fingers over the molecule to zoom. Use **P** and **N** to step backward and forward through trajectory frames.
 - Switch between **Ball and Stick** and **Wireframe**, choose **Default**, **VMD CPK**, or **PyMOL** styling, and toggle a dark or white background. Show atom labels with element symbols and indices. Adjust atom and bond radii and atom opacity.
 - Orbital infers bonds from interatomic distances and covalent radii. For large, opaque ball-and-stick molecules, it uses batched rendering during camera motion.
 - Open a Gaussian cube file to view its positive and negative isosurfaces alongside the molecular geometry. Use **View → Isosurface** to adjust the cutoff, phase colors, and opacity.

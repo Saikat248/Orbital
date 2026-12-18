@@ -73,6 +73,7 @@ typedef struct {
     bool ourFullscreen;                 // Internal var to filter our handling of fullscreen vs the user handling of fullscreen
     int unmaximizedWidth;               // Internal var to store the unmaximized window (canvas) width
     int unmaximizedHeight;              // Internal var to store the unmaximized window (canvas) height
+    float devicePixelRatio;             // Orbital: Browser pixel density at the last canvas resize
 
     char canvasId[64];                  // Keep current canvas id where wasm app is running
                                         // NOTE: Useful when trying to run multiple wasms in different canvases in same webpage
@@ -121,7 +122,6 @@ static void WindowIconifyCallback(GLFWwindow *window, int iconified);           
 //static void WindowMaximizeCallback(GLFWwindow *window, int maximized);                // GLFW3 Window Maximize Callback, runs when window is maximized
 static void WindowFocusCallback(GLFWwindow *window, int focused);                       // GLFW3 Window Focus Callback, runs when window get/lose focus
 static void WindowDropCallback(GLFWwindow *window, int count, const char **paths);      // GLFW3 Window Drop Callback, runs when drop files into window
-static void WindowContentScaleCallback(GLFWwindow *window, float scalex, float scaley); // GLFW3 Window Content Scale Callback, runs when window changes scale
 
 // Input callbacks events
 static void KeyCallback(GLFWwindow *window, int key, int scancode, int action, int mods); // GLFW3 Keyboard Callback, runs on key pressed
@@ -1077,6 +1077,14 @@ const char *GetKeyName(int key)
 // Register all input events
 void PollInputEvents(void)
 {
+    // Orbital: Moving between displays can change the pixel density without a resize event.
+    if (FLAG_IS_SET(CORE.Window.flags, FLAG_WINDOW_HIGHDPI) &&
+        FLAG_IS_SET(CORE.Window.flags, FLAG_WINDOW_RESIZABLE) &&
+        GetWindowScaleDPI().x != platform.devicePixelRatio)
+    {
+        EmscriptenResizeCallback(EMSCRIPTEN_EVENT_RESIZE, NULL, NULL);
+    }
+
 #if SUPPORT_GESTURES_SYSTEM
     // NOTE: Gestures update must be called every frame to reset gestures correctly
     // because ProcessGestureEvent() is called on an event, not every frame
@@ -1393,12 +1401,6 @@ int InitPlatform(void)
     glfwSetWindowFocusCallback(platform.handle, WindowFocusCallback);
     glfwSetDropCallback(platform.handle, WindowDropCallback);
 
-    if (FLAG_IS_SET(CORE.Window.flags, FLAG_WINDOW_HIGHDPI))
-    {
-        // Window content (framebuffer) scale callback
-        glfwSetWindowContentScaleCallback(platform.handle, WindowContentScaleCallback);
-    }
-
     // Set input callback events
     glfwSetKeyCallback(platform.handle, KeyCallback);
     glfwSetCharCallback(platform.handle, CharCallback);
@@ -1518,29 +1520,27 @@ static void WindowSizeCallback(GLFWwindow *window, int width, int height)
     CORE.Window.currentFbo.height = height;
     CORE.Window.resizedLastFrame = true;
 
-    if (IsWindowFullscreen()) return;
-
-    // Set current screen size
     if (FLAG_IS_SET(CORE.Window.flags, FLAG_WINDOW_HIGHDPI))
     {
-        Vector2 windowScaleDPI = GetWindowScaleDPI();
-
-        CORE.Window.screen.width = (unsigned int)(width/windowScaleDPI.x);
-        CORE.Window.screen.height = (unsigned int)(height/windowScaleDPI.y);
+        // Orbital: GLFW reports backing pixels while the layout and touch input use CSS pixels.
+        double cssWidth = 0.0;
+        double cssHeight = 0.0;
+        if (emscripten_get_element_css_size(platform.canvasId, &cssWidth, &cssHeight) == EMSCRIPTEN_RESULT_SUCCESS &&
+            cssWidth >= 1.0 && cssHeight >= 1.0)
+        {
+            CORE.Window.screen.width = (unsigned int)round(cssWidth);
+            CORE.Window.screen.height = (unsigned int)round(cssHeight);
+        }
+        CORE.Window.screenScale = MatrixScale((float)width/CORE.Window.screen.width,
+                                               (float)height/CORE.Window.screen.height, 1.0f);
     }
-    else
+    else if (!IsWindowFullscreen())
     {
         CORE.Window.screen.width = width;
         CORE.Window.screen.height = height;
     }
 
     // NOTE: Postprocessing texture is not scaled to new size
-}
-
-// GLFW3: Called on window content (framebuffer) scaled
-static void WindowContentScaleCallback(GLFWwindow *window, float scalex, float scaley)
-{
-    CORE.Window.screenScale = MatrixScale(scalex, scaley, 1.0f);
 }
 
 // GLFW3: Called on windows minimized/restored
@@ -1671,8 +1671,8 @@ static void MouseMoveCallback(GLFWwindow *window, double x, double y)
     // If the pointer is not locked, follow the position
     if (!CORE.Input.Mouse.cursorLocked)
     {
-        CORE.Input.Mouse.currentPosition.x = (float)x;
-        CORE.Input.Mouse.currentPosition.y = (float)y;
+        CORE.Input.Mouse.currentPosition.x = (float)x/CORE.Window.screenScale.m0;
+        CORE.Input.Mouse.currentPosition.y = (float)y/CORE.Window.screenScale.m5;
         CORE.Input.Touch.position[0] = CORE.Input.Mouse.currentPosition;
     }
 
@@ -1787,7 +1787,8 @@ static EM_BOOL EmscriptenGamepadCallback(int eventType, const EmscriptenGamepadE
 static EM_BOOL EmscriptenTouchCallback(int eventType, const EmscriptenTouchEvent *touchEvent, void *userData)
 {
     // Register touch points count
-    CORE.Input.Touch.pointCount = touchEvent->numTouches;
+    CORE.Input.Touch.pointCount = (touchEvent->numTouches < MAX_TOUCH_POINTS)? touchEvent->numTouches : MAX_TOUCH_POINTS;
+    const bool touchEnded = (eventType == EMSCRIPTEN_EVENT_TOUCHEND) || (eventType == EMSCRIPTEN_EVENT_TOUCHCANCEL);
 
     double canvasWidth = 0.0;
     double canvasHeight = 0.0;
@@ -1796,7 +1797,7 @@ static EM_BOOL EmscriptenTouchCallback(int eventType, const EmscriptenTouchEvent
     // EMSCRIPTEN_RESULT res = emscripten_get_canvas_element_size("#canvas", &canvasWidth, &canvasHeight);
     emscripten_get_element_css_size(platform.canvasId, &canvasWidth, &canvasHeight);
 
-    for (int i = 0; (i < CORE.Input.Touch.pointCount) && (i < MAX_TOUCH_POINTS); i++)
+    for (int i = 0; i < CORE.Input.Touch.pointCount; i++)
     {
         // Register touch points id
         CORE.Input.Touch.pointId[i] = touchEvent->touches[i].identifier;
@@ -1809,11 +1810,11 @@ static EM_BOOL EmscriptenTouchCallback(int eventType, const EmscriptenTouchEvent
         CORE.Input.Touch.position[i].y *= ((float)GetScreenHeight()/(float)canvasHeight);
 
         if (eventType == EMSCRIPTEN_EVENT_TOUCHSTART) CORE.Input.Touch.currentTouchState[i] = 1;
-        else if (eventType == EMSCRIPTEN_EVENT_TOUCHEND) CORE.Input.Touch.currentTouchState[i] = 0;
+        else if (touchEnded) CORE.Input.Touch.currentTouchState[i] = 0;
     }
 
-    // Update mouse position when single touch detected
-    if (CORE.Input.Touch.pointCount == 1)
+    // Orbital: Track the primary contact so the viewport can capture a two-finger gesture.
+    if (CORE.Input.Touch.pointCount > 0)
     {
         CORE.Input.Mouse.currentPosition.x = CORE.Input.Touch.position[0].x;
         CORE.Input.Mouse.currentPosition.y = CORE.Input.Touch.position[0].y;
@@ -1843,26 +1844,18 @@ static EM_BOOL EmscriptenTouchCallback(int eventType, const EmscriptenTouchEvent
     ProcessGestureEvent(gestureEvent);
 #endif
 
-    if (eventType == EMSCRIPTEN_EVENT_TOUCHEND)
+    if (touchEnded)
     {
-        // Identify the EMSCRIPTEN_EVENT_TOUCHEND and remove it from the list
+        // Orbital: A browser event can end or cancel several touches at once.
+        int activeTouches = 0;
         for (int i = 0; i < CORE.Input.Touch.pointCount; i++)
         {
-            if (touchEvent->touches[i].isChanged)
-            {
-                // Move all touch points one position up
-                for (int j = i; j < CORE.Input.Touch.pointCount - 1; j++)
-                {
-                    CORE.Input.Touch.pointId[j] = CORE.Input.Touch.pointId[j + 1];
-                    CORE.Input.Touch.position[j] = CORE.Input.Touch.position[j + 1];
-                }
-                // Decrease touch points count to remove the last one
-                CORE.Input.Touch.pointCount--;
-                break;
-            }
+            if (touchEvent->touches[i].isChanged) continue;
+            CORE.Input.Touch.pointId[activeTouches] = CORE.Input.Touch.pointId[i];
+            CORE.Input.Touch.position[activeTouches] = CORE.Input.Touch.position[i];
+            activeTouches++;
         }
-        // Clamp pointCount to avoid negative values
-        if (CORE.Input.Touch.pointCount < 0) CORE.Input.Touch.pointCount = 0;
+        CORE.Input.Touch.pointCount = activeTouches;
     }
 
     return 1; // The event was consumed by the callback handler
@@ -1903,6 +1896,20 @@ static EM_BOOL EmscriptenResizeCallback(int eventType, const EmscriptenUiEvent *
 
     if (height < (int)CORE.Window.screenMin.height) height = CORE.Window.screenMin.height;
     else if ((height > (int)CORE.Window.screenMax.height) && (CORE.Window.screenMax.height > 0)) height = CORE.Window.screenMax.height;
+
+    if (FLAG_IS_SET(CORE.Window.flags, FLAG_WINDOW_HIGHDPI))
+    {
+        // Orbital: Bound extra scaling on large windows to limit canvas memory on mobile.
+        platform.devicePixelRatio = GetWindowScaleDPI().x;
+        if (width <= 0 || height <= 0) return 0;
+        const float maxScale = fminf(3.0f, 4096.0f/fmaxf(width, height));
+        const float scale = fmaxf(1.0f, fminf(platform.devicePixelRatio, maxScale));
+        const int framebufferWidth = (int)roundf(width*scale);
+        const int framebufferHeight = (int)roundf(height*scale);
+        glfwSetWindowSize(platform.handle, framebufferWidth, framebufferHeight);
+        WindowSizeCallback(platform.handle, framebufferWidth, framebufferHeight);
+        return 0;
+    }
 
     emscripten_set_canvas_element_size(platform.canvasId, width, height);
 

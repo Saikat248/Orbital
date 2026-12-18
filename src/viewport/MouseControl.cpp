@@ -51,20 +51,16 @@ void MouseRotation(std::optional<Vector2>& lastPosition, Vector2 mousePosition, 
     }
 }
 
+void SetZoomDistance(Camera3D& camera, float distance, float maxZoom) {
+    constexpr float minZoom = 2.0f;
+    const Vector3 direction = Vector3Normalize(Vector3Subtract(camera.position, camera.target));
+    camera.position = Vector3Add(camera.target, Vector3Scale(direction, Clamp(distance, minZoom, maxZoom)));
+}
+
 void MouseZoom(bool &mouseInWindow, bool &Focused, bool &windowHovered, Camera3D &Camera, float maxZoom) {
-    // Handle zoom - also check if mouse is in window and window is focused
-    const float ZoomSpeed = 1.0f;
-    float minZoom = 2.0f; // Minimum distance from target
-    float wheelMove = GetMouseWheelMove();
+    const float wheelMove = GetMouseWheelMove();
     if (wheelMove != 0.0f && mouseInWindow && (Focused || windowHovered)) {
-        Vector3 direction = Vector3Subtract(Camera.position, Camera.target);
-        float distance = Vector3Length(direction);
-        direction = Vector3Normalize(direction);
-        // Calculate proposed new distance
-        float newDistance = distance - wheelMove * ZoomSpeed;
-        // Clamp the distance
-        newDistance = Clamp(newDistance, minZoom, maxZoom);
-        Camera.position = Vector3Add(Camera.target, Vector3Scale(direction, newDistance));
+        SetZoomDistance(Camera, Vector3Distance(Camera.position, Camera.target) - wheelMove, maxZoom);
     }
 }
 

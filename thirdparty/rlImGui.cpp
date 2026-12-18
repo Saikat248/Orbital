@@ -140,10 +140,11 @@ static void ImGuiNewFrame(float deltaTime)
             return;
     }
 
-    if (!IsTextureValid(platData->FontTexture))
-        ReloadFonts();
-
+#ifdef __EMSCRIPTEN__
+    Vector2 resolutionScale{ 1,1 };
+#else
     Vector2 resolutionScale = GetWindowScaleDPI();
+#endif
 
 #ifndef PLATFORM_DRM
     if (IsWindowFullscreen())
@@ -166,6 +167,34 @@ static void ImGuiNewFrame(float deltaTime)
     io.DisplaySize.x = float(GetScreenWidth());
     io.DisplaySize.y = float(GetScreenHeight());
 #endif
+
+#ifdef __EMSCRIPTEN__
+    // Orbital: Draw at the actual canvas density while retaining CSS-pixel layout and font metrics.
+    bool fontDensityChanged = false;
+    if (IsWindowState(FLAG_WINDOW_HIGHDPI) && io.DisplaySize.x > 0 && io.DisplaySize.y > 0)
+    {
+        resolutionScale.x = GetRenderWidth() / io.DisplaySize.x;
+        resolutionScale.y = GetRenderHeight() / io.DisplaySize.y;
+        // Quantize density so rounding the backing size on resize doesn't rebuild the atlas.
+        const float density = roundf(fmaxf(resolutionScale.x, resolutionScale.y) * 4.0f) / 4.0f;
+        for (auto& font : io.Fonts->Sources)
+        {
+            if (font.RasterizerDensity == density && font.RasterizerMultiply == 1.0f)
+                continue;
+            font.RasterizerDensity = density;
+            font.RasterizerMultiply = 1.0f;
+            fontDensityChanged = true;
+        }
+    }
+    if (fontDensityChanged)
+    {
+        io.Fonts->Build();
+        ReloadFonts();
+    }
+    else
+#endif
+    if (!IsTextureValid(platData->FontTexture))
+        ReloadFonts();
 
     io.DisplayFramebufferScale = ImVec2(resolutionScale.x, resolutionScale.y);
 

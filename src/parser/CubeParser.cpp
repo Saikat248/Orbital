@@ -1,11 +1,14 @@
 #include "CubeParser.h"
+#include "OutputParserText.h"
 #include "core/LengthUnits.h"
 
+#include <algorithm>
 #include <array>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
-#include <sstream>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace {
@@ -21,6 +24,34 @@ std::string ElementSymbol(int atomicNumber) {
 bool ReadVectorLine(std::istream& file, int& count, Position3& vector) {
     return static_cast<bool>(file >> count >> vector.x >> vector.y >> vector.z) && count != 0 &&
            std::isfinite(vector.x) && std::isfinite(vector.y) && std::isfinite(vector.z);
+}
+
+CubeFieldType CommentFieldType(std::string comment) {
+    std::ranges::transform(comment, comment.begin(), [](unsigned char ch) {
+        return static_cast<char>(std::tolower(ch));
+    });
+    const auto label = OutputParserText::Trim(comment);
+    if (label.starts_with("mo=") || label.find(" mo=") != std::string_view::npos ||
+        (label.starts_with("mo ") && label.size() > 3 && std::isdigit(static_cast<unsigned char>(label[3]))) ||
+        label.starts_with("mo coefficients") || label.starts_with("alpha mo coefficients") ||
+        label.starts_with("beta mo coefficients") || label == "molecular orbital" ||
+        label.starts_with("molecular orbital ") || label.starts_with("molecular orbital:"))
+        return CubeFieldType::MolecularOrbital;
+    if (label.starts_with("spin density") || label.starts_with("alpha density") ||
+        label.starts_with("beta density") || label.starts_with("alpha electron density") ||
+        label.starts_with("beta electron density") || label.starts_with("electrostatic potential"))
+        return CubeFieldType::Other;
+    if (label == "electron density" || label == "total electron density" || label == "scf total density")
+        return CubeFieldType::ElectronDensity;
+    return CubeFieldType::Unknown;
+}
+
+CubeFieldType IdentifyScalarField(const std::string& firstComment, const std::string& secondComment) {
+    const auto first = CommentFieldType(firstComment);
+    const auto second = CommentFieldType(secondComment);
+    if (first == CubeFieldType::Unknown) return second;
+    if (second == CubeFieldType::Unknown || first == second) return first;
+    return CubeFieldType::Unknown;
 }
 }
 
@@ -64,8 +95,10 @@ std::optional<ParsedMolecule> ParseCube(std::istream& file) {
         int orbitalNumber = 0;
         if (!(file >> orbitalNumber)) return std::nullopt;
         grid.orbitalLabel = "MO " + std::to_string(orbitalNumber);
+        grid.fieldType = CubeFieldType::MolecularOrbital;
     } else {
         grid.orbitalLabel = orbitalComment;
+        grid.fieldType = IdentifyScalarField(comment, orbitalComment);
     }
 
     const float scale = angstromUnits ? 1.0f : BohrToAngstrom;

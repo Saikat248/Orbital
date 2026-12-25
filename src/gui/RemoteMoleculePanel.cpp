@@ -94,7 +94,7 @@ void DrawFileGlyph(ImDrawList& draw, const std::string& name, bool directory, bo
     } else if (name.ends_with(".out") || name.ends_with(".log") || name.ends_with(".txt")) {
         icon = ICON_FA_FILE_LINES;
         color = outputColor;
-    } else if (name.ends_with(".xyz") || name.ends_with(".cube") || name.ends_with(".cub")) {
+    } else if (name.ends_with(".xyz") || name.ends_with(".cube") || name.ends_with(".cub") || name.ends_with(".wfn")) {
         icon = ICON_FA_ATOM;
         color = accent;
     }

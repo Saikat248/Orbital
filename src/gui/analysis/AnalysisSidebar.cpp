@@ -1,8 +1,10 @@
 #include "AnalysisSidebar.h"
 
+#include "CriticalPointsPanel.h"
 #include "FrequencyPanel.h"
 #include "IrSpectrumPanel.h"
 #include "MolecularOrbitalsPanel.h"
+#include "NciPanel.h"
 #include "OccupationPanel.h"
 #include "TrajectoryPanel.h"
 #include "UvVisSpectrumPanel.h"
@@ -40,6 +42,13 @@ void DrawAnalysisMenu(OrbViewWindow& view) {
     for (const auto& [label, panel] : items) {
         if (ImGui::MenuItem(label, nullptr, view.CurrentAnalysisPanel() == panel)) view.ToggleAnalysisPanel(panel);
     }
+    if (ImGui::BeginMenu("QTAIM")) {
+        if (ImGui::MenuItem("Critical Points", nullptr, view.CurrentAnalysisPanel() == AnalysisPanel::CriticalPoints))
+            view.ToggleAnalysisPanel(AnalysisPanel::CriticalPoints);
+        if (ImGui::MenuItem("NCI", nullptr, view.CurrentAnalysisPanel() == AnalysisPanel::Nci))
+            view.ToggleAnalysisPanel(AnalysisPanel::Nci);
+        ImGui::EndMenu();
+    }
 }
 
 void DrawAnalysisSidebar(OrbViewWindow& view) {
@@ -58,6 +67,12 @@ void DrawAnalysisSidebar(OrbViewWindow& view) {
                 break;
             case AnalysisPanel::MolecularOrbitals:
                 DrawMolecularOrbitalsPanel(view);
+                break;
+            case AnalysisPanel::CriticalPoints:
+                DrawCriticalPointsPanel(view);
+                break;
+            case AnalysisPanel::Nci:
+                DrawNciPanel(view);
                 break;
             case AnalysisPanel::UvVisSpectrum:
                 ImGui::SeparatorText("UV/Vis Spectrum");

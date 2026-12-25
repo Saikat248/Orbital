@@ -1,6 +1,7 @@
 #include "core/AbsorptionSpectrum.h"
 #include "core/LengthUnits.h"
 #include "core/OrbitalGrid.h"
+#include "parser/CubeParser.h"
 #include "parser/MoleculeParser.h"
 #include "parser/OrcaOutputParser.h"
 #include "parser/QchemOutputParser.h"
@@ -581,7 +582,30 @@ bool CheckOutputDispatch(const std::filesystem::path& fixtures) {
     const auto cube = ParseMoleculeFile((fixtures / "dispatch.CUB").string());
     return !ParseMoleculeFile((fixtures / "unrecognized.out").string()) &&
            cube && cube->type == MoleculeFileType::Cube && cube->cube &&
+           cube->cube->fieldType == CubeFieldType::Unknown &&
            cube->cube->values.size() == 1 && cube->cube->values[0] == 0.5f;
+}
+
+bool CheckCubeFieldTypes() {
+    const auto parse = [](std::string comments, bool indexed) {
+        comments += indexed ? "-1 0 0 0\n" : "1 0 0 0\n";
+        comments += "1 1 0 0\n1 0 1 0\n1 0 0 1\n1 0 0 0 0\n";
+        if (indexed) comments += "1 21\n";
+        comments += "0.5\n";
+        std::istringstream input{comments};
+        return ParseCube(input);
+    };
+    const auto indexedMo = parse("Title\nCube comment\n", true);
+    const auto labelledMo = parse("Title\nAlpha MO coefficients\n", false);
+    const auto density = parse("Title\n  Total Electron Density  \n", false);
+    const auto spin = parse("Title\nSpin density\n", false);
+    const auto ambiguous = parse("Molecular orbital 21\nElectron density\n", false);
+    return indexedMo && indexedMo->cube && indexedMo->cube->fieldType == CubeFieldType::MolecularOrbital &&
+           indexedMo->cube->orbitalLabel == "MO 21" && indexedMo->cube->values[0] == 0.5f &&
+           labelledMo && labelledMo->cube && labelledMo->cube->fieldType == CubeFieldType::MolecularOrbital &&
+           density && density->cube && density->cube->fieldType == CubeFieldType::ElectronDensity &&
+           spin && spin->cube && spin->cube->fieldType == CubeFieldType::Other &&
+           ambiguous && ambiguous->cube && ambiguous->cube->fieldType == CubeFieldType::Unknown;
 }
 }
 
@@ -636,6 +660,10 @@ int main(int argc, char** argv) {
     }
     if (!CheckOutputDispatch(std::filesystem::path(argv[2]).parent_path())) {
         std::cerr << "File dispatch did not select the parser for the format or first recognized banner\n";
+        return 1;
+    }
+    if (!CheckCubeFieldTypes()) {
+        std::cerr << "Cube field types did not match the dataset or header metadata\n";
         return 1;
     }
 }

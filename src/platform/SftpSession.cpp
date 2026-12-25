@@ -19,7 +19,7 @@ std::string StagedFilename(const std::string& name) {
     if (dot == std::string::npos) return "molecule";
     auto suffix = name.substr(dot);
     std::ranges::transform(suffix, suffix.begin(), [](unsigned char c) { return std::tolower(c); });
-    if (suffix == ".out" || suffix == ".xyz" || suffix == ".cube" || suffix == ".cub") {
+    if (suffix == ".out" || suffix == ".xyz" || suffix == ".cube" || suffix == ".cub" || suffix == ".wfn") {
         return "molecule" + suffix;
     }
     return "molecule";

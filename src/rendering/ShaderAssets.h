@@ -29,6 +29,7 @@ public:
     int locExportLighting;
     int locExportDepth;
     int locExportForward;
+    int locMappedColorRange;
 
     ShaderAssets() {}
 
@@ -43,6 +44,7 @@ public:
         locExportLighting = GetShaderLocation(shinyShader, "exportLighting");
         locExportDepth = GetShaderLocation(shinyShader, "exportDepth");
         locExportForward = GetShaderLocation(shinyShader, "exportForward");
+        locMappedColorRange = GetShaderLocation(shinyShader, "mappedColorRange");
         // Generate sphere mesh/model
         atomModel = LoadModelFromMesh(GenMeshSphere(BallAndStickRender::AtomMeshRadius, 32, 32));
         atomModel.materials[0].shader = shinyShader;
@@ -112,6 +114,9 @@ public:
         SetShaderValue(shinyShader, locBaseColor, &rgb, SHADER_UNIFORM_VEC3);
     }
 
+    void SetMappedColorRange(Vector3 range) const {
+        SetShaderValue(shinyShader, locMappedColorRange, &range, SHADER_UNIFORM_VEC3);
+    }
 };
 
 

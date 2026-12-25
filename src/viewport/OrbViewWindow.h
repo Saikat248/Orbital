@@ -54,6 +54,45 @@ public:
     std::span<const AbsorptionTransition> AbsorptionTransitions() const { return analysis.Data().absorptionTransitions; }
     float UvVisFwhmEv() const { return analysis.UvVisFwhmEv(); }
     const AbsorptionSpectrum& UvVisCurve(float fwhmEv) { return analysis.UvVisCurve(fwhmEv); }
+    std::optional<CubeFieldType> CubeField() const {
+        if (cubeGrid) return cubeGrid->fieldType;
+        return std::nullopt;
+    }
+    bool HasWavefunctionDensity() const { return analysis.Data().cartesianWavefunction.has_value(); }
+    bool AnalyzeCriticalPoints(bool confirmUnknownCube = false);
+    void AdvanceCriticalPointSearch();
+    auto CriticalPointSearchProgress() const { return analysis.WavefunctionSearchProgress(); }
+    const auto& DensityCriticalPoints() const { return analysis.DensityCriticalPoints(); }
+    auto SelectedCriticalPoint() const { return analysis.SelectedCriticalPoint(); }
+    void SelectCriticalPoint(std::size_t index);
+    auto CriticalPointFilter() const { return analysis.CriticalPointFilter(); }
+    void SetCriticalPointFilter(std::optional<CriticalPointType> type);
+    void StartBondPathSearch();
+    auto BondPathSearchProgress() const { return analysis.BondPathSearchProgress(); }
+    const auto& BondPaths() const { return analysis.BondPaths(); }
+    bool BondPathsVisible() const { return analysis.BondPathsVisible(); }
+    void SetBondPathsVisible(bool visible);
+    auto NciQuality() const { return analysis.GetNciGridQuality(); }
+    void SetNciQuality(NciGridQuality quality) { analysis.SetNciGridQuality(quality); }
+    bool StartNciSearch(bool confirmedUnknown = false) {
+        return analysis.StartNciSearch(cubeGrid ? &*cubeGrid : nullptr, confirmedUnknown);
+    }
+    void AdvanceNciSearch();
+    void CancelNciSearch() { analysis.CancelNciSearch(); }
+    auto NciSearchProgress() const { return analysis.NciSearchProgress(); }
+    const auto& NciResult() const { return analysis.NciResult(); }
+    struct NciSurfaceSettings {
+        float isovalue = NciSurfaceDefaultIsovalue;
+        float opacity = 1.0f;
+        float colorMin = NciSurfaceDefaultColorMin;
+        float colorMax = NciSurfaceDefaultColorMax;
+        bool operator==(const NciSurfaceSettings&) const = default;
+    };
+    NciSurfaceSettings GetNciSurfaceSettings() const { return nciSurfaceSettings; }
+    void SetNciSurfaceSettings(NciSurfaceSettings settings);
+    bool NciSurfaceEnabled() const { return nciSurfaceEnabled; }
+    void SetNciSurfaceEnabled(bool enabled);
+    bool HasNciSurfaceMesh() const { return nciSurface.IsLoaded(); }
     std::span<const OrbitalWavefunction> OrbitalWavefunctions() const { return analysis.OrbitalWavefunctions(); }
     std::optional<std::size_t> SelectedOrbital() const { return analysis.SelectedOrbital(); }
     void SelectOrbital(std::size_t index);
@@ -92,7 +131,7 @@ public:
     float GetAtomOpacity() const { return atomOpacity; }
     void SetAtomOpacity(float opacity);
     float IsosurfaceMaximum() const { return CurrentIsosurface().maximum; }
-    bool HasVisibleIsosurface() const { return CurrentIsosurface().mesh.IsLoaded() && isosurfaceAppearance.opacity > 0.0f; }
+    bool HasVisibleIsosurface() const;
     float IsosurfaceCutoff() const { return CurrentIsosurface().cutoff; }
     void SetIsosurfaceCutoff(float cutoff);
     IsosurfaceAppearance GetIsosurfaceAppearance() const { return isosurfaceAppearance; }
@@ -137,6 +176,8 @@ private:
     void ShowAnalysisGeometry();
     void ShowCachedSelectedOrbital();
     const Isosurface& CurrentIsosurface() const;
+    bool IsNciSurfaceActive() const { return analysis.Panel() == AnalysisPanel::Nci && nciSurfaceEnabled; }
+    void RebuildNciSurface();
     void HideOrbitalSurface();
     void RefreshGeometry(bool resetMeasurement);
     void ResetMeasurement();
@@ -149,6 +190,9 @@ private:
     Ray MoleculeRay(Vector2 mousePos) const;
     void DrawMeasurementReadout() const;
     void DrawLabels(const std::vector<Atom>& atoms, int width, int height, float scale, Color labelColor);
+    std::optional<Vector2> ProjectAnalysisPoint(Position3 position, int width, int height, Vector3 forward) const;
+    void DrawBondPaths(int width, int height, Vector3 forward) const;
+    void DrawCriticalPointOverlay(int width, int height, Vector3 forward) const;
     void RenderScene(RenderTexture2D target, bool motionDetail, const SceneExportSettings* exportSettings = nullptr,
                      bool transparentExport = false);
     void DrawExportCropGuide();
@@ -211,6 +255,9 @@ private:
     bool pendingMeasurementDoubleClick = false;
     ShaderAssets& assets;
     Isosurface cubeSurface;
+    CubeOrbitalSurface nciSurface;
+    NciSurfaceSettings nciSurfaceSettings;
+    bool nciSurfaceEnabled = false;
     std::optional<CubeGrid> cubeGrid;
     std::map<RenderedOrbital, Isosurface> orbitalSurfaces;
     // Only the current orbital needs a grid for editing its cutoff. Cached meshes draw without one.

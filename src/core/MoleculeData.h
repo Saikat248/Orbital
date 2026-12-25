@@ -31,7 +31,7 @@ struct MoleculeTrajectory {
     std::vector<MoleculeFrame> frames;
 };
 
-enum class MoleculeFileType { Unknown, Xyz, OrcaOutput, Cube, QchemOutput };
+enum class MoleculeFileType { Unknown, Xyz, OrcaOutput, Cube, QchemOutput, Wfn };
 
 struct VibrationalMode {
     int number;
@@ -84,13 +84,33 @@ struct MolecularWavefunction {
     std::vector<OrbitalWavefunction> orbitals;
 };
 
+struct CartesianGaussianPrimitive {
+    std::size_t center;
+    std::array<int, 3> powers;
+    double exponent;
+};
+
+struct CartesianGaussianOrbital {
+    double occupation;
+    std::vector<double> coefficients;
+};
+
+struct CartesianGaussianWavefunction {
+    std::vector<std::array<double, 3>> centersBohr;
+    std::vector<CartesianGaussianPrimitive> primitives;
+    std::vector<CartesianGaussianOrbital> orbitals;
+};
+
 struct MoleculeAnalysis {
     std::optional<MoleculeFrame> geometry;
     std::vector<VibrationalMode> vibrationalModes;
     std::vector<MolecularOrbital> orbitals;
     std::optional<MolecularWavefunction> wavefunction;
     std::vector<AbsorptionTransition> absorptionTransitions;
+    std::optional<CartesianGaussianWavefunction> cartesianWavefunction;
 };
+
+enum class CubeFieldType { Unknown, ElectronDensity, MolecularOrbital, Other };
 
 struct CubeGrid {
     std::array<int, 3> dimensions{};
@@ -98,6 +118,7 @@ struct CubeGrid {
     std::array<Position3, 3> axes{};
     std::vector<float> values;
     std::string orbitalLabel;
+    CubeFieldType fieldType = CubeFieldType::Unknown;
 };
 
 struct ParsedMolecule {

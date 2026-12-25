@@ -120,6 +120,7 @@ std::optional<CubeGrid> SampleMolecularOrbital(std::span<const Atom> atoms,
                                      static_cast<float>(lower[1] - padding),
                                      static_cast<float>(lower[2] - padding)};
     CubeGrid grid;
+    grid.fieldType = CubeFieldType::MolecularOrbital;
     grid.origin = {origin[0], origin[1], origin[2]};
     grid.axes = {{{step, 0, 0}, {0, step, 0}, {0, 0, step}}};
     for (int axis = 0; axis < 3; ++axis) grid.dimensions[axis] = 1 + static_cast<int>(std::ceil(extent[axis] / step));

@@ -236,7 +236,7 @@ struct OpenMoleculeDialog {
         config.path = !error && std::filesystem::is_directory(folder, error) ? folder.string() : ".";
         config.flags = ImGuiFileDialogFlags_NoDialog | ImGuiFileDialogFlags_DontShowHiddenFiles |
                        ImGuiFileDialogFlags_CaseInsensitiveExtention | ImGuiFileDialogFlags_ReadOnlyFileNameField;
-        picker.OpenDialog(PickerKey, OpenTitle, "Molecule files{.xyz,.out,.cube,.cub},.*", config);
+        picker.OpenDialog(PickerKey, OpenTitle, "Molecule files{.xyz,.out,.cube,.cub,.wfn},.*", config);
         opening = true;
     }
 #endif

@@ -271,6 +271,9 @@ void OrbViewWindow::LoadMolecule(ParsedMolecule molecule, std::string path) {
     HideOrbitalSurface();
     orbitalSurfaces.clear();
     cubeSurface.mesh.Unload();
+    nciSurface.Unload();
+    nciSurfaceSettings = {};
+    nciSurfaceEnabled = false;
     cubeSurface.maximum = cubeSurface.cutoff = 0.0f;
     cubeGrid = std::move(molecule.cube);
     if (cubeGrid) cubeSurface.Load(*cubeGrid, 0.0f, assets.shinyShader);
@@ -442,6 +445,7 @@ void OrbViewWindow::Shutdown() {
     HideOrbitalSurface();
     orbitalSurfaces.clear();
     cubeSurface.mesh.Unload();
+    nciSurface.Unload();
     batchedMoleculeRenderer.Unload();
     ReleaseViewport();
 }
@@ -618,8 +622,14 @@ bool OrbViewWindow::RenderSelectedOrbital() {
 
 void OrbViewWindow::SetAnalysisPanel(AnalysisPanel panel) {
     const bool wasPlaying = IsVibrationAnimating();
+    const auto previousPanel = analysis.Panel();
     if (!analysis.SetPanel(panel)) return;
     if (wasPlaying) sceneDirty = true;
+    if (previousPanel == AnalysisPanel::CriticalPoints || panel == AnalysisPanel::CriticalPoints ||
+        previousPanel == AnalysisPanel::Nci || panel == AnalysisPanel::Nci) {
+        sceneDirty = true;
+        exportBoundsDirty = true;
+    }
     if (renderedOrbital) HideOrbitalSurface();
     if (analysis.PanelUsesAnalysisGeometry()) {
         ShowAnalysisGeometry();
@@ -627,6 +637,96 @@ void OrbViewWindow::SetAnalysisPanel(AnalysisPanel panel) {
     } else if (showingAnalysisGeometry) {
         SetFrame(currentFrame);
     }
+}
+
+void OrbViewWindow::AdvanceNciSearch() {
+    if (analysis.AdvanceNciSearch(cubeGrid ? &*cubeGrid : nullptr)) {
+        nciSurface.Unload();
+        if (nciSurfaceEnabled) RebuildNciSurface();
+    }
+}
+
+bool OrbViewWindow::HasVisibleIsosurface() const {
+    if (IsNciSurfaceActive()) return nciSurface.IsLoaded() && nciSurfaceSettings.opacity > 0;
+    return CurrentIsosurface().mesh.IsLoaded() && isosurfaceAppearance.opacity > 0;
+}
+
+void OrbViewWindow::SetNciSurfaceEnabled(bool enabled) {
+    if (nciSurfaceEnabled == enabled) return;
+    nciSurfaceEnabled = enabled;
+    if (enabled && !nciSurface.IsLoaded()) RebuildNciSurface();
+    sceneDirty = true;
+    exportBoundsDirty = true;
+}
+
+void OrbViewWindow::SetNciSurfaceSettings(NciSurfaceSettings settings) {
+    if (!std::isfinite(settings.isovalue) || settings.isovalue <= 0 ||
+        !std::isfinite(settings.opacity) || !std::isfinite(settings.colorMin) ||
+        !std::isfinite(settings.colorMax) || settings.colorMax - settings.colorMin <= 1e-6f) return;
+    settings.opacity = std::clamp(settings.opacity, 0.0f, 1.0f);
+    if (settings == nciSurfaceSettings) return;
+    const bool changedLevel = settings.isovalue != nciSurfaceSettings.isovalue;
+    nciSurfaceSettings = settings;
+    if (changedLevel) {
+        nciSurface.Unload();
+        if (nciSurfaceEnabled) RebuildNciSurface();
+    }
+    sceneDirty = true;
+    exportBoundsDirty = true;
+}
+
+void OrbViewWindow::RebuildNciSurface() {
+    const auto& result = analysis.NciResult();
+    if (result)
+        nciSurface.LoadMapped(result->rdgGrid, result->signedDensity,
+                              nciSurfaceSettings.isovalue, assets.shinyShader);
+    sceneDirty = true;
+    exportBoundsDirty = true;
+}
+
+bool OrbViewWindow::AnalyzeCriticalPoints(bool confirmUnknownCube) {
+    if (HasWavefunctionDensity()) {
+        analysis.StartWavefunctionDensity();
+        return true;
+    }
+    if (!cubeGrid || !analysis.AnalyzeDensity(*cubeGrid, confirmUnknownCube)) return false;
+    sceneDirty = true;
+    exportBoundsDirty = true;
+    return true;
+}
+
+void OrbViewWindow::AdvanceCriticalPointSearch() {
+    const bool pointsReady = analysis.AdvanceWavefunctionDensity();
+    const bool pathsReady = analysis.AdvanceBondPathSearch(cubeGrid ? &*cubeGrid : nullptr);
+    if (pointsReady || pathsReady) {
+        sceneDirty = true;
+        exportBoundsDirty = true;
+    }
+}
+
+void OrbViewWindow::StartBondPathSearch() {
+    analysis.StartBondPathSearch();
+    SetBondPathsVisible(true);
+}
+
+void OrbViewWindow::SetBondPathsVisible(bool visible) {
+    if (visible && analysis.CriticalPointFilter()) analysis.SetCriticalPointFilter(CriticalPointType::Bond);
+    analysis.SetBondPathsVisible(visible);
+    sceneDirty = true;
+    exportBoundsDirty = true;
+}
+
+void OrbViewWindow::SelectCriticalPoint(std::size_t index) {
+    analysis.SelectCriticalPoint(index);
+    sceneDirty = true;
+    exportBoundsDirty = true;
+}
+
+void OrbViewWindow::SetCriticalPointFilter(std::optional<CriticalPointType> type) {
+    if (analysis.CriticalPointFilter() == type) return;
+    analysis.SetCriticalPointFilter(type);
+    sceneDirty = true;
+    exportBoundsDirty = true;
 }
 
 Ray OrbViewWindow::MoleculeRay(Vector2 mousePos) const {
@@ -935,7 +1035,26 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
     ClearBackground(transparentExport ? BLANK : forExport ? WHITE : canvas);
     const auto forward = Vector3Normalize(Vector3Subtract(Camera.target, Camera.position));
     const Vector3 localForward = Vector3RotateByQuaternion(forward, QuaternionInvert(rotation));
+    const bool showNciSurface = IsNciSurfaceActive();
     const bool hasSurface = HasVisibleIsosurface();
+    const auto& surface = showNciSurface ? nciSurface : CurrentIsosurface().mesh;
+    auto appearance = isosurfaceAppearance;
+    if (showNciSurface) appearance.opacity = nciSurfaceSettings.opacity;
+    const bool translucent = atomOpacity > 0.0f && atomOpacity < 1.0f;
+    const bool translucentSurface = hasSurface && appearance.opacity < 1.0f;
+    const bool blend = translucent || forExport || translucentSurface;
+    if (blend) {
+        // Exports accumulate coverage in alpha. The viewport keeps its existing opaque alpha.
+        rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA,
+                                  transparentExport ? RL_ONE : RL_ZERO,
+                                  transparentExport ? RL_ONE_MINUS_SRC_ALPHA : RL_ONE,
+                                  RL_FUNC_ADD, RL_FUNC_ADD);
+        BeginBlendMode(BLEND_CUSTOM_SEPARATE);
+    }
+    const bool showCriticalPoints = analysis.Panel() == AnalysisPanel::CriticalPoints;
+    // Draw the curves before the 3D pass so molecule geometry covers overlapping pixels.
+    if (showCriticalPoints) DrawBondPaths(width, height, forward);
+
     const bool shadedExport = forExport && (displayType == DisplayType::BallAndStick || hasSurface);
     Vector3 lightOffset{0.0f, -0.9f, 0.0f};
     if (shadedExport) {
@@ -958,7 +1077,7 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
             }
             if (hasSurface) {
                 const float originDepth = centerDepth - Vector3DotProduct(com, localForward);
-                CurrentIsosurface().mesh.ExpandDepthRange(localForward, originDepth, nearDepth, farDepth);
+                surface.ExpandDepthRange(localForward, originDepth, nearDepth, farDepth);
             }
             const float span = farDepth - nearDepth;
             strength = exportSettings->depthFade * std::min(span, 1.0f);
@@ -985,21 +1104,11 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
     const MoleculeSelection emptySelection;
     const auto& visibleSelection = forExport ? emptySelection : selection;
     const auto measuredAtoms = forExport ? std::span<const std::size_t>{} : measurement.SelectedAtoms();
-    const bool translucent = atomOpacity > 0.0f && atomOpacity < 1.0f;
-    const bool translucentSurface = hasSurface && isosurfaceAppearance.opacity < 1.0f;
-    const bool blend = translucent || forExport || translucentSurface;
-    if (blend) {
-        // Exports accumulate coverage in alpha. The viewport keeps its existing opaque alpha.
-        rlSetBlendFactorsSeparate(RL_SRC_ALPHA, RL_ONE_MINUS_SRC_ALPHA,
-                                  transparentExport ? RL_ONE : RL_ZERO,
-                                  transparentExport ? RL_ONE_MINUS_SRC_ALPHA : RL_ONE,
-                                  RL_FUNC_ADD, RL_FUNC_ADD);
-        BeginBlendMode(BLEND_CUSTOM_SEPARATE);
-    }
     const auto drawSurface = [&] {
         // The molecule's illustration style adds ink contours that obscure smooth orbital shading.
         if (shadedExport) assets.SetLightingMode(Lighting::Publication);
-        CurrentIsosurface().mesh.Draw(assets, isosurfaceAppearance);
+        surface.Draw(assets, appearance, showNciSurface
+            ? std::optional<Vector2>{{nciSurfaceSettings.colorMin, nciSurfaceSettings.colorMax}} : std::nullopt);
         if (shadedExport) assets.SetLightingMode(moleculeLighting);
     };
     if (hasSurface && !translucentSurface) drawSurface();
@@ -1025,9 +1134,55 @@ void OrbViewWindow::RenderScene(RenderTexture2D target, bool motionDetail, const
     EndMode3D();
     if (shadedExport) assets.SetLightingMode(Lighting::Viewport);
 
+    if (showCriticalPoints) DrawCriticalPointOverlay(width, height, forward);
+
     if (!forExport) DrawCoordinateAxes(assets, rotation, static_cast<float>(width) / height);
     const float labelScale = static_cast<float>(height) / viewHeight;
     DrawLabels(atoms, width, height, labelScale, forExport || background == Background::White ? BLACK : WHITE);
     if (blend) EndBlendMode();
     EndTextureMode();
+}
+
+std::optional<Vector2> OrbViewWindow::ProjectAnalysisPoint(Position3 position, int width, int height,
+                                                          Vector3 forward) const {
+    const Vector3 offset = Vector3RotateByQuaternion(
+        Vector3Subtract({position.x, position.y, position.z}, com), rotation);
+    const Vector3 world = Vector3Add(com, offset);
+    if (Vector3DotProduct(Vector3Subtract(world, Camera.position), forward) <= 0) return std::nullopt;
+    return GetWorldToScreenEx(world, Camera, width, height);
+}
+
+void OrbViewWindow::DrawBondPaths(int width, int height, Vector3 forward) const {
+    const auto filter = analysis.CriticalPointFilter();
+    const auto& paths = analysis.BondPaths();
+    if (!analysis.BondPathsVisible() || (filter && filter != CriticalPointType::Bond) || !paths) return;
+    const float scale = static_cast<float>(height) / viewHeight;
+    for (const auto& path : *paths) {
+        const bool selected = analysis.SelectedCriticalPoint() == path.saddle;
+        const Color color = selected ? YELLOW : ORANGE;
+        const float thickness = (selected ? 3.0f : 2.0f) * scale;
+        std::optional<Vector2> previous;
+        for (const auto& position : path.positions) {
+            const auto current = ProjectAnalysisPoint(position, width, height, forward);
+            if (previous && current) DrawLineEx(*previous, *current, thickness, color);
+            previous = current;
+        }
+    }
+}
+
+void OrbViewWindow::DrawCriticalPointOverlay(int width, int height, Vector3 forward) const {
+    const auto& points = analysis.DensityCriticalPoints();
+    if (!points) return;
+    const auto filter = analysis.CriticalPointFilter();
+    const float scale = static_cast<float>(height) / viewHeight;
+    constexpr std::array colors{SKYBLUE, RED, GOLD, PURPLE};
+    for (std::size_t i = 0; i < points->size(); ++i) {
+        const auto& point = (*points)[i];
+        if (filter && point.type != *filter) continue;
+        if (const auto marker = ProjectAnalysisPoint(point.position, width, height, forward)) {
+            const bool selected = analysis.SelectedCriticalPoint() == i;
+            DrawCircleV(*marker, (selected ? 8.0f : 5.0f) * scale, BLACK);
+            DrawCircleV(*marker, (selected ? 6.0f : 4.0f) * scale, colors[static_cast<int>(point.type)]);
+        }
+    }
 }

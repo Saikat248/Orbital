@@ -19,8 +19,11 @@ endif()
 add_library(orbital_core STATIC
     src/core/AbsorptionSpectrum.cpp
     src/core/AnalysisState.cpp
+    src/core/CriticalPoints.cpp
+    src/core/DensityField.cpp
     src/core/MoleculeGeometry.cpp
     src/core/MoleculeSelection.cpp
+    src/core/NciAnalysis.cpp
     src/core/Measurement.cpp
     src/core/OptimizationInput.cpp
     src/core/OrbitalGrid.cpp
@@ -29,6 +32,7 @@ add_library(orbital_core STATIC
     src/parser/CubeParser.cpp
     src/parser/OrcaOutputParser.cpp
     src/parser/QchemOutputParser.cpp
+    src/parser/WfnParser.cpp
     src/parser/XyzParser.cpp
 )
 target_include_directories(orbital_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -83,6 +87,8 @@ add_executable(Orbital
     src/gui/ui.cpp
     src/gui/main_menu.cpp
     src/gui/analysis/AnalysisSidebar.cpp
+    src/gui/analysis/CriticalPointsPanel.cpp
+    src/gui/analysis/NciPanel.cpp
     src/gui/analysis/TrajectoryPanel.cpp
     src/gui/analysis/FrequencyPanel.cpp
     src/gui/analysis/IrSpectrumPanel.cpp
@@ -218,4 +224,13 @@ if(BUILD_TESTING)
     target_link_libraries(analysis_state_test PRIVATE orbital_core)
     set_target_properties(analysis_state_test PROPERTIES CXX_EXTENSIONS OFF)
     add_test(NAME analysis_state COMMAND analysis_state_test)
+    add_executable(critical_points_test tests/critical_points.cpp)
+    target_link_libraries(critical_points_test PRIVATE orbital_core)
+    set_target_properties(critical_points_test PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME critical_points COMMAND critical_points_test
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/two-center.wfn")
+    add_executable(nci_analysis_test tests/nci_analysis.cpp)
+    target_link_libraries(nci_analysis_test PRIVATE orbital_core)
+    set_target_properties(nci_analysis_test PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME nci_analysis COMMAND nci_analysis_test)
 endif()

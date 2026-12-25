@@ -1,10 +1,14 @@
 #pragma once
 
 #include "AbsorptionSpectrum.h"
+#include "CriticalPoints.h"
+#include "NciAnalysis.h"
 #include "OrbitalGrid.h"
 #include "VibrationPlayback.h"
 
-enum class AnalysisPanel { None, Trajectory, Frequency, Occupation, IrSpectrum, MolecularOrbitals, UvVisSpectrum };
+enum class AnalysisPanel {
+    None, Trajectory, Frequency, Occupation, IrSpectrum, MolecularOrbitals, UvVisSpectrum, CriticalPoints, Nci
+};
 
 class AnalysisState {
 public:
@@ -36,6 +40,28 @@ public:
 
     float UvVisFwhmEv() const { return uvVisFwhmEv; }
     const AbsorptionSpectrum& UvVisCurve(float fwhmEv);
+    bool AnalyzeDensity(const CubeGrid& grid, bool confirmUnknownCube = false);
+    void StartWavefunctionDensity();
+    bool AdvanceWavefunctionDensity();
+    std::optional<float> WavefunctionSearchProgress() const;
+    const std::optional<std::vector<CriticalPoint>>& DensityCriticalPoints() const { return densityCriticalPoints; }
+    std::optional<std::size_t> SelectedCriticalPoint() const { return selectedCriticalPoint; }
+    void SelectCriticalPoint(std::size_t index);
+    std::optional<CriticalPointType> CriticalPointFilter() const { return criticalPointFilter; }
+    void SetCriticalPointFilter(std::optional<CriticalPointType> type) { criticalPointFilter = type; }
+    void StartBondPathSearch();
+    bool AdvanceBondPathSearch(const CubeGrid* grid);
+    std::optional<float> BondPathSearchProgress() const;
+    const std::optional<std::vector<BondPath>>& BondPaths() const { return bondPaths; }
+    bool BondPathsVisible() const { return bondPathsVisible; }
+    void SetBondPathsVisible(bool visible) { bondPathsVisible = visible; }
+    NciGridQuality GetNciGridQuality() const { return nciGridQuality; }
+    void SetNciGridQuality(NciGridQuality quality) { nciGridQuality = quality; }
+    bool StartNciSearch(const CubeGrid* grid, bool confirmedUnknown);
+    bool AdvanceNciSearch(const CubeGrid* grid);
+    void CancelNciSearch() { nciSearch.reset(); }
+    std::optional<float> NciSearchProgress() const;
+    const std::optional<NciPlot>& NciResult() const { return nciResult; }
 
 private:
     MoleculeAnalysis data;
@@ -48,4 +74,14 @@ private:
     float preferredOrbitalCutoff = 0.035f;
     float uvVisFwhmEv = 0.30f;
     AbsorptionSpectrum uvVisCurve;
+    std::optional<std::vector<CriticalPoint>> densityCriticalPoints;
+    std::optional<std::size_t> selectedCriticalPoint;
+    std::optional<CriticalPointType> criticalPointFilter;
+    std::optional<WavefunctionCriticalPointSearch> wavefunctionSearch;
+    std::optional<BondPathSearch> bondPathSearch;
+    std::optional<std::vector<BondPath>> bondPaths;
+    bool bondPathsVisible = false;
+    NciGridQuality nciGridQuality = NciGridQuality::Low;
+    std::optional<NciSearch> nciSearch;
+    std::optional<NciPlot> nciResult;
 };

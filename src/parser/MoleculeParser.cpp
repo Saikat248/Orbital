@@ -2,6 +2,7 @@
 #include "OrcaOutputParser.h"
 #include "CubeParser.h"
 #include "QchemOutputParser.h"
+#include "WfnParser.h"
 #include "XyzParser.h"
 
 #include <filesystem>
@@ -23,6 +24,7 @@ std::optional<ParsedMolecule> ParseMoleculeFile(const std::string& path) {
         if (auto cube = ParseCube(file)) return cube;
         return std::nullopt;
     }
+    if (extension == ".wfn") return ParseWfn(file);
     if (auto molecule = ParseXyz(file)) return molecule;
 
     file.clear();
@@ -41,6 +43,7 @@ const char* MoleculeFileTypeName(MoleculeFileType type) {
         case MoleculeFileType::OrcaOutput: return "ORCA output";
         case MoleculeFileType::QchemOutput: return "Q-Chem output";
         case MoleculeFileType::Cube: return "Gaussian cube";
+        case MoleculeFileType::Wfn: return "Gaussian WFN";
         case MoleculeFileType::Unknown: return "Unavailable";
     }
     return "Unavailable";

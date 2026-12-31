@@ -57,7 +57,7 @@ There are some sample output files in `data/` that you can use for testing.
 This GitHub repository is a mirror of my personal Bitbucket project. I develop Orbital mainly for my own research and experiment with agentic (vibe) coding, so I will add features depending on my use cases. If you want more features or support for other computational chemistry packages, feel free to fork the project, connect a coding agent, and implement them yourself. `AGENTS.md` describes the project layout for LLMs.
 
 
-# Mentions
+# Credits
 
 I wanted to make Orbital a lightweight, fast-startup, minimal-dependency software, so I end up using these awesome libraries:
 -	[Raylib](https://github.com/raysan5/raylib) 
@@ -65,4 +65,3 @@ I wanted to make Orbital a lightweight, fast-startup, minimal-dependency softwar
 -	[Dear ImGui](https://github.com/ocornut/imgui) 
 -	[ImGuiFileDialog](https://github.com/aiekick/ImGuiFileDialog)
 
-Thanks to all the developers and maintainers for their hard work.

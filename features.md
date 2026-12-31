@@ -4,7 +4,7 @@
 
 ### Open and browse molecules
 
-- Orbital starts with an empty workspace. Use **File → Open**, drag a file into the window, or pass a path on the desktop command line. Open single-frame or multi-frame XYZ, ORCA and Q-Chem outputs, and single-grid Gaussian cube files (`.cube` or `.cub`). ORCA and Q-Chem outputs are recognized by their contents, so files with extensions such as `.log` can also open.
+- Orbital starts with an empty workspace. Use **File → Open**, drag a file into the window, or pass a path on the desktop command line. Open single-frame or multi-frame XYZ, ORCA and Q-Chem outputs, single-grid Gaussian cube files (`.cube` or `.cub`), and Gaussian wavefunction files (`.wfn`). ORCA and Q-Chem outputs are recognized by their contents, so files with extensions such as `.log` can also open.
 - Use **+** to create an Untitled tab. The next file import fills the active blank tab. If the active tab already contains a molecule, the import opens a new tab. Orbital asks before closing a tab with molecule edits.
 - In desktop builds with libssh, **File → Open Remote by SFTP…** opens a resizable file browser. Sign in with an SSH key or agent, a password, or server prompts such as MFA. Orbital removes the temporary download after import and remembers the last successful hostname, username, and port.
 - The WebAssembly build supports drag-and-drop and uses the browser’s file picker for **File → Open**. **Help → Debug Log** shows the open file’s name, format, and the ORCA or Q-Chem version when reported.
@@ -56,3 +56,12 @@ For UV/Vis, Q-Chem provides TDDFT or TDA excitation energies and oscillator stre
 | Vibrations and IR | [Benzene frequencies](data/qchem/qchem-benzene-freq.out) | [Transition-state frequencies](data/orca/result.out) |
 | Occupations and MO isosurfaces | [Printed molecular orbitals](data/qchem/qchem-print-mo.out) | [Benzene orbitals](data/orca/benzene.out) |
 | UV/Vis | [Benzene excitations](data/qchem/qchem-benzene-uv.out) | [Benzene absorption](data/orca/benzene-uv.out) |
+
+## QTAIM analysis
+
+Open a Gaussian wavefunction (`.wfn`) or a single-grid cube containing total electron density in electrons per cubic bohr. If the cube header does not identify the field, Orbital asks you to confirm that it contains total electron density.
+
+- **Analysis → QTAIM → Critical Points** finds density maxima (3,−3), bond critical points (3,−1), and ring critical points (3,+1). The sidebar lists each point’s density and coordinates in ångströms. Select a row to highlight its point in the viewport or use **Show** to isolate a point type. Use **Trace bond paths** to follow the density gradient from bond critical points toward density maxima on both sides.
+- **Analysis → QTAIM → NCI** plots the reduced density gradient (RDG) against signed electron density, `sign(λ₂)ρ`, to inspect noncovalent interactions. Choose the grid resolution for wavefunction inputs. Enable **Show NCI surface** to display an RDG isosurface colored by signed density, with controls for the RDG isovalue, opacity, and color range.
+
+Try either tool with the [sample wavefunction](data/rs_conf4.wfn).
